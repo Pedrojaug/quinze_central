@@ -4,7 +4,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { TIPOS_PECAS, extensaoPeca } from "./api/_pecas_upload.js";
 import { nomeSeguro } from "./api/_arquivos.js";
 
@@ -413,12 +413,23 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const dirArqs = process.env.ARQUIVOS_DIR || "/data/arquivos";
     fs.mkdirSync(dirArqs, { recursive: true });
 
+    const raizApp = path.dirname(fileURLToPath(import.meta.url));
     if (process.env.DISABLE_AUTO_MIGRATE !== "1") {
       try {
         const { aplicarMigrations } = await import("./scripts/migrate.js");
-        await aplicarMigrations({ raiz: process.cwd(), deploy: true });
+        const rMig = await aplicarMigrations({ raiz: raizApp, deploy: true });
+        globalThis.__qzMigrateBoot = {
+          estado: rMig.pulado ? "pulado" : (rMig.ok ? "ok" : "erro"),
+          aplicadas: rMig.aplicadas || [],
+          motivo: String(rMig.motivo || "").replace(/postgres(?:ql)?:\/\/\S+/gi, "[db]").slice(0, 160),
+        };
       } catch (err) {
-        console.error("[server] erro ao aplicar migrations no boot:", err?.message || err);
+        const msg = String(err?.message || err || "erro")
+          .replace(/postgres(?:ql)?:\/\/\S+/gi, "[db]")
+          .replace(/password=\S+/gi, "password=[redacted]")
+          .slice(0, 160);
+        globalThis.__qzMigrateBoot = { estado: "erro", code: String(err?.code || ""), aplicadas: [], motivo: msg };
+        console.error("[server] erro ao aplicar migrations no boot:", err?.code || "", msg);
       }
     }
 
