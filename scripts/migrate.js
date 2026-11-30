@@ -157,7 +157,8 @@ export function resolverDbUrlMigrate(env = process.env, { deploy = false } = {})
     if (deploy) return { url: "", pular: true, motivo: "DATABASE_URL ausente neste ambiente." };
     return { url: "", pular: false, motivo: "DATABASE_URL não configurada (defina no ambiente ou em .env.local)." };
   }
-  if (env?.VERCEL_ENV === "preview") {
+  const ehPreviewVercel = env?.VERCEL_ENV === "preview" && (env?.VERCEL === "1" || env?.VERCEL === "true" || !env?.ARQUIVOS_DIR);
+  if (ehPreviewVercel) {
     const ep = env?.DB_ENDPOINT_PREVIEW || "";
     if (!ep || !/^ep-[a-z0-9-]+$/.test(ep)) {
       if (deploy) {
@@ -219,7 +220,7 @@ export async function aplicarMigrations({
     await sql.transaction(txn => [
       ...comandos.map(cmd => txn.query(cmd)),
       txn.query(
-        "INSERT INTO schema_migrations (versao, nome, aplicada_em) SELECT $1, $2, now() WHERE NOT EXISTS (SELECT 1 FROM schema_migrations WHERE versao = $1)",
+        "INSERT INTO schema_migrations (versao, nome, aplicada_em) SELECT $1::int, $2::text, now() WHERE NOT EXISTS (SELECT 1 FROM schema_migrations WHERE versao = $1::int)",
         [m.versao, m.nome]
       ),
     ]);

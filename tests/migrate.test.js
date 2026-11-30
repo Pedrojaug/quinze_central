@@ -102,6 +102,14 @@ test("resolverDbUrlMigrate protege previews e permite modo --deploy sem DATABASE
   assert.equal(prevComEp.pular, false);
   assert.equal(prevComEp.url, "postgresql://u:p@ep-prev-bbb-222-pooler.us-east-2.aws.neon.tech/neondb");
 
+  // VPS/Docker (ARQUIVOS_DIR definido, sem VERCEL=1) -> não pula mesmo se VERCEL_ENV=preview sobrar no .env
+  const vpsComPreviewSobrado = resolverDbUrlMigrate(
+    { DATABASE_URL: prodUrl, ARQUIVOS_DIR: "/data/arquivos", VERCEL_ENV: "preview" },
+    { deploy: true }
+  );
+  assert.equal(vpsComPreviewSobrado.pular, false);
+  assert.equal(vpsComPreviewSobrado.url, prodUrl);
+
   // Contrato de vercel.json: buildCommand executa migrate --deploy antes do build.js
   const vj = JSON.parse(fs.readFileSync(path.join(process.cwd(), "vercel.json"), "utf8"));
   assert.equal(vj.buildCommand, "node scripts/migrate.js --deploy && node build.js");
@@ -142,5 +150,7 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   assert.equal(executadas.length, 1);
   const ultimoCmd = executadas[0].at(-1);
   assert.match(ultimoCmd.sql, /INSERT INTO schema_migrations/i);
+  assert.match(ultimoCmd.sql, /\$1::int/);
+  assert.match(ultimoCmd.sql, /\$2::text/);
   assert.deepEqual(ultimoCmd.params, [9, "criar_agenda"]);
 });

@@ -4,7 +4,9 @@ import { sql } from "./_lib.js";
 export default async function handler(req, res) {
   try {
     const [{ v }] = await sql`SELECT coalesce(max(versao), 0)::int AS v FROM schema_migrations`;
-    return res.status(200).json({ ok: true, banco: "ok", versaoBanco: v });
+    const body = { ok: true, banco: "ok", versaoBanco: v };
+    if (globalThis.__qzMigrateBoot) body.migrateBoot = globalThis.__qzMigrateBoot;
+    return res.status(200).json(body);
   } catch {
     return res.status(503).json({ ok: false, banco: "indisponivel" });
   }
