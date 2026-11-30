@@ -29,6 +29,51 @@
     });
   }
 
+  function iniciarMenuUsuario(u) {
+    const who = document.getElementById("whoami");
+    if (who) who.textContent = u.nome || u.login || "Dev";
+    const av = document.getElementById("whoamiAv");
+    if (av) {
+      if (u.avatar && /^data:image\//.test(u.avatar)) av.innerHTML = `<img src="${esc(u.avatar)}" alt="${esc(u.nome || u.login || "")}">`;
+      else {
+        const p = String(u.nome || u.login || "").trim().replace(/@.*$/, "").replace(/[._-]/g, " ").trim().split(/\s+/).filter(Boolean);
+        av.textContent = (!p.length ? "?" : p.length === 1 ? p[0].slice(0, 2) : p[0][0] + p[p.length - 1][0]).toUpperCase();
+      }
+    }
+    const mHead = document.getElementById("qzUserMenuHead");
+    const mPerf = document.getElementById("qzMenuPerfil");
+    if (mPerf) mPerf.textContent = u.perfil ? "Cargo: " + u.perfil : "";
+    if (mHead) mHead.hidden = !u.perfil;
+
+    const btn = document.getElementById("qzUserMenuBtn");
+    const pop = document.getElementById("qzUserMenuPop");
+    if (btn && pop && !btn._bound) {
+      btn._bound = true;
+      const setOpen = open => { pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+      btn.addEventListener("click", ev => { ev.stopPropagation(); setOpen(pop.hidden); });
+      document.addEventListener("click", ev => { if (!pop.hidden && !ev.target.closest("#qzUserMenuWrap")) setOpen(false); });
+      document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !pop.hidden) setOpen(false); });
+    }
+    const nw = document.getElementById("qzNotifWrap"), nb = document.getElementById("qzNotifBtn"), np = document.getElementById("qzNotifPop"), nBadge = document.getElementById("qzNotifBadge");
+    if (nw && nb && np && !nb._bound) {
+      nb._bound = true;
+      nw.hidden = false;
+      fetch("/api/m?r=pecas/notificacoes", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then(nRes => {
+        const tot = Number(nRes?.total || 0);
+        if (nBadge) { nBadge.textContent = tot > 99 ? "99+" : String(tot); nBadge.hidden = !tot; }
+        nb._itens = Array.isArray(nRes?.itens) ? nRes.itens : [];
+      }).catch(() => {});
+      nb.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (!np.hidden) { np.hidden = true; return; }
+        const itens = nb._itens || [];
+        np.innerHTML = itens.length ? itens.map(i => `<a class="qz-um-item" href="/app?m=pecas">${esc(i.titulo || i.texto || "Notificação")}</a>`).join("") : '<div class="qz-sub" style="padding:12px">Sem novas notificações.</div>';
+        np.hidden = false;
+      });
+      document.addEventListener("click", ev => { if (!np.hidden && !ev.target.closest("#qzNotifWrap")) np.hidden = true; });
+    }
+  }
+
   async function init() {
     iniciarTema();
     const root = document.getElementById("devApp");
@@ -46,6 +91,7 @@
     }
 
     const u = meta.usuario || {};
+    iniciarMenuUsuario(u);
     if (!meta.isDev) {
       if (quemEl) quemEl.textContent = `${u.nome || u.login || ""} · Sem acesso`;
       if (root) {

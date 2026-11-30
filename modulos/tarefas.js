@@ -22,7 +22,7 @@
     return base;
   };
   const REP = { "": "Não repete", diaria: "Diária (dias úteis)", semanal: "Semanal", mensal: "Mensal" };
-  const PRI = { baixa: "Baixa", normal: "Normal", alta: "Alta" };
+  const PRI = { baixa: "Baixa", normal: "Normal", alta: "Alta", urgente: "Urgente" };
   const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
   if (!document.getElementById("qzTarCss")) {
@@ -42,6 +42,7 @@
       .tr-row:first-child{border-top:0}
       .tr-row.feita .tt{text-decoration:line-through;color:var(--ink2)}
       .tr-row.atrasada{background:var(--danger-soft)}
+      .tr-row.urgente:not(.feita){border-left:3.5px solid var(--purple);padding-left:10px;background:rgba(139,92,246,.07)}
       .tr-chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-strong);background:var(--input-bg);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;padding:0}
       .tr-row.feita .tr-chk{background:var(--ok);border-color:var(--ok)}
       .tr-chk:hover{border-color:var(--blue)}
@@ -49,7 +50,7 @@
       .tr-prazo-btn{border:1px solid transparent;background:transparent;color:var(--ink2);font:inherit;font-size:12.5px;padding:1px 6px;margin:-1px -6px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
       .tr-prazo-btn:hover{background:var(--blue-soft);border-color:var(--blue-bd);color:var(--blue)}
       .tr-tag{font-size:11.5px;padding:1px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
-      .tr-tag.atr{background:var(--danger-soft);color:var(--danger)}.tr-tag.alta{background:var(--amber-soft);color:var(--amber)}.tr-tag.baixa{background:var(--muted-bg);color:var(--ink2)}
+      .tr-tag.atr{background:var(--danger-soft);color:var(--danger)}.tr-tag.urgente{background:var(--purple-soft);color:var(--purple);border:1px solid rgba(139,92,246,.32)}.tr-tag.alta{background:var(--amber-soft);color:var(--amber)}.tr-tag.baixa{background:var(--muted-bg);color:var(--ink2)}
       .tr-tag.rep{background:var(--blue-soft);color:var(--blue-dk)}.tr-tag.dono{background:var(--purple-soft);color:var(--purple)}.tr-tag.auto{background:var(--green-soft);color:var(--green)}
       .tr-act{display:flex;gap:6px}.tr-act .btn{padding:3px 10px;min-height:0;font-size:13px}
       .tr-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:12px 12px 12px 38px;border-top:1px dashed var(--line2);background:var(--surface);border-radius:0 0 8px 8px}
@@ -155,7 +156,7 @@
       ].join("");
       const prazoBtn = `<button type="button" class="tr-prazo-btn" data-t="reprogramar" title="Clique para reprogramar a data">${t.prazo ? `Prazo ${br(t.prazo)}` : "Sem prazo"} ✎</button>`;
       const meta = [t.clienteNome ? `<span>${esc(t.clienteNome)}</span>` : "", prazoBtn, feita ? `<span>Concluída em ${dataHora(t.concluidaEm)}</span>` : ""].filter(Boolean).join("<span>·</span>");
-      return `<div class="tr-row${feita ? " feita" : ""}${t.atrasada ? " atrasada" : ""}" data-id="${esc(t.id)}">
+      return `<div class="tr-row${feita ? " feita" : ""}${t.atrasada ? " atrasada" : ""}${t.prioridade === "urgente" ? " urgente" : ""}" data-id="${esc(t.id)}">
         <button class="tr-chk" type="button" data-t="${feita ? "reabrir" : "concluir"}" title="${feita ? "Reabrir" : "Concluir"}" aria-label="${feita ? "Reabrir" : "Concluir"} ${esc(t.titulo)}">${feita ? "✓" : ""}</button>
         <div><div class="tt">${esc(t.titulo)}</div><div class="tr-meta">${meta}${tags}</div>${t.descricao ? `<div class="tr-sub" style="margin-top:3px;white-space:pre-wrap">${esc(t.descricao)}</div>` : ""}</div>
         <div class="tr-act">${apagar === t.id ? `<button class="btn" type="button" data-t="excluir-sim" style="color:var(--danger)">Excluir mesmo</button><button class="btn" type="button" data-t="excluir-nao">Não</button>`

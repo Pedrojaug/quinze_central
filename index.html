@@ -58,6 +58,7 @@ button,input{font:inherit;color:inherit}
 .side{position:relative;display:flex;align-items:center;justify-content:center;padding:72px 48px 48px;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 .top-tools{position:absolute;top:24px;right:24px;display:flex;align-items:center;gap:10px;z-index:2}
 .icon-btn{position:relative;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink2);font-size:19px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;padding:0;flex-shrink:0;transition:border-color .16s ease,background .16s ease,color .16s ease,transform .16s ease}
+.icon-btn.nov-btn{width:auto;padding:0 14px;display:inline-flex;align-items:center;gap:7px;font-size:14.5px;font-weight:600;color:var(--ink)}
 .icon-btn:hover,.icon-btn:focus-visible{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-dk);transform:translateY(-1px)}
 .card{width:100%;max-width:405px}
 .box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}
@@ -221,8 +222,9 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
 
   <main class="side">
     <div class="top-tools">
-      <button class="icon-btn" type="button" id="homeNovBtn" hidden title="Ver novidades" aria-label="Ver novidades">
+      <button class="icon-btn nov-btn" type="button" id="homeNovBtn" hidden title="Ver novidades" aria-label="Ver novidades">
         <span aria-hidden="true">🔔</span>
+        <span>Novidades</span>
         <span class="nov-dot" id="homeNovDot" hidden aria-hidden="true"></span>
       </button>
       <button class="icon-btn" type="button" data-theme-toggle aria-pressed="false" title="Tema atual: Claro. Clique para mudar para Escuro" aria-label="Tema atual: Claro. Clique para mudar para Escuro">☀️</button>
@@ -362,6 +364,21 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOVIDADES = [
     {
+      id: "2026-11-30-2",
+      versao: "Edição #03",
+      data: "30/11/2026",
+      dataCurta: "30 nov 2026",
+      tituloCurto: "Novos cabeçalhos e prioridade Urgente",
+      titulo: "Cabeçalho unificado nos módulos e prioridade Urgente no Meu to-do!",
+      resumo: "Deixamos o topo de todas as páginas da Central com a mesma cara, mais limpo para navegar — e agora você também pode marcar tarefas urgentes em roxo no seu to-do.",
+      itens: [
+        { emoji: "🧭", titulo: "Mesmo cabeçalho em toda a Central", texto: "Atendimento, Aprovação de Peças, Administrativo, Financeiro, Suporte e Meu POP agora seguem o mesmo visual, com abas mais confortáveis e acesso direto às notificações e ao seu menu da conta." },
+        { emoji: "👤", titulo: "Menu da conta integrado e fácil de ler", texto: "Clicar no seu nome abre o menu conectado logo abaixo, mostrando seu cargo e opções maiores para ir ao Meu perfil, trocar o tema, abrir Meu POP, Suporte ou sair." },
+        { emoji: "🟣", titulo: "Prioridade Urgente no Meu to-do", texto: "Agora as tarefas têm a opção Urgente em roxo, que aparece no topo da sua fila para você bater o olho e resolver o que precisa de atenção imediata." },
+        { emoji: "🔔", titulo: "Novidades sinalizadas na entrada", texto: "O botão da tela inicial agora mostra \"Novidades\" ao lado do sino para você saber na hora onde conferir o que mudou." }
+      ]
+    },
+    {
       id: "2026-11-30",
       versao: "Edição #02",
       data: "30/11/2026",
@@ -400,7 +417,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const ficar = qs.has("modulos"); // veio do botão "Trocar de módulo": mostra a tela mesmo com um só módulo
   const ICON = {
     atendimento: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 13h3M8 16h6"/></svg>',
-    pecas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M7 14l3-3 3 3 2-2 3 3"/><path d="M8 21h8"/></svg>',
+    pecas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></svg>',
     administrativo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>',
     financeiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   };

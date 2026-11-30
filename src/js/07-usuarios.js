@@ -44,7 +44,6 @@
         if (g && g !== ult) b.insertAdjacentHTML("beforebegin", `<span class="navgrp" style="align-self:center;font-size:12px;font-weight:600;color:var(--ink2);padding:0 2px 0 10px;border-left:1px solid var(--line)">${esc(g)}:</span>`);
         ult = g; }); }
     const atalho = document.getElementById("atalhoProd"); if (atalho) atalho.hidden = !(ME.abas || []).includes("prod") || modAtual !== "atendimento";
-    const atalhoPec = document.getElementById("atalhoPecas"); if (atalhoPec) atalhoPec.hidden = !(ME.areas || []).some(a => a.id === "pecas") || modAtual !== "atendimento";
     $("#lockBtn").hidden = modAtual !== "atendimento";
     const devMenu = document.getElementById("qzMenuDev");
     if (devMenu) devMenu.hidden = !ME.isDev;
@@ -54,14 +53,14 @@
     iniciarModalMeuPerfil();
     iniciarMenuUsuarioHeader();
     const st = $("#syncTxt"); if (st && ME.nome) st.title = ME.login;
-    if (semAcesso) { $("#subtitle").textContent = "Sem acesso a este módulo"; showSections(currentTab()); return; }
+    if (semAcesso) { $("#subtitle").hidden = false; $("#subtitle").textContent = "Sem acesso a este módulo"; showSections(currentTab()); return; }
     const defTab = hashTab || (modAtual === "atendimento" && allowed.has("tarefas") ? "tarefas" : "");
     const want = defTab && document.querySelector(`nav.tabs button[data-tab="${defTab}"]`);
     const sel = document.querySelector('nav.tabs button[aria-selected="true"]');
     if (want && !want.hidden) want.click();
     else if (!sel || sel.hidden) { const first = [...document.querySelectorAll("nav.tabs button")].find(b => !b.hidden); if (first) first.click(); }
     renderAll();
-    if (modAtual !== "atendimento") $("#subtitle").textContent = ME.perfil ? "Perfil: " + ME.perfil : "";
+    if (modAtual !== "atendimento") { $("#subtitle").textContent = ""; $("#subtitle").hidden = true; }
     if (allowed.has("users") && ehGestaoMe()) loadUsers();
     if ((ME.areas || []).some(a => a.id === "pecas")) iniciarSininhoNotificacoesPecas();
   }
@@ -279,6 +278,10 @@
     if (who) who.textContent = ME.nome || ME.login;
     const av = document.getElementById("whoamiAv");
     if (av) renderAvatarContent(av, ME);
+    const mHead = document.getElementById("qzUserMenuHead");
+    const mPerf = document.getElementById("qzMenuPerfil");
+    if (mPerf) mPerf.textContent = ME.perfil ? "Cargo: " + ME.perfil : "";
+    if (mHead) mHead.hidden = !ME.perfil;
   }
 
   function comprimirImagemAvatar(file){
@@ -373,8 +376,8 @@
       if (!ME) return;
       draftAvatar = ME.avatar || null;
       nomeIn.value = ME.nome || ME.login || "";
-      loginIn.value = ME.login || "";
-      perfilIn.value = ME.perfil || ME.funcao || "";
+      if (loginIn) loginIn.value = ME.login || "";
+      if (perfilIn) perfilIn.value = ME.perfil || ME.funcao || "";
       msgEl.textContent = "";
       atualizarPreviewModal();
       dlg.showModal();
