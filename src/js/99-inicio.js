@@ -1,4 +1,9 @@
   // ---------- Conexão ----------
+  function openTabFromHash(){
+    const h = (location.hash || "").slice(1);
+    const tb = h && document.querySelector(`nav.tabs button[data-tab="${h}"]`);
+    if (tb) tb.click();
+  }
   QZ.tema?.iniciar();
   renderAll();
   openTabFromHash();
@@ -11,8 +16,6 @@
     db.collection("producao").onSnapshot(s => { prodYears = s.docs.map(d=>d.id).filter(id=>/^\d{4}$/.test(id)).sort(); renderProd(); }, ()=>{});
     selectProdYear(prodYear);
     db.collection("propostas").onSnapshot(s => { props = s.docs.map(d => ({id:d.id, ...d.data()})); renderPropList(); if (prMode === "view") renderPropMain(); }, ()=>{});
-    db.collection("agenda").onSnapshot(s => { agEvents = s.docs.map(d => ({id:d.id, ...d.data()})); renderAgLegend(); if (agCal) agCal.getEventSourceById("manual")?.refetch(); }, ()=>{});
-    db.doc("config/agenda").onSnapshot(s => { agFeeds = s.exists ? (s.data().feeds || {}) : {}; renderAgLegend(); agSources(); }, ()=>{});
     db.collection("onboarding").onSnapshot(s => { obs = s.docs.map(d => ({id:d.id, ...d.data()})); obsLoaded = true; renderOnb(); }, ()=>{});
     QZ_db(db);
     db.doc("config/geral").onSnapshot(s => { if (s.exists) { cfg = {...cfg, ...s.data()}; renderAll(); } }, ()=>{});

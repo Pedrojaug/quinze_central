@@ -49,7 +49,7 @@ const GESTAO = ["mestre", "gestao"];
 const ATEND_SEM_DA = ["mestre", "gestao", "atendimento", "coordenador", "social"];
 
 export const AREAS = [
-  { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "tarefas", funcoes: ["mestre", "gestao", "coordenador", "atendimento", "social"],
+  { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "tarefas", funcoes: TODOS,
     descricao: "Carteira, onboarding, propostas, agenda, meu to-do, NPS e reclamações" },
   { id: "pecas", nome: "Aprovação de Peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
     descricao: "Envio de peças, fila de aprovação, números do mês e dados consolidados" },
@@ -69,8 +69,7 @@ export const MODULOS = [
     colecoes: ["onboarding/", "meses/", "config/geral"] },
   { id: "prop", modulo: "atendimento", nome: "Propostas", ordem: 40,
     colecoes: ["propostas/"] },
-  { id: "agenda", modulo: "atendimento", nome: "Agenda", ordem: 50,
-    colecoes: ["agenda/", "config/agenda"] },
+  { id: "agenda", modulo: "atendimento", nome: "Agenda", ordem: 50, funcoes: TODOS, arquivo: "/modulos/agenda.js", colecoes: [] },
 
 
 

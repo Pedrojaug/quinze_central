@@ -391,23 +391,6 @@ a.lockbtn{text-decoration:none}
 .sh-sign b{color:#1F1F1F;font-size:13px}
 .sh-foot{margin-top:26px;padding-top:8px;border-top:1px solid #D9D9D9;font-size:10px;color:#8A8A8A;text-align:center}
 
-/* ---------- Agenda ---------- */
-.ag-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.ag-legend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.ag-legend button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--input-bg);border-radius:20px;padding:4px 12px 4px 8px;font-size:13px;cursor:pointer}
-.ag-legend button[aria-pressed="true"]{border-color:var(--ink);font-weight:600}
-.ag-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
-#agCal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:420px}
-#agCal .fc{font-family:var(--body);font-size:13px}
-#agCal .fc .fc-toolbar-title{font:700 18px var(--display)}
-#agCal .fc .fc-button-primary{background:var(--input-bg);border-color:var(--line);color:var(--ink);font-weight:600}
-#agCal .fc .fc-button-primary:not(:disabled).fc-button-active,#agCal .fc .fc-button-primary:not(:disabled):active{background:var(--blue);border-color:var(--blue);color:#fff}
-#agCal .fc .fc-timegrid-slot{height:1.9em}
-#agCal .fc-event{cursor:pointer}
-.ag-feeds{display:flex;flex-direction:column;gap:10px}
-.ag-feeds .row{flex-wrap:nowrap}
-.ag-feeds input{flex:1;min-width:0}
-
 @media (max-width:980px){
   .pr-layout{grid-template-columns:1fr}
 }
@@ -567,20 +550,6 @@ a.lockbtn{text-decoration:none}
 :root[data-theme="dark"] .blk.zero{background:repeating-linear-gradient(45deg,#334155 0 3px,transparent 3px 6px)!important;border-color:#475569}
 :root[data-theme="dark"] table.list tr.out td{color:#64748B}
 :root[data-theme="dark"] dialog::backdrop{background:rgba(2,6,23,.7)}
-:root[data-theme="dark"] #agCal{
-  --fc-page-bg-color:var(--card);
-  --fc-neutral-bg-color:var(--surface);
-  --fc-neutral-text-color:var(--ink2);
-  --fc-border-color:var(--line);
-  --fc-today-bg-color:rgba(59,130,246,.12);
-  --fc-list-event-hover-bg-color:var(--surface-hover);
-  --fc-more-link-bg-color:var(--surface-2);
-  --fc-more-link-text-color:var(--ink);
-}
-:root[data-theme="dark"] #agCal .fc .fc-button-primary:not(:disabled).fc-button-active,
-:root[data-theme="dark"] #agCal .fc .fc-button-primary:not(:disabled):active{background:#2563EB;border-color:#2563EB;color:#fff}
-:root[data-theme="dark"] #agCal .fc-theme-standard .fc-popover{background:var(--card);border-color:var(--line)}
-:root[data-theme="dark"] #agCal .fc-theme-standard .fc-popover-header{background:var(--surface);color:var(--ink)}
 
 
 
