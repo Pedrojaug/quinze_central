@@ -110,6 +110,15 @@ test("resolverDbUrlMigrate protege previews e permite modo --deploy sem DATABASE
   assert.equal(vpsComPreviewSobrado.pular, false);
   assert.equal(vpsComPreviewSobrado.url, prodUrl);
 
+  // DATABASE_URL_MIGRATE tem prioridade sobre DATABASE_URL (útil quando o usuário de runtime não tem DDL)
+  const adminUrl = "postgresql://neondb_owner:p@ep-prod-aaa-111-pooler.us-east-2.aws.neon.tech/neondb";
+  const comAdmin = resolverDbUrlMigrate(
+    { DATABASE_URL: prodUrl, DATABASE_URL_MIGRATE: adminUrl, ARQUIVOS_DIR: "/data/arquivos" },
+    { deploy: true }
+  );
+  assert.equal(comAdmin.pular, false);
+  assert.equal(comAdmin.url, adminUrl);
+
   // Contrato de vercel.json: buildCommand executa migrate --deploy antes do build.js
   const vj = JSON.parse(fs.readFileSync(path.join(process.cwd(), "vercel.json"), "utf8"));
   assert.equal(vj.buildCommand, "node scripts/migrate.js --deploy && node build.js");
