@@ -45,3 +45,21 @@ CREATE INDEX IF NOT EXISTS idx_agenda_participantes_evento
 CREATE INDEX IF NOT EXISTS idx_agenda_participantes_usuario
   ON agenda_participantes (usuario_login, evento_id)
   WHERE usuario_login IS NOT NULL;
+
+-- Replica permissões DML das tabelas novas para os papéis de aplicação que já acessam public.docs
+DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  FOR r IN
+    SELECT DISTINCT grantee
+    FROM information_schema.role_table_grants
+    WHERE table_schema = 'public'
+      AND table_name = 'docs'
+      AND privilege_type = 'SELECT'
+      AND grantee NOT IN ('PUBLIC', current_user)
+  LOOP
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE agenda_eventos, agenda_participantes TO %I', r.grantee);
+    EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE agenda_participantes_id_seq TO %I', r.grantee);
+  END LOOP;
+END $$;

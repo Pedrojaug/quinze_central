@@ -130,7 +130,7 @@ export function dividirComandosSql(sqlTexto) {
 }
 
 export function carregarEnvLocal(raiz = process.cwd()) {
-  if (process.env.DATABASE_URL) return;
+  if (process.env.DATABASE_URL_MIGRATE || process.env.DATABASE_URL) return;
   for (const nome of [".env.local", ".env"]) {
     const p = path.join(raiz, nome);
     if (!fs.existsSync(p)) continue;
@@ -147,12 +147,12 @@ export function carregarEnvLocal(raiz = process.cwd()) {
       }
       if (!process.env[k]) process.env[k] = v;
     }
-    if (process.env.DATABASE_URL) return;
+    if (process.env.DATABASE_URL_MIGRATE || process.env.DATABASE_URL) return;
   }
 }
 
 export function resolverDbUrlMigrate(env = process.env, { deploy = false } = {}) {
-  const base = env?.DATABASE_URL || "";
+  const base = env?.DATABASE_URL_MIGRATE || env?.DATABASE_URL || "";
   if (!base) {
     if (deploy) return { url: "", pular: true, motivo: "DATABASE_URL ausente neste ambiente." };
     return { url: "", pular: false, motivo: "DATABASE_URL não configurada (defina no ambiente ou em .env.local)." };
