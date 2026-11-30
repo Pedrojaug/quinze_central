@@ -403,27 +403,38 @@ export function iniciarCrons({ resolverM } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const port = Math.max(1, parseInt(process.env.PORT || "3000", 10) || 3000);
-  const host = process.env.HOST || "0.0.0.0";
-  const publicDir = path.join(process.cwd(), "public");
-  if (!fs.existsSync(path.join(publicDir, "app.html"))) {
-    console.warn("[server] public/app.html não encontrado. Execute `npm run build` antes de iniciar.");
-  }
-  const dirArqs = process.env.ARQUIVOS_DIR || "/data/arquivos";
-  fs.mkdirSync(dirArqs, { recursive: true });
+  (async () => {
+    const port = Math.max(1, parseInt(process.env.PORT || "3000", 10) || 3000);
+    const host = process.env.HOST || "0.0.0.0";
+    const publicDir = path.join(process.cwd(), "public");
+    if (!fs.existsSync(path.join(publicDir, "app.html"))) {
+      console.warn("[server] public/app.html não encontrado. Execute `npm run build` antes de iniciar.");
+    }
+    const dirArqs = process.env.ARQUIVOS_DIR || "/data/arquivos";
+    fs.mkdirSync(dirArqs, { recursive: true });
 
-  const srv = criarServidor({ publicDir, arquivosDir: dirArqs });
-  const cronTimer = iniciarCrons({ resolverM: () => srv._resolverEndpoint("/api/m") });
-  srv.listen(port, host, () => {
-    console.log(`[server] Central Quinze rodando em http://${host}:${port} (ARQUIVOS_DIR=${dirArqs})`);
-  });
+    if (process.env.DISABLE_AUTO_MIGRATE !== "1") {
+      try {
+        const { aplicarMigrations } = await import("./scripts/migrate.js");
+        await aplicarMigrations({ raiz: process.cwd(), deploy: true });
+      } catch (err) {
+        console.error("[server] erro ao aplicar migrations no boot:", err?.message || err);
+      }
+    }
 
-  const desligar = sinal => {
-    console.log(`[server] encerrando (${sinal})...`);
-    if (cronTimer) clearInterval(cronTimer);
-    srv.close(() => process.exit(0));
-    setTimeout(() => process.exit(0), 5000).unref();
-  };
-  process.on("SIGTERM", () => desligar("SIGTERM"));
-  process.on("SIGINT", () => desligar("SIGINT"));
+    const srv = criarServidor({ publicDir, arquivosDir: dirArqs });
+    const cronTimer = iniciarCrons({ resolverM: () => srv._resolverEndpoint("/api/m") });
+    srv.listen(port, host, () => {
+      console.log(`[server] Central Quinze rodando em http://${host}:${port} (ARQUIVOS_DIR=${dirArqs})`);
+    });
+
+    const desligar = sinal => {
+      console.log(`[server] encerrando (${sinal})...`);
+      if (cronTimer) clearInterval(cronTimer);
+      srv.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 5000).unref();
+    };
+    process.on("SIGTERM", () => desligar("SIGTERM"));
+    process.on("SIGINT", () => desligar("SIGINT"));
+  })();
 }
