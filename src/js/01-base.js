@@ -106,7 +106,7 @@
       return;
     }
     $("#subtitle").hidden = false;
-    $("#subtitle").textContent =(cfg.coordenacao ? "Coordenação: "+cfg.coordenacao+"  |  " : "") + (cur ? a+" clientes ativos em "+mLabel(cur).toLowerCase() : "Nenhum mês selecionado");
+    $("#subtitle").textContent =(cfg.coordenacao ? "Coordenação: "+cfg.coordenacao+"\n" : "") + (cur ? a+" clientes ativos em "+mLabel(cur).toLowerCase() : "Nenhum mês selecionado");
   }
 
   function people(key, field, includeClients){
