@@ -262,6 +262,7 @@ function agBindModalForm(dlg) {
       agState.eventos = agState.eventos.filter(x => x.id !== alvo.id);
       agState.cal?.getEventSourceById("manual")?.refetch();
       agSyncSlotBounds();
+      agAtualizarResumo();
       dlg.close();
       agState.ctx.toast("Compromisso excluído");
     } catch (err) {
@@ -304,6 +305,7 @@ function agBindModalForm(dlg) {
       }
       agState.cal?.getEventSourceById("manual")?.refetch();
       agSyncSlotBounds();
+      agAtualizarResumo();
       dlg.close();
       const nConf = (res.conflitos || []).length;
       const baseMsg = agState.editingEvent ? "Compromisso atualizado" : "Compromisso marcado";
