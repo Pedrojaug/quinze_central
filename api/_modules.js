@@ -51,7 +51,7 @@ const ATEND_SEM_DA = ["mestre", "gestao", "atendimento", "coordenador", "social"
 export const AREAS = [
   { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "tarefas", funcoes: ["mestre", "gestao", "coordenador", "atendimento", "social"],
     descricao: "Carteira, onboarding, propostas, agenda, meu to-do, NPS e reclamações" },
-  { id: "pecas", nome: "Aprovação de peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
+  { id: "pecas", nome: "Aprovação de Peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
     descricao: "Envio de peças, fila de aprovação, números do mês e dados consolidados" },
   { id: "administrativo", nome: "Administrativo", ordem: 30, funcoes: GESTAO, restrito: true,
     descricao: "Contratos, pessoal, férias, equipe, usuários e POP" },
