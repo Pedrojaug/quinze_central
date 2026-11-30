@@ -19,7 +19,7 @@ import { enviarTexto, whatsappConfigurado, numeros, mascarar, dividir } from "./
 import { corpo, exigirMetodo as so, quem, negado } from "./_http.js";
 
 const M = "atendimento";
-const PRIORIDADES = ["baixa", "normal", "alta"];
+const PRIORIDADES = ["baixa", "normal", "alta", "urgente"];
 const REPETICOES = ["", "diaria", "semanal", "mensal"];
 const agora = () => new Date().toISOString();
 
@@ -108,7 +108,7 @@ async function tarefas(u, req, res) {
   const limite30 = somarDias(hoje, -30);
   if (visao === "hoje") lista = lista.filter(t => naListaDeHoje(t, hoje));
   else if (visao === "concluidas") lista = lista.filter(t => t.status === "concluida" && dataLocal(t.concluidaEm) >= limite30);
-  const peso = { alta: 0, normal: 1, baixa: 2 };
+  const peso = { urgente: 0, alta: 1, normal: 2, baixa: 3 };
   lista.sort((a, b) => {
     if (visao === "concluidas") return (b.concluidaEm || "").localeCompare(a.concluidaEm || "");
     if (a.status !== b.status) return a.status === "pendente" ? -1 : 1;
@@ -116,7 +116,7 @@ async function tarefas(u, req, res) {
     const dataA = a.prazo || hoje;
     const dataB = b.prazo || hoje;
     if (dataA !== dataB) return dataA.localeCompare(dataB);
-    const diffPeso = (peso[a.prioridade] ?? 1) - (peso[b.prioridade] ?? 1);
+    const diffPeso = (peso[a.prioridade] ?? 2) - (peso[b.prioridade] ?? 2);
     if (diffPeso !== 0) return diffPeso;
     return (b.criadoEm || "").localeCompare(a.criadoEm || "");
   });

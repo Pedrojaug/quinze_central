@@ -16,23 +16,43 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="head-row">
-      <div class="brand">
-        <a href="/?modulos=1" title="Voltar para a Central" style="display:block"><img src="/logo.png" alt="Quinze" width="124" height="28"></a>
-        <span class="sep" aria-hidden="true"></span>
-        <div>
-          <h1>Painel Dev</h1>
-          <div class="sub" id="devQuem">Verificando acesso…</div>
+    <div class="head-shell">
+      <a class="brand-logo" href="/?modulos=1" title="Voltar para os módulos"><img src="/logo.png" alt="Quinze" width="190" height="44"></a>
+      <div class="head-center">
+        <div class="head-title-row">
+          <div class="qz-mod-title-wrap"><h1>Painel Dev</h1></div>
+        </div>
+        <div class="head-tabs-row" id="devTabsRow" hidden>
+          <nav class="tabs" role="tablist" id="devNavTabs"></nav>
         </div>
       </div>
-      <div class="head-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <a class="btn small" href="/suporte" style="text-decoration:none">🛠️ Ver como usuário (/suporte)</a>
-        <button class="qz-theme-btn" type="button" id="qzThemeBtn" aria-pressed="false" title="Tema atual: Claro. Clique para mudar para Escuro">☀️ Tema: Claro</button>
-        <a class="btn small" href="/?modulos=1" style="text-decoration:none">← Voltar aos módulos</a>
+      <div class="head-actions">
+        <div class="qz-notif-wrap" id="qzNotifWrap" hidden>
+          <button class="qz-hdr-btn qz-icon-btn qz-notif-btn" id="qzNotifBtn" type="button" title="Notificações e menções em peças" aria-label="Notificações">🔔<span class="sr-only" id="qzNotifLabel">Notificações</span><span class="qz-notif-badge" id="qzNotifBadge" hidden>0</span></button>
+          <div class="qz-notif-pop" id="qzNotifPop" hidden></div>
+        </div>
+        <div class="qz-um-wrap" id="qzUserMenuWrap">
+          <button class="qz-hdr-btn qz-user-trigger" id="qzUserMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Menu da conta">
+            <span class="qz-hdr-av" id="whoamiAv"></span>
+            <span class="qz-user-name" id="whoami">Conta</span>
+            <span class="qz-um-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="qz-um-pop" id="qzUserMenuPop" role="menu" hidden>
+            <div class="qz-um-head" id="qzUserMenuHead" hidden>
+              <span id="qzMenuPerfil"></span>
+            </div>
+            <a class="qz-um-item" href="/?modulos=1" role="menuitem" title="Ir para a tela de módulos">👤 Meu perfil</a>
+            <button class="qz-um-item" id="qzThemeBtn" type="button" role="menuitem" aria-pressed="false" title="Tema atual: Claro. Clique para mudar para Escuro">☀️ Tema: Claro</button>
+            <div class="qz-um-sep" role="separator"></div>
+            <a class="qz-um-item" href="/pop" role="menuitem" title="Procedimento operacional padrão da sua função">📋 Meu POP</a>
+            <a class="qz-um-item" href="/suporte" role="menuitem" title="Abrir e acompanhar chamados de suporte">🛠️ Suporte</a>
+            <a class="qz-um-item" href="/dev" role="menuitem" title="Painel exclusivo de desenvolvimento">⚙️ Painel Dev</a>
+            <a class="qz-um-item" href="https://chatt.inteligentte.com.br/" target="_blank" rel="noopener" role="menuitem">💬 CRM WhatsApp ↗</a>
+            <div class="qz-um-sep" role="separator"></div>
+            <a class="qz-um-item qz-um-logout" href="/api/logout" role="menuitem" title="Sair da conta">🚪 Sair</a>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="head-tabs-row" id="devTabsRow" hidden>
-      <nav class="tabs" role="tablist" id="devNavTabs"></nav>
     </div>
   </div>
 </header>

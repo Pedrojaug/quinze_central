@@ -24,8 +24,15 @@
   const OPEN_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 014.8-1"/></svg>';
   function renderLock(){
     const b = document.getElementById("lockBtn");
+    if (!b) return;
     b.className = "lockbtn" + (unlocked ? " open" : "");
-    b.innerHTML = unlocked ? OPEN_SVG + "Edição liberada, bloquear" : LOCK_SVG + "Somente leitura, desbloquear";
+    b.innerHTML = (unlocked ? OPEN_SVG : LOCK_SVG) + "Edição";
+    const tip = unlocked
+      ? "Edição liberada na carteira. Clique para bloquear e evitar alterações acidentais."
+      : "Modo somente leitura. Clique para desbloquear a edição da carteira.";
+    b.title = tip;
+    b.setAttribute("aria-label", tip);
+    b.setAttribute("aria-pressed", String(!!unlocked));
   }
   let pendingEl = null;
   function askPassword(el){
@@ -92,7 +99,13 @@
       delBtn.disabled = !db || !cur;
     }
     const a = active().length;
-    if (semAcesso || (modAtual && modAtual !== "atendimento")) { $("#subtitle").textContent = semAcesso ? "Sem acesso a este módulo" : (ME && ME.perfil ? "Perfil: " + ME.perfil : ""); return; }
+    if (semAcesso || (modAtual && modAtual !== "atendimento")) {
+      const sub = $("#subtitle");
+      sub.textContent = semAcesso ? "Sem acesso a este módulo" : "";
+      sub.hidden = !semAcesso;
+      return;
+    }
+    $("#subtitle").hidden = false;
     $("#subtitle").textContent =(cfg.coordenacao ? "Coordenação: "+cfg.coordenacao+"  |  " : "") + (cur ? a+" clientes ativos em "+mLabel(cur).toLowerCase() : "Nenhum mês selecionado");
   }
 

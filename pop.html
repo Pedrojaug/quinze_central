@@ -22,7 +22,7 @@
   .mp-sub{font-size:13px;color:var(--ink2)}
   @media print{
     :root,:root[data-theme="dark"]{color-scheme:light;--paper:#fff;--card:#fff;--surface:#FAFBFD;--surface-2:#F8FAFC;--input-bg:#fff;--muted-bg:#EEF1F6;--ink:#141C2C;--ink2:#586275;--line:#DFE4EC;--line2:#EDF0F5;--blue:#0660FF;--blue-dk:#0049CC;--blue-soft:#E6EFFF;--green:#1B6B3A;--green-soft:#E6F6EC;--amber:#6B4E00;--amber-soft:#FFF8E6;--warn:#8A5A00;--warn-soft:#FFF4DE;--danger:#8A1C1C;--danger-soft:#FDE2E2;--purple:#55308F;--purple-soft:#F1ECFB}
-    .mp-top .btn,.mp-tabs,.nao-imprime{display:none !important}
+    header.top,.mp-top .btn,.mp-tabs,.nao-imprime{display:none !important}
     body{background:#fff}.po-card{border:0 !important;padding:0 !important}
     .mp-pop{display:block !important;page-break-after:always}
     .po-mk{background:none;border:1px dashed #999}
@@ -30,12 +30,48 @@
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="wrap">
+    <div class="head-shell">
+      <a class="brand-logo" href="/?modulos=1" title="Voltar para os módulos"><img src="/logo.png" alt="Quinze" width="190" height="44"></a>
+      <div class="head-center">
+        <div class="head-title-row" style="padding:18px 0">
+          <div class="qz-mod-title-wrap"><h1>Meu POP</h1></div>
+        </div>
+      </div>
+      <div class="head-actions">
+        <div class="qz-notif-wrap" id="qzNotifWrap" hidden>
+          <button class="qz-hdr-btn qz-icon-btn qz-notif-btn" id="qzNotifBtn" type="button" title="Notificações e menções em peças" aria-label="Notificações">🔔<span class="sr-only" id="qzNotifLabel">Notificações</span><span class="qz-notif-badge" id="qzNotifBadge" hidden>0</span></button>
+          <div class="qz-notif-pop" id="qzNotifPop" hidden></div>
+        </div>
+        <div class="qz-um-wrap" id="qzUserMenuWrap">
+          <button class="qz-hdr-btn qz-user-trigger" id="qzUserMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Menu da conta">
+            <span class="qz-hdr-av" id="whoamiAv"></span>
+            <span class="qz-user-name" id="whoami">Conta</span>
+            <span class="qz-um-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="qz-um-pop" id="qzUserMenuPop" role="menu" hidden>
+            <div class="qz-um-head" id="qzUserMenuHead" hidden>
+              <span id="qzMenuPerfil"></span>
+            </div>
+            <a class="qz-um-item" href="/?modulos=1" role="menuitem" title="Ir para a tela de módulos">👤 Meu perfil</a>
+            <button class="qz-um-item" id="qzThemeBtn" type="button" role="menuitem" aria-pressed="false" title="Tema atual: Claro. Clique para mudar para Escuro">☀️ Tema: Claro</button>
+            <div class="qz-um-sep" role="separator"></div>
+            <a class="qz-um-item" href="/pop" role="menuitem" title="Procedimento operacional padrão da sua função">📋 Meu POP</a>
+            <a class="qz-um-item" href="/suporte" role="menuitem" title="Abrir e acompanhar chamados de suporte">🛠️ Suporte</a>
+            <a class="qz-um-item" id="qzMenuDev" href="/dev" role="menuitem" title="Painel exclusivo de desenvolvimento" hidden>⚙️ Painel Dev</a>
+            <a class="qz-um-item" href="https://chatt.inteligentte.com.br/" target="_blank" rel="noopener" role="menuitem">💬 CRM WhatsApp ↗</a>
+            <div class="qz-um-sep" role="separator"></div>
+            <a class="qz-um-item qz-um-logout" href="/api/logout" role="menuitem" title="Sair da conta">🚪 Sair</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
 <main class="mp">
-  <div class="mp-top"><h1>Meu POP</h1><span class="sp"></span>
-    <button class="qz-theme-btn" type="button" id="qzThemeBtn" aria-pressed="false" title="Tema atual: Claro. Clique para mudar para Escuro">☀️ Tema: Claro</button>
-    <a class="btn" href="/?modulos=1">Voltar aos módulos</a>
+  <div class="mp-top"><p class="mp-sub" id="quem" style="margin:0">Carregando…</p><span class="sp"></span>
     <button class="btn primary" type="button" id="imprimir">Imprimir / salvar em PDF</button></div>
-  <p class="mp-sub" id="quem">Carregando…</p>
   <div class="mp-tabs" id="abas"></div>
   <div id="pops"></div>
 </main>
@@ -66,6 +102,47 @@
   });
   window.addEventListener("storage", ev => { if (!ev || ev.key === "qz-theme") paintTheme(ev?.newValue); });
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const initHeader = async () => {
+    const btn = $("#qzUserMenuBtn"), pop = $("#qzUserMenuPop");
+    if (btn && pop) {
+      const setOpen = open => { pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+      btn.addEventListener("click", ev => { ev.stopPropagation(); setOpen(pop.hidden); });
+      document.addEventListener("click", ev => { if (!pop.hidden && !ev.target.closest("#qzUserMenuWrap")) setOpen(false); });
+      document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !pop.hidden) setOpen(false); });
+    }
+    const me = await fetch("/api/me", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!me) return;
+    if ($("#whoami")) $("#whoami").textContent = me.nome || me.login || "Conta";
+    const av = $("#whoamiAv");
+    if (av) {
+      if (me.avatar && /^data:image\//.test(me.avatar)) av.innerHTML = `<img src="${esc(me.avatar)}" alt="${esc(me.nome || me.login || "")}">`;
+      else {
+        const p = String(me.nome || me.login || "").trim().replace(/@.*$/, "").replace(/[._-]/g, " ").trim().split(/\s+/).filter(Boolean);
+        av.textContent = (!p.length ? "?" : p.length === 1 ? p[0].slice(0, 2) : p[0][0] + p[p.length - 1][0]).toUpperCase();
+      }
+    }
+    if ($("#qzMenuPerfil")) $("#qzMenuPerfil").textContent = me.perfil ? "Cargo: " + me.perfil : "";
+    if ($("#qzUserMenuHead")) $("#qzUserMenuHead").hidden = !me.perfil;
+    if ($("#qzMenuDev")) $("#qzMenuDev").hidden = !me.isDev;
+    if ((me.areas || []).some(a => a.id === "pecas")) {
+      const nw = $("#qzNotifWrap"), nb = $("#qzNotifBtn"), np = $("#qzNotifPop"), nBadge = $("#qzNotifBadge");
+      if (nw) nw.hidden = false;
+      const nRes = await fetch("/api/m?r=pecas/notificacoes", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const tot = Number(nRes?.total || 0);
+      if (nBadge) { nBadge.textContent = tot > 99 ? "99+" : String(tot); nBadge.hidden = !tot; }
+      if (nb && np) {
+        nb.addEventListener("click", ev => {
+          ev.stopPropagation();
+          if (!np.hidden) { np.hidden = true; return; }
+          const itens = Array.isArray(nRes?.itens) ? nRes.itens : [];
+          np.innerHTML = itens.length ? itens.map(i => `<a class="qz-um-item" href="/app?m=pecas">${esc(i.titulo || i.texto || "Notificação")}</a>`).join("") : '<div class="qz-sub" style="padding:12px">Sem novas notificações.</div>';
+          np.hidden = false;
+        });
+        document.addEventListener("click", ev => { if (!np.hidden && !ev.target.closest("#qzNotifWrap")) np.hidden = true; });
+      }
+    }
+  };
+  initHeader();
   let r;
   try { r = await fetch("/api/m?r=pop/meu", { credentials: "same-origin" }); } catch { $("#quem").textContent = "Sem conexão com o servidor."; return; }
   if (r.status === 401) { location.href = "/?next=/pop"; return; }

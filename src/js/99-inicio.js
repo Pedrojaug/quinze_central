@@ -5,8 +5,9 @@
   loadMe();
   (async () => {
     try { db = window.claude && typeof claude.use==="function" ? await claude.use("db") : null; } catch { db = null; }
-    if (!db) { $("#offline").hidden=false; $("#syncTxt").textContent="Sem conexão"; ["#btnNewMonth","#btnDelMonth","#btnNew"].forEach(s=>{ if ($(s)) $(s).disabled=true; }); return; }
-    $("#syncDot").classList.add("on"); $("#syncTxt").textContent="Sincronizado";
+    if (!db) { $("#offline").hidden=false; if ($("#syncTxt")) $("#syncTxt").textContent="Sem conexão"; ["#btnNewMonth","#btnDelMonth","#btnNew"].forEach(s=>{ if ($(s)) $(s).disabled=true; }); return; }
+    if ($("#syncDot")) $("#syncDot").classList.add("on");
+    if ($("#syncTxt")) $("#syncTxt").textContent="Sincronizado";
     db.collection("producao").onSnapshot(s => { prodYears = s.docs.map(d=>d.id).filter(id=>/^\d{4}$/.test(id)).sort(); renderProd(); }, ()=>{});
     selectProdYear(prodYear);
     db.collection("propostas").onSnapshot(s => { props = s.docs.map(d => ({id:d.id, ...d.data()})); renderPropList(); if (prMode === "view") renderPropMain(); }, ()=>{});

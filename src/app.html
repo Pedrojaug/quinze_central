@@ -16,25 +16,35 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="head-row">
-      <div class="brand">
-        <a href="/" title="Página inicial" style="display:block"><img src="/logo.png" alt="Quinze" width="124" height="28"></a>
-        <span class="sep" aria-hidden="true"></span>
-        <div>
-          <h1 id="modTitle">Carteira de clientes</h1>
+    <div class="head-shell">
+      <a class="brand-logo" href="/?modulos=1" title="Voltar para os módulos"><img src="/logo.png" alt="Quinze" width="190" height="44"></a>
+      <div class="head-center">
+        <div class="head-title-row">
+          <div class="qz-mod-title-wrap"><h1 id="modTitle">Carteira de clientes</h1></div>
           <div class="sub" id="subtitle">Carregando…</div>
+          <div class="month" id="monthBox">
+            <button class="navbtn" id="prevM" type="button" aria-label="Mês anterior">‹</button>
+            <select id="monthSel" aria-label="Mês da carteira"></select>
+            <button class="navbtn" id="nextM" type="button" aria-label="Próximo mês">›</button>
+            <button class="btn primary" id="btnNewMonth" type="button">+ Nova carteira</button>
+            <button class="btn danger" id="btnDelMonth" type="button" hidden title="Remover a carteira mensal selecionada">Remover carteira</button>
+          </div>
+        </div>
+        <div class="head-tabs-row">
+          <nav class="tabs" role="tablist">
+            <button role="tab" data-tab="dash" aria-selected="true">Dashboard</button>
+            <button role="tab" data-tab="cli" aria-selected="false">Clientes</button>
+            <button role="tab" data-tab="onb" aria-selected="false">Onboarding</button>
+            <button role="tab" data-tab="prop" aria-selected="false">Propostas</button>
+            <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
+
+            <button role="tab" data-tab="prod" aria-selected="false">Dados consolidados</button>
+            <button role="tab" data-tab="team" aria-selected="false">Equipe e ajustes</button>
+            <button role="tab" data-tab="users" aria-selected="false" hidden>Usuários</button>
+          </nav>
         </div>
       </div>
       <div class="head-actions">
-        <div class="month" id="monthBox">
-          <button class="navbtn" id="prevM" type="button" aria-label="Mês anterior">‹</button>
-          <select id="monthSel" aria-label="Mês da carteira"></select>
-          <button class="navbtn" id="nextM" type="button" aria-label="Próximo mês">›</button>
-          <button class="btn primary" id="btnNewMonth" type="button">+ Nova carteira</button>
-          <button class="btn danger" id="btnDelMonth" type="button" hidden title="Remover a carteira mensal selecionada">Remover carteira</button>
-        </div>
-        <button class="lockbtn" id="lockBtn" type="button"></button>
-        <a class="qz-hdr-btn qz-hdr-mod" id="trocaModulo" href="/?modulos=1" title="Voltar para a tela de módulos">Trocar de módulo</a>
         <div class="qz-notif-wrap" id="qzNotifWrap" hidden>
           <button class="qz-hdr-btn qz-icon-btn qz-notif-btn" id="qzNotifBtn" type="button" title="Notificações e menções em peças" aria-label="Notificações">🔔<span class="sr-only" id="qzNotifLabel">Notificações</span><span class="qz-notif-badge" id="qzNotifBadge" hidden>0</span></button>
           <div class="qz-notif-pop" id="qzNotifPop" hidden></div>
@@ -46,31 +56,22 @@
             <span class="qz-um-caret" aria-hidden="true">▾</span>
           </button>
           <div class="qz-um-pop" id="qzUserMenuPop" role="menu" hidden>
-            <div class="qz-um-status"><div class="sync"><span class="dot" id="syncDot"></span><span id="syncTxt">Conectando</span></div></div>
+            <div class="qz-um-head" id="qzUserMenuHead" hidden>
+              <span id="qzMenuPerfil"></span>
+            </div>
             <button class="qz-um-item" id="whoamiBtn" type="button" role="menuitem" title="Editar meu perfil (foto e nome)">👤 Meu perfil</button>
             <button class="qz-um-item" id="qzThemeBtn" type="button" role="menuitem" data-qz-theme-toggle aria-pressed="false" title="Tema atual: Claro. Clique para mudar para Escuro">☀️ Tema: Claro</button>
+            <div class="qz-um-sep" role="separator"></div>
             <a class="qz-um-item" href="/pop" role="menuitem" title="Procedimento operacional padrão da sua função">📋 Meu POP</a>
             <a class="qz-um-item" id="qzMenuSuporte" href="/suporte" role="menuitem" title="Abrir e acompanhar chamados de suporte">🛠️ Suporte</a>
             <a class="qz-um-item" id="qzMenuDev" href="/dev" role="menuitem" title="Painel exclusivo de desenvolvimento" hidden>⚙️ Painel Dev</a>
-            <a class="qz-um-item" href="https://chatt.inteligentte.com.br/" target="_blank" rel="noopener" role="menuitem">💬 CRM WhatsApp</a>
+            <a class="qz-um-item" href="https://chatt.inteligentte.com.br/" target="_blank" rel="noopener" role="menuitem">💬 CRM WhatsApp ↗</a>
             <div class="qz-um-sep" role="separator"></div>
             <a class="qz-um-item qz-um-logout" href="/api/logout" role="menuitem" title="Sair da conta">🚪 Sair</a>
           </div>
         </div>
+        <button class="lockbtn" id="lockBtn" type="button"></button>
       </div>
-    </div>
-    <div class="head-tabs-row">
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="dash" aria-selected="true">Dashboard</button>
-        <button role="tab" data-tab="cli" aria-selected="false">Clientes</button>
-        <button role="tab" data-tab="onb" aria-selected="false">Onboarding</button>
-        <button role="tab" data-tab="prop" aria-selected="false">Propostas</button>
-        <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
-
-        <button role="tab" data-tab="prod" aria-selected="false">Dados consolidados</button>
-        <button role="tab" data-tab="team" aria-selected="false">Equipe e ajustes</button>
-        <button role="tab" data-tab="users" aria-selected="false" hidden>Usuários</button>
-      </nav>
     </div>
   </div>
 </header>
@@ -87,10 +88,6 @@
     <p class="muted">Crie a carteira do mês para começar a distribuir os clientes.</p>
     <button class="btn primary" data-open-newmonth>Criar carteira</button>
   </div>
-
-  <p id="atalhoPecas" hidden style="margin:0 0 12px;padding:9px 14px;border:1px solid var(--blue-bd);background:var(--blue-soft);border-radius:10px;font-size:13.5px;color:var(--blue-dk)">
-    🎬 <b>Aprovação de Peças:</b> Acompanhe a <a href="/app?m=pecas#fila" style="color:var(--blue);font-weight:600;text-decoration:underline">Fila de aprovação de peças →</a> ou veja o <a href="/app?m=pecas#pecasdash" style="color:var(--blue);font-weight:600;text-decoration:underline">Dashboard mensal →</a>
-  </p>
 
   <section id="tab-dash">
     <p id="atalhoProd" hidden style="margin:0 0 10px;font-size:14px">Os <b>Dados consolidados</b> agora ficam no módulo Aprovação de Peças. <a href="/app?m=pecas#prod">Abrir Dados consolidados →</a></p>
@@ -418,18 +415,17 @@
   </form>
 </dialog>
 
-<dialog id="dlgProfile">
+<dialog id="dlgProfile" style="max-width:460px">
   <form method="dialog" id="frmProfile">
-    <div class="m-head"><h2 style="margin:0">Meu perfil</h2><div class="hint">Personalize sua foto e seu nome de exibição nos comentários e módulos da Central.</div></div>
+    <div class="m-head"><h2 style="margin:0">Meu perfil</h2><div class="hint">Personalize sua foto e seu nome de exibição na Central Quinze.</div></div>
     <div class="m-body">
       <div class="full qz-prof-hero">
         <div class="qz-prof-av-preview" id="profAvPreview"></div>
         <div class="qz-prof-av-actions">
-          <div style="font-weight:600;font-size:14px">Foto de perfil / Avatar</div>
-          <div class="hint" style="margin-top:2px">JPG, PNG ou WebP. A imagem é ajustada automaticamente em formato quadrado (128×128).</div>
+          <div style="font-weight:600;font-size:14px">Foto de perfil</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
             <button type="button" class="btn small primary" id="profBtnPick">📷 Escolher foto</button>
-            <button type="button" class="btn small danger" id="profBtnRemove" hidden>Remover foto</button>
+            <button type="button" class="btn small danger" id="profBtnRemove" hidden>Remover</button>
             <input type="file" id="profFileIn" accept="image/jpeg,image/png,image/webp" hidden>
           </div>
         </div>
@@ -437,14 +433,6 @@
       <div class="full">
         <label class="f" for="profNome">Nome de exibição</label>
         <input id="profNome" maxlength="80" required placeholder="Como seu nome aparece para a equipe">
-      </div>
-      <div>
-        <label class="f">Login / Usuário</label>
-        <input id="profLogin" readonly style="background:var(--line2);color:var(--ink2)">
-      </div>
-      <div>
-        <label class="f">Função / Perfil</label>
-        <input id="profPerfil" readonly style="background:var(--line2);color:var(--ink2)">
       </div>
       <div class="full hint" id="profMsg" style="color:var(--danger);font-weight:600"></div>
     </div>

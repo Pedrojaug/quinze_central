@@ -216,7 +216,7 @@
   $("#monthSel").addEventListener("change", e => selectMonth(e.target.value));
   $("#prevM").addEventListener("click", () => { const i=months.indexOf(cur); if (i>0) selectMonth(months[i-1]); });
   $("#nextM").addEventListener("click", () => { const i=months.indexOf(cur); if (i>=0 && i<months.length-1) selectMonth(months[i+1]); });
-  function onLost(){ $("#syncDot").classList.remove("on"); $("#syncTxt").textContent="Conexão perdida, recarregue a página"; }
+  function onLost(){ if ($("#syncDot")) $("#syncDot").classList.remove("on"); if ($("#syncTxt")) $("#syncTxt").textContent="Conexão perdida, recarregue a página"; }
 
   // ---------- Dados consolidados de produção ----------
   const pctFmt = v => v==null ? "" : v.toLocaleString("pt-BR",{maximumFractionDigits:2}) + "%";
