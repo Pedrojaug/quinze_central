@@ -1,4 +1,4 @@
-// Rota única dos módulos Atendimento (tarefas, relatório, pendências), Aprovação de peças, Administrativo, CS, Financeiro e Suporte: /api/m?r=<modulo>/<acao>
+// Rota única dos módulos Atendimento (tarefas, relatório, pendências, agenda), Aprovação de peças, Administrativo, CS, Financeiro e Suporte: /api/m?r=<modulo>/<acao>
 // (uma função só, para caber no limite de funções do plano da Vercel).
 // A permissão é sempre conferida aqui no servidor: primeiro o módulo (perfil), depois a ação.
 // Os módulos usam import() com literais estáticos para o empacotador da Vercel incluir todos no bundle mantendo lazy-loading.
@@ -8,6 +8,7 @@ import { requireSession } from "./_lib.js";
 export const MODULOS_DEF = {
   pop: { area: null, carregar: () => import("./_pop.js") },
   tar: { area: "atendimento", carregar: () => import("./_tarefas.js") },
+  age: { area: "atendimento", carregar: () => import("./_agenda.js") },
   onb: {
     area: "atendimento",
     carregar: async () => {
