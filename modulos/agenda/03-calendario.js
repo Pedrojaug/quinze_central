@@ -1,42 +1,58 @@
-// Toolbar de filtros, legenda de categorias e integração FullCalendar (7 dias, Mês/Semana/Dia/Lista).
+// Toolbar de filtros, legenda de categorias e integração FullCalendar (Dom-Sáb, Mês/Semana/Dia/Lista).
 function agRenderEstrutura() {
   const el = agState.ctx.el;
-  const tipos = agState.base?.tipos || [];
   const usuarios = agState.base?.usuarios || [];
   const clientes = agState.base?.clientes || [];
+  const feedsAtivos = (agState.base?.feeds || []).filter(x => x.url).length;
   const f = agState.filtro;
 
   el.innerHTML = `
     <div class="ag-head">
-      <div style="flex:1;min-width:220px">
-        <h2>Agenda de reuniões</h2>
-        <div class="ag-sub">Segunda a domingo, das 4h às 23h (outros horários disponíveis em “Nova reunião”). Clique num horário livre para marcar.</div>
+      <div class="ag-head-left">
+        <div class="ag-head-title-row">
+          <h2>Agenda de reuniões</h2>
+          <span class="ag-summary" id="agSummary" hidden>
+            <span class="ag-summary-dot" aria-hidden="true"></span>
+            <span id="agSummaryTxt"></span>
+          </span>
+        </div>
+        <div class="ag-sub">Domingo a sábado, das 4h às 23h · Clique ou arraste num horário livre para agendar.</div>
       </div>
       <div class="ag-head-acts">
-        <button class="btn" id="agBtnFeeds" type="button">Agendas externas</button>
-        <button class="btn primary" id="agBtnNovo" type="button">+ Nova reunião</button>
+        <button class="ag-btn-ico" id="agBtnFeeds" type="button">
+          ${AG_ICONS.sync}
+          <span>Agendas externas</span>
+          ${feedsAtivos ? `<span class="ag-feed-count" id="agFeedCount">${feedsAtivos}</span>` : `<span class="ag-feed-count" id="agFeedCount" hidden>0</span>`}
+        </button>
+        <button class="ag-btn-ico primary" id="agBtnNovo" type="button">
+          ${AG_ICONS.plus}
+          <span>Nova reunião</span>
+        </button>
       </div>
     </div>
 
-    <div class="ag-filters">
-      <input type="search" id="agBusca" value="${agEsc(f.busca)}" placeholder="Buscar assunto, cliente, local ou participante…" aria-label="Buscar compromisso">
-      <button type="button" class="ag-meus-btn" id="agBtnMeus" aria-pressed="${f.somenteMeus ? "true" : "false"}">👤 Minhas reuniões</button>
-      <select id="agFiltPart" aria-label="Filtrar por pessoa">
-        <option value="">Toda a equipe</option>
-        ${usuarios.map(u => `<option value="${agEsc(u.login)}"${f.participante === u.login ? " selected" : ""}>${agEsc(u.nome)}</option>`).join("")}
-      </select>
-      <select id="agFiltCli" aria-label="Filtrar por cliente">
-        <option value="">Todos os clientes</option>
-        ${clientes.map(c => `<option value="${agEsc(c.id)}"${f.cliente === c.id ? " selected" : ""}>${agEsc(c.nome)}</option>`).join("")}
-      </select>
-      <select id="agFiltTipo" aria-label="Filtrar por categoria">
-        <option value="">Todas as categorias</option>
-        ${tipos.map(t => `<option value="${agEsc(t.id)}"${f.tipo === t.id ? " selected" : ""}>${agEsc(t.nome)}</option>`).join("")}
-      </select>
-      <button type="button" class="btn small" id="agBtnLimpar" hidden>Limpar</button>
+    <div class="ag-dock">
+      <div class="ag-filters">
+        <div class="ag-search-wrap">
+          ${AG_ICONS.search}
+          <input type="search" id="agBusca" value="${agEsc(f.busca)}" placeholder="Buscar assunto, cliente, local ou participante…" aria-label="Buscar compromisso">
+        </div>
+        <button type="button" class="ag-meus-btn" id="agBtnMeus" aria-pressed="${f.somenteMeus ? "true" : "false"}">
+          ${AG_ICONS.user}
+          <span>Minhas reuniões</span>
+        </button>
+        <select id="agFiltPart" aria-label="Filtrar por pessoa">
+          <option value="">Toda a equipe</option>
+          ${usuarios.map(u => `<option value="${agEsc(u.login)}"${f.participante === u.login ? " selected" : ""}>${agEsc(u.nome)}</option>`).join("")}
+        </select>
+        <select id="agFiltCli" aria-label="Filtrar por cliente">
+          <option value="">Todos os clientes</option>
+          ${clientes.map(c => `<option value="${agEsc(c.id)}"${f.cliente === c.id ? " selected" : ""}>${agEsc(c.nome)}</option>`).join("")}
+        </select>
+        <button type="button" class="btn small" id="agBtnLimpar" hidden>Limpar</button>
+      </div>
+      <div class="ag-cats-bar" id="agCats" role="group" aria-label="Filtrar por categoria"></div>
     </div>
-
-    <div class="ag-cats" id="agCats" role="group" aria-label="Filtrar por categoria"></div>
 
     <div class="ag-cal-wrap">
       <div id="agCal"><p class="muted" style="margin:8px">Carregando a agenda…</p></div>
@@ -59,6 +75,28 @@ function agAtualizarBotaoLimpar() {
   if (btn) btn.hidden = !agTemFiltroAtivo();
 }
 
+function agAtualizarResumo() {
+  const wrap = agState.ctx?.el?.querySelector("#agSummary");
+  const txt = agState.ctx?.el?.querySelector("#agSummaryTxt");
+  if (!wrap || !txt) return;
+  const filtrados = agAplicarFiltrosLocais(agState.eventos);
+  const hoje = agIsoLocal(new Date());
+  const qtdHoje = filtrados.filter(e => e.dataDia === hoje).length;
+
+  let qtdVisivel = filtrados.length;
+  const view = agState.cal?.view;
+  if (view?.activeStart && view?.activeEnd) {
+    const ini = agIsoLocal(view.activeStart);
+    const fim = agIsoLocal(view.activeEnd);
+    qtdVisivel = filtrados.filter(e => e.dataDia >= ini && e.dataDia < fim).length;
+  }
+
+  const labelHoje = qtdHoje === 0 ? "Livre hoje" : (qtdHoje === 1 ? "1 hoje" : `${qtdHoje} hoje`);
+  const labelPer = qtdVisivel === 1 ? "1 no período" : `${qtdVisivel} no período`;
+  txt.textContent = `${labelHoje} · ${labelPer}`;
+  wrap.hidden = false;
+}
+
 function agRenderLegendaCategorias() {
   const el = agState.ctx?.el?.querySelector("#agCats");
   if (!el) return;
@@ -66,16 +104,29 @@ function agRenderLegendaCategorias() {
   const fTipo = agState.filtro.tipo;
   const feedsAtivos = (agState.base?.feeds || []).filter(x => x.url);
 
+  const badgeCount = agState.ctx?.el?.querySelector("#agFeedCount");
+  if (badgeCount) {
+    badgeCount.textContent = String(feedsAtivos.length);
+    badgeCount.hidden = !feedsAtivos.length;
+  }
+
   el.innerHTML =
     `<button type="button" class="ag-cat-pill" data-ag-cat="" aria-pressed="${!fTipo}">Todas</button>` +
-    tipos.map(t => `<button type="button" class="ag-cat-pill" data-ag-cat="${agEsc(t.id)}" aria-pressed="${fTipo === t.id}"><span class="ag-cat-dot" style="background:${agEsc(t.cor)}"></span>${agEsc(t.nome)}</button>`).join("") +
-    (feedsAtivos.length ? `<span class="ag-cat-sep" aria-hidden="true"></span><span class="ag-feed-pill">⟳ ${feedsAtivos.length} agenda${feedsAtivos.length > 1 ? "s" : ""} externa${feedsAtivos.length > 1 ? "s" : ""}</span>` : "");
+    tipos.map(t => {
+      const pal = agPaletaCor(t.cor);
+      return `<button type="button" class="ag-cat-pill" data-ag-cat="${agEsc(t.id)}" aria-pressed="${fTipo === t.id}" style="--cat-cor:${pal.cor};--cat-bg:${pal.bg}">
+        <span class="ag-cat-dot" style="background:${pal.cor}"></span>${agEsc(t.nome)}
+      </button>`;
+    }).join("") +
+    (feedsAtivos.length
+      ? `<span class="ag-feed-pill">${AG_ICONS.sync}<span>${feedsAtivos.length} agenda${feedsAtivos.length > 1 ? "s" : ""} externa${feedsAtivos.length > 1 ? "s" : ""}</span></span>`
+      : "");
 
   const note = agState.ctx?.el?.querySelector("#agNote");
   if (note) {
     note.textContent = feedsAtivos.length
-      ? `${feedsAtivos.length} agenda${feedsAtivos.length > 1 ? "s" : ""} externa${feedsAtivos.length > 1 ? "s" : ""} conectada${feedsAtivos.length > 1 ? "s" : ""} (⟳). Compromissos externos são somente leitura aqui.`
-      : "Conecte sua agenda em “Agendas externas” (Google, Outlook, Zoho ou Apple) para visualizar tudo no mesmo lugar.";
+      ? `${feedsAtivos.length} agenda${feedsAtivos.length > 1 ? "s" : ""} externa${feedsAtivos.length > 1 ? "s" : ""} conectada${feedsAtivos.length > 1 ? "s" : ""}. Compromissos externos aparecem como somente leitura.`
+      : "Dica: conecte Google, Outlook, Zoho ou Apple em “Agendas externas” para centralizar tudo no mesmo calendário.";
   }
 }
 
@@ -113,22 +164,28 @@ function agAplicarFiltrosLocais(lista) {
 
 function agEventosParaFullCalendar() {
   return agAplicarFiltrosLocais(agState.eventos).map(ev => {
-    const nomes = (ev.participantes || []).map(p => p.nomeExibicao.split(" ")[0]);
-    const prefixo = nomes.length ? `${nomes.slice(0, 3).join(", ")}${nomes.length > 3 ? ` +${nomes.length - 3}` : ""} · ` : "";
-    const icone = ev.urlOnline ? "🎥 " : "";
-    const cliSuf = ev.clienteNome ? ` (${ev.clienteNome})` : "";
+    const cor = ev.cor || agTipoInfo(ev.tipo).cor;
     return {
       id: ev.id,
-      title: `${icone}${prefixo}${ev.titulo}${cliSuf}`,
+      title: ev.titulo,
       start: ev.inicio,
       end: ev.fim,
-      backgroundColor: ev.cor || agTipoInfo(ev.tipo).cor,
-      borderColor: ev.cor || agTipoInfo(ev.tipo).cor,
-      textColor: "#FFFFFF",
+      backgroundColor: cor,
+      borderColor: cor,
       editable: Boolean(ev.podeEditar),
       startEditable: Boolean(ev.podeEditar),
       durationEditable: Boolean(ev.podeEditar),
-      extendedProps: { qid: ev.id, interno: true },
+      extendedProps: {
+        qid: ev.id,
+        interno: true,
+        cor,
+        tipoNome: ev.tipoNome || agTipoInfo(ev.tipo).nome,
+        clienteNome: ev.clienteNome || "",
+        urlOnline: ev.urlOnline || "",
+        horaInicio: ev.horaInicio || "",
+        horaFim: ev.horaFim || "",
+        participantes: ev.participantes || [],
+      },
     };
   });
 }
@@ -180,13 +237,12 @@ function agRecarregarFontesCalendario() {
       id: `ics:${feed.chave}`,
       url: "/api/ics?nome=" + encodeURIComponent(feed.chave),
       format: "ics",
-      color: "#475569",
-      textColor: "#FFFFFF",
+      color: "#64748B",
       editable: false,
       eventDataTransform: ev => ({
         ...ev,
-        title: `⟳ ${feed.nome.split(" ")[0]} · ${ev.title || "Ocupado"}`,
-        extendedProps: { ...(ev.extendedProps || {}), externo: true, dono: feed.nome },
+        title: ev.title || "Ocupado",
+        extendedProps: { ...(ev.extendedProps || {}), externo: true, dono: feed.nome, cor: "#64748B" },
       }),
       success: () => { agState.feedsStatus[feed.chave] = "ok"; },
       failure: () => {
@@ -200,6 +256,7 @@ function agRecarregarFontesCalendario() {
 async function agCarregarEventos(de, ate, { forcar = false } = {}) {
   if (!forcar && agState.periodo.de && agState.periodo.ate && de >= agState.periodo.de && ate <= agState.periodo.ate) {
     agState.cal?.getEventSourceById("manual")?.refetch();
+    agAtualizarResumo();
     return;
   }
   const margemDe = agSomarDias(de, -14);
@@ -210,6 +267,7 @@ async function agCarregarEventos(de, ate, { forcar = false } = {}) {
     agState.periodo = { de: margemDe, ate: margemAte };
     agState.cal?.getEventSourceById("manual")?.refetch();
     agSyncSlotBounds();
+    agAtualizarResumo();
   } catch (e) {
     agState.ctx.toast(e.message || "Não foi possível carregar os compromissos.");
   }
@@ -230,6 +288,7 @@ async function agMoverEvento(info) {
     const idx = agState.eventos.findIndex(x => x.id === id);
     if (idx >= 0 && res.evento) agState.eventos[idx] = res.evento;
     agState.cal?.getEventSourceById("manual")?.refetch();
+    agAtualizarResumo();
     const nConf = (res.conflitos || []).length;
     agState.ctx.toast(nConf ? `Compromisso remarcado (${nConf} conflito${nConf > 1 ? "s" : ""} de horário)` : "Compromisso remarcado");
   } catch (err) {
@@ -262,24 +321,38 @@ async function agGarantirCalendario() {
     agState.cal = new FullCalendar.Calendar(calEl, {
       locale: "pt-br",
       initialView: window.innerWidth < 720 ? "timeGridDay" : "timeGridWeek",
-      firstDay: 1,
+      firstDay: 0, // Domingo -> Sábado (esquerda para direita)
       slotMinTime: agState.slotMin,
       slotMaxTime: agState.slotMax,
       scrollTime: "08:00:00",
       slotDuration: "00:30:00",
+      slotLabelFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
+      eventTimeFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
       allDaySlot: true,
       allDayText: "Dia todo",
+      noEventsContent: "Nenhum compromisso neste período.",
       height: "auto",
       nowIndicator: true,
       expandRows: true,
-      dayMaxEvents: true,
+      dayMaxEvents: 3,
+      eventDisplay: "block",
       headerToolbar: {
         left: "prev,next today",
         center: "title",
         right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek",
       },
       buttonText: { today: "Hoje", month: "Mês", week: "Semana", day: "Dia", list: "Lista" },
-      businessHours: { daysOfWeek: [1, 2, 3, 4, 5], startTime: "07:00", endTime: "21:00" },
+      dayHeaderContent: arg => {
+        const dow = AG_DIAS_SIGLA[arg.date.getDay()];
+        if (arg.view.type === "dayGridMonth") {
+          return { html: `<span class="ag-dh-dow">${dow}</span>` };
+        }
+        return {
+          html: `<span class="ag-dh-dow">${dow}</span><span class="ag-dh-num">${agPad2(arg.date.getDate())}</span>`,
+        };
+      },
+      eventContent: agRenderConteudoEvento,
+      eventDidMount: agAplicarEstiloEvento,
       selectable: true,
       selectMirror: true,
       editable: true,
@@ -313,6 +386,7 @@ async function agGarantirCalendario() {
         const ate = agIsoLocal(info.end);
         agCarregarEventos(de, ate);
         agSyncSlotBounds();
+        agAtualizarResumo();
       },
     });
     agState.cal.render();
@@ -327,6 +401,7 @@ function agBindControles() {
     agSalvarFiltroLocal();
     agRenderLegendaCategorias();
     agAtualizarBotaoLimpar();
+    agAtualizarResumo();
     if (recarregarFeeds) agRecarregarFontesCalendario();
     else agState.cal?.getEventSourceById("manual")?.refetch();
   };
@@ -359,11 +434,6 @@ function agBindControles() {
     aplicar(true);
   });
 
-  el.querySelector("#agFiltTipo")?.addEventListener("change", ev => {
-    agState.filtro.tipo = ev.target.value;
-    aplicar(true);
-  });
-
   el.querySelector("#agBusca")?.addEventListener("input", ev => {
     agState.filtro.busca = ev.target.value;
     aplicar(false);
@@ -374,7 +444,6 @@ function agBindControles() {
     el.querySelector("#agBusca").value = "";
     el.querySelector("#agFiltPart").value = "";
     el.querySelector("#agFiltCli").value = "";
-    el.querySelector("#agFiltTipo").value = "";
     el.querySelector("#agBtnMeus")?.setAttribute("aria-pressed", "false");
     aplicar(true);
   });
@@ -384,8 +453,6 @@ function agBindControles() {
     if (!b) return;
     const val = b.dataset.agCat || "";
     agState.filtro.tipo = agState.filtro.tipo === val ? "" : val;
-    const sel = el.querySelector("#agFiltTipo");
-    if (sel) sel.value = agState.filtro.tipo;
     aplicar(true);
   });
 }

@@ -116,6 +116,8 @@ test("modulos/agenda usa grade de 7 dias, visão Mês, scrollTime 08h, inputs li
 
   const calSrc = fs.readFileSync(path.join(process.cwd(), "modulos", "agenda", "03-calendario.js"), "utf8");
   assert.doesNotMatch(calSrc, /hiddenDays/, "sábado e domingo devem aparecer na agenda");
+  assert.doesNotMatch(calSrc, /\bbusinessHours\b/, "não deve renderizar blocos cinzas de businessHours");
+  assert.match(calSrc, /firstDay:\s*0/, "semana deve começar no domingo e terminar no sábado");
   assert.match(calSrc, /dayGridMonth,timeGridWeek,timeGridDay,listWeek/);
   assert.match(calSrc, /scrollTime:\s*"08:00:00"/);
 

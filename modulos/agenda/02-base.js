@@ -7,6 +7,34 @@ const AG_SLOT_MAX_PADRAO = 23;
 const AG_HORA_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const AG_FILTRO_KEY = "qz-agenda-filtro-v2";
 const AG_DIAS_CURTOS = ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."];
+const AG_DIAS_SIGLA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+
+const AG_ICONS = {
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  sync: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>`,
+  video: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m22 8-6 4 6 4V8z"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`,
+};
+
+function agPaletaCor(hex) {
+  const raw = /^#([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  const cor = raw ? `#${raw[1].toUpperCase()}` : "#0660FF";
+  const r = parseInt(cor.slice(1, 3), 16);
+  const g = parseInt(cor.slice(3, 5), 16);
+  const b = parseInt(cor.slice(5, 7), 16);
+  const clarear = c => Math.min(255, Math.round(c + (255 - c) * 0.48));
+  return {
+    cor,
+    bg: `rgba(${r},${g},${b},.11)`,
+    bd: `rgba(${r},${g},${b},.28)`,
+    bgDk: `rgba(${r},${g},${b},.22)`,
+    bdDk: `rgba(${r},${g},${b},.44)`,
+    txtDk: `rgb(${clarear(r)},${clarear(g)},${clarear(b)})`,
+  };
+}
 
 const agState = {
   ctx: null,
@@ -244,4 +272,74 @@ function agDetectarConflitosLocais({ id, dataDia, horaInicio, horaFim, participa
     }
   }
   return out;
+}
+
+function agRenderConteudoEvento(arg) {
+  const ep = arg.event.extendedProps || {};
+  const viewType = arg.view.type || "";
+  const titulo = agEsc(arg.event.title || "Compromisso");
+  const vidHtml = ep.urlOnline ? `<span class="ag-ev-tg-vid" title="Reunião online">${AG_ICONS.video}</span>` : "";
+
+  if (viewType.startsWith("list")) {
+    const parts = Array.isArray(ep.participantes) ? ep.participantes : [];
+    const avs = parts.slice(0, 4).map(p => agAvatarHtml(p)).join("");
+    const extra = parts.length > 4 ? `<span class="ag-ev-li-tag">+${parts.length - 4}</span>` : "";
+    const cli = ep.clienteNome ? `<span class="ag-ev-li-tag">${agEsc(ep.clienteNome)}</span>` : "";
+    const tipo = ep.tipoNome ? `<span class="ag-ev-li-tag">${agEsc(ep.tipoNome)}</span>` : "";
+    const dono = ep.externo && ep.dono ? `<span class="ag-ev-li-tag">Externa · ${agEsc(ep.dono)}</span>` : "";
+    const online = ep.urlOnline ? `<span class="ag-ev-li-online">${AG_ICONS.video}<span>Online</span></span>` : "";
+    return {
+      html: `<div class="ag-ev-li">
+        <div class="ag-ev-li-main">
+          <span class="ag-ev-li-title">${titulo}</span>
+          ${cli}${tipo}${dono}${online}
+        </div>
+        ${avs ? `<div class="ag-ev-li-parts">${avs}${extra}</div>` : ""}
+      </div>`,
+    };
+  }
+
+  const curto = arg.event.start && arg.event.end && (arg.event.end - arg.event.start) <= 35 * 60000;
+  if (viewType.startsWith("dayGrid") || curto) {
+    const hora = ep.horaInicio || (arg.timeText ? String(arg.timeText).replace(/h$/, ":00") : "");
+    return {
+      html: `<div class="ag-ev-mo">
+        ${hora ? `<span class="ag-ev-mo-time">${agEsc(hora)}</span>` : ""}
+        ${vidHtml}
+        <span class="ag-ev-mo-title">${titulo}</span>
+      </div>`,
+    };
+  }
+
+  const faixa = ep.horaInicio && ep.horaFim ? `${ep.horaInicio} – ${ep.horaFim}` : (arg.timeText || "");
+  const nomes = (ep.participantes || []).map(p => String(p.nomeExibicao || "").split(" ")[0]).filter(Boolean);
+  const metaPartes = [];
+  if (ep.clienteNome) metaPartes.push(ep.clienteNome);
+  if (nomes.length) metaPartes.push(nomes.slice(0, 2).join(", ") + (nomes.length > 2 ? ` +${nomes.length - 2}` : ""));
+  if (ep.externo && ep.dono) metaPartes.push(ep.dono);
+  const metaTxt = metaPartes.join(" · ");
+
+  return {
+    html: `<div class="ag-ev-tg">
+      <div class="ag-ev-tg-top">
+        ${faixa ? `<span class="ag-ev-tg-time">${agEsc(faixa)}</span>` : ""}
+        ${vidHtml}
+      </div>
+      <div class="ag-ev-tg-title">${titulo}</div>
+      ${metaTxt ? `<div class="ag-ev-tg-meta">${agEsc(metaTxt)}</div>` : ""}
+    </div>`,
+  };
+}
+
+function agAplicarEstiloEvento(info) {
+  const ep = info.event.extendedProps || {};
+  const pal = agPaletaCor(ep.cor || info.event.backgroundColor || "#475569");
+  const el = info.el;
+  if (!el || !el.style) return;
+  el.style.setProperty("--ev-cor", pal.cor);
+  el.style.setProperty("--ev-bg", pal.bg);
+  el.style.setProperty("--ev-bd", pal.bd);
+  el.style.setProperty("--ev-bg-dk", pal.bgDk);
+  el.style.setProperty("--ev-bd-dk", pal.bdDk);
+  el.style.setProperty("--ev-txt-dk", pal.txtDk);
 }

@@ -45,12 +45,12 @@ function agAbrirDetalhe(ev) {
       ${ev.urlOnline ? `
         <div class="ag-det-cta">
           <div style="min-width:0">
-            <div style="font-weight:700;font-size:13.5px;color:var(--blue-dk)">🎥 Reunião online</div>
+            <div style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;color:var(--blue-dk)"><span style="display:inline-flex;width:15px;height:15px">${AG_ICONS.video}</span>Reunião online</div>
             <div class="ag-det-cta-url" title="${agEsc(ev.urlOnline)}">${agEsc(ev.urlOnline)}</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="btn small" data-ag-det-copy>Copiar link</button>
-            <a class="btn small primary" href="${agEsc(ev.urlOnline)}" target="_blank" rel="noopener" style="text-decoration:none">🔗 Entrar na reunião</a>
+            <a class="btn small primary" href="${agEsc(ev.urlOnline)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px"><span style="display:inline-flex;width:13px;height:13px">${AG_ICONS.external}</span>Entrar na reunião</a>
           </div>
         </div>
       ` : ""}
@@ -79,7 +79,7 @@ function agAbrirDetalhe(ev) {
     </div>
     <div class="ag-det-foot">
       <button type="button" class="btn" data-ag-det-close>Fechar</button>
-      ${ev.podeEditar ? `<button type="button" class="btn primary" data-ag-det-edit>✏️ Editar compromisso</button>` : ""}
+      ${ev.podeEditar ? `<button type="button" class="ag-btn-ico primary" data-ag-det-edit>${AG_ICONS.edit}<span>Editar compromisso</span></button>` : ""}
     </div>
   `;
 
