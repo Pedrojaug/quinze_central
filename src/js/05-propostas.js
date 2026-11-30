@@ -348,4 +348,7 @@
       toast("Visualização gerada. Confira antes de exportar");
     } catch(err) { toast(friendly(err)); }
   }
+  document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.tab === "prop") { renderPropList(); if (!$("#prMain").innerHTML.trim()) renderPropMain(); }
+  }));
 

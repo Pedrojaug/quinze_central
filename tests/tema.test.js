@@ -106,6 +106,8 @@ test("Páginas HTML contêm anti-FOUC e src/app.css define paleta dark azul-ard�
   }
   const css = fs.readFileSync(path.join(process.cwd(), "src", "app.css"), "utf8");
   assert.match(css, /:root\[data-theme="dark"\][^}]*--paper:#0B1120/);
-  assert.match(css, /:root\[data-theme="dark"\][^}]*#agCal/);
   assert.match(css, /\.sheet\{background:#fff/);
+  const agCss = fs.readFileSync(path.join(process.cwd(), "modulos", "agenda", "01-styles.js"), "utf8");
+  assert.match(agCss, /:root\[data-theme="dark"\][^{]*\.ag-cal-wrap/);
+  assert.match(agCss, /--fc-page-bg-color/);
 });

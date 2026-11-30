@@ -79,11 +79,20 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
     const abas = abasDe({ funcao: perfil });
     assert.equal(abas.includes("npsmedia"), true, `${perfil} deve ver npsmedia`);
     assert.equal(abas.includes("reclamacoes"), true, `${perfil} deve ver reclamacoes`);
+    assert.equal(abas.includes("agenda"), true, `${perfil} deve ver agenda`);
   }
+  const agMod = MODULOS.find(m => m.id === "agenda");
+  assert.equal(agMod?.arquivo, "/modulos/agenda.js");
+  assert.deepEqual(agMod?.colecoes, []);
+
   const da = { funcao: "diretor_arte" };
+  assert.equal(abasDe(da).includes("agenda"), true);
   assert.equal(abasDe(da).includes("npsmedia"), false);
   assert.equal(abasDe(da).includes("reclamacoes"), false);
-  assert.deepEqual(areasDe(da), ["pecas"]);
+  assert.equal(abasDe(da).includes("cli"), false);
+  assert.equal(abasDe(da).includes("dash"), false);
+  assert.equal(abasDe(da).includes("tarefas"), false);
+  assert.deepEqual(areasDe(da), ["atendimento", "pecas"]);
 
   const pers = {
     funcao: "personalizado",

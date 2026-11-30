@@ -364,6 +364,22 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOVIDADES = [
     {
+      id: "2026-11-30-3",
+      versao: "Edição #04",
+      data: "30/11/2026",
+      dataCurta: "30 nov 2026",
+      tituloCurto: "Agenda repaginada para toda a equipe",
+      titulo: "A Agenda ficou mais completa — e agora está liberada para todo o time!",
+      resumo: "Renovamos o painel da Agenda para facilitar o dia a dia de toda a equipe: agora com visão mensal, sábado e domingo liberados, categorias com cores fixas, aviso de conflito de horário e visualização rápida das reuniões.",
+      itens: [
+        { emoji: "📅", titulo: "Agenda liberada para toda a equipe", texto: "Agora todos os perfis — inclusive Direção de Arte, Social Media e Coordenação — podem consultar e marcar compromissos no mesmo calendário." },
+        { emoji: "🗓️", titulo: "Visão mensal e semana completa (segunda a domingo)", texto: "Adicionamos a visualização por Mês ao lado de Semana, Dia e Lista, liberamos sábado e domingo para gravações e eventos, e a grade já abre direto às 8h mantendo os horários ampliados." },
+        { emoji: "🎨", titulo: "Categorias coloridas e cartão rápido de visualização", texto: "Cada compromisso agora tem categoria com cor fixa (Reunião com cliente, Alinhamento interno, Gravação, Viagem, Bloqueio ou Outro). Ao clicar no evento, abre um cartão rápido com participantes e botão direto para entrar na sala online." },
+        { emoji: "⚠️", titulo: "Alerta de conflito e filtro “Minhas reuniões”", texto: "Ao escolher participantes e horário, a Central avisa na hora se alguém já tiver outro compromisso no mesmo horário — sem travar o salvamento. Use “Minhas reuniões”, busca e filtros por pessoa, cliente ou categoria para achar tudo em segundos." },
+        { emoji: "🔒", titulo: "Mais segurança nas edições e agendas externas", texto: "Editar, remarcar ou excluir um compromisso agora fica restrito a quem criou, à gestão e à coordenação. Cada pessoa também pode conectar o próprio link iCal em Agendas externas." }
+      ]
+    },
+    {
       id: "2026-11-30-2",
       versao: "Edição #03",
       data: "30/11/2026",

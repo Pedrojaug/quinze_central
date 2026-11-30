@@ -7,10 +7,10 @@
   let FUNC_TABS = {}, PERFIS = {}, ESCOLHAS = [], AREAS_ALL = [], SENHA_MIN = 8;
   const FUNC_HINT = {
     gestao: "Gestão acessa todos os módulos, inclusive Administrativo e Financeiro, e cadastra usuários.",
-    atendimento: "Atendimento acessa todo o módulo Atendimento (incluindo Meu to-do, NPS Média e Reclamações) e Aprovação de Peças.",
-    coordenador: "Coordenador acessa Meu to-do, Pendências, Relatório das 20h, NPS Média e Reclamações no Atendimento, mais Aprovação de Peças.",
-    social: "Social media vê Clientes, NPS Média e Reclamações no Atendimento, mais Aprovação de Peças.",
-    diretor_arte: "Diretor de arte acessa apenas Aprovação de Peças.",
+    atendimento: "Atendimento acessa todo o módulo Atendimento (incluindo Meu to-do, Agenda, NPS Média e Reclamações) e Aprovação de Peças.",
+    coordenador: "Coordenador acessa Meu to-do, Pendências, Agenda, Relatório das 20h, NPS Média e Reclamações no Atendimento, mais Aprovação de Peças.",
+    social: "Social media vê Clientes, Agenda, NPS Média e Reclamações no Atendimento, mais Aprovação de Peças.",
+    diretor_arte: "Diretor de arte acessa Aprovação de Peças e Agenda.",
     personalizado: "Marque os módulos e as abas que a pessoa pode acessar. Administrativo e Financeiro são só da Gestão.",
   };
 
@@ -30,9 +30,13 @@
     modAtual = new URLSearchParams(location.search).get("m") || TAB_MOD[hashTab] || (areas.find(a => !a.emBreve) || {}).id || "atendimento";
     const area = areas.find(a => a.id === modAtual && !a.emBreve);
     semAcesso = !area;
-    const titulo = !area ? "Central Quinze" : modAtual === "atendimento" ? "Carteira de clientes" : area.nome.replace(/^\d+\s*/, "");
-    $("#modTitle").textContent = titulo; document.title = titulo + " · Central Quinze";
     const allowed = new Set(area ? area.abas : []);
+    const titulo = !area
+      ? "Central Quinze"
+      : modAtual === "atendimento"
+        ? (allowed.size === 1 && allowed.has("agenda") ? "Agenda" : (allowed.has("dash") || allowed.has("cli") ? "Carteira de clientes" : "Atendimento"))
+        : area.nome.replace(/^\d+\s*/, "");
+    $("#modTitle").textContent = titulo; document.title = titulo + " · Central Quinze";
     document.querySelectorAll("nav.tabs button").forEach(b => { b.hidden = !allowed.has(b.dataset.tab); });
     // Ordem das abas pelo registro (abas que mudaram de módulo entram na posição certa) e grupos lado a lado (ex.: "Equipe").
     { const ORD = {}, GRP = {}; (ME.modulos || []).forEach(m => { ORD[m.id] = m.ordem; GRP[m.id] = m.grupo; });
@@ -44,7 +48,7 @@
         if (g && g !== ult) b.insertAdjacentHTML("beforebegin", `<span class="navgrp" style="align-self:center;font-size:12px;font-weight:600;color:var(--ink2);padding:0 2px 0 10px;border-left:1px solid var(--line)">${esc(g)}:</span>`);
         ult = g; }); }
     const atalho = document.getElementById("atalhoProd"); if (atalho) atalho.hidden = !(ME.abas || []).includes("prod") || modAtual !== "atendimento";
-    $("#lockBtn").hidden = modAtual !== "atendimento";
+    $("#lockBtn").hidden = modAtual !== "atendimento" || !["dash", "cli", "onb", "prop"].some(t => allowed.has(t));
     const devMenu = document.getElementById("qzMenuDev");
     if (devMenu) devMenu.hidden = !ME.isDev;
     const supMenu = document.getElementById("qzMenuSuporte");

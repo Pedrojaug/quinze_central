@@ -7,6 +7,7 @@
   const mLabel = ym => { const [y,m] = String(ym||"").split("-"); const s = MESES[+m-1]; return s ? s.charAt(0).toUpperCase()+s.slice(1)+" de "+y : String(ym||""); };
   const mShort = ym => { const [y,m] = String(ym||"").split("-"); const s = MESES[+m-1]; return s ? s.slice(0,3)+"/"+(y||"").slice(2) : String(ym||""); };
 
+  const IS_SITE = !!window.QZ_SITE;
   let ME = null;
   const ehGestaoMe = () => ME && (ME.funcao === "mestre" || ME.funcao === "gestao");
   let db = null;
@@ -84,7 +85,13 @@
   }
 
   // ---------- Render ----------
-  function renderAll(){ renderHeader(); renderSelects(); renderDash(); renderRows(); renderTeam(); renderProd(); renderOnb(); renderPropList(); renderAgLegend(); showSections(currentTab()); }
+  function renderAll(){ renderHeader(); renderSelects(); renderDash(); renderRows(); renderTeam(); renderProd(); renderOnb(); renderPropList(); showSections(currentTab()); }
+
+  function temAbaCarteira(){
+    if (!ME) return true;
+    const abas = ME.abas || [];
+    return ["dash", "cli"].some(t => abas.includes(t));
+  }
 
   function renderHeader(){
     const sel = $("#monthSel");
@@ -99,7 +106,7 @@
       delBtn.disabled = !db || !cur;
     }
     const a = active().length;
-    if (semAcesso || (modAtual && modAtual !== "atendimento")) {
+    if (semAcesso || (modAtual && modAtual !== "atendimento") || !temAbaCarteira()) {
       const sub = $("#subtitle");
       sub.textContent = semAcesso ? "Sem acesso a este módulo" : "";
       sub.hidden = !semAcesso;
