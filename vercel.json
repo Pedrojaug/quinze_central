@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node build.js",
+  "buildCommand": "node scripts/migrate.js --deploy && node build.js",
   "outputDirectory": "public",
   "cleanUrls": true,
   "regions": [

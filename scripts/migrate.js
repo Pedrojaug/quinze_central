@@ -151,20 +151,50 @@ export function carregarEnvLocal(raiz = process.cwd()) {
   }
 }
 
+export function resolverDbUrlMigrate(env = process.env, { deploy = false } = {}) {
+  const base = env?.DATABASE_URL || "";
+  if (!base) {
+    if (deploy) return { url: "", pular: true, motivo: "DATABASE_URL ausente neste ambiente." };
+    return { url: "", pular: false, motivo: "DATABASE_URL não configurada (defina no ambiente ou em .env.local)." };
+  }
+  if (env?.VERCEL_ENV === "preview") {
+    const ep = env?.DB_ENDPOINT_PREVIEW || "";
+    if (!ep || !/^ep-[a-z0-9-]+$/.test(ep)) {
+      if (deploy) {
+        return { url: "", pular: true, motivo: "Preview sem DB_ENDPOINT_PREVIEW; pulando para proteger produção." };
+      }
+      throw new Error("Preview sem DB_ENDPOINT_PREVIEW válido.");
+    }
+    const u = new URL(base);
+    const host = u.hostname.replace(/^ep-[a-z0-9]+-[a-z0-9]+-[a-z0-9]+/, ep);
+    if (!host.startsWith(ep + "-") && !host.startsWith(ep + ".")) {
+      throw new Error("DB_ENDPOINT_PREVIEW não aplicado ao hostname do banco.");
+    }
+    u.hostname = host;
+    return { url: u.toString(), pular: false, motivo: "" };
+  }
+  return { url: base, pular: false, motivo: "" };
+}
+
 async function executarCli() {
   const args = new Set(process.argv.slice(2));
   const apenasStatus = args.has("--status") || args.has("--dry-run");
+  const modoDeploy = args.has("--deploy");
   const raiz = process.cwd();
   carregarEnvLocal(raiz);
 
-  const dbUrl = process.env.DATABASE_URL;
-  if (!dbUrl) {
-    console.error("DATABASE_URL não configurada (defina no ambiente ou em .env.local).");
+  const destino = resolverDbUrlMigrate(process.env, { deploy: modoDeploy });
+  if (destino.pular) {
+    console.log(`[migrate] ${destino.motivo}`);
+    return;
+  }
+  if (!destino.url) {
+    console.error(destino.motivo);
     process.exit(1);
   }
 
   const migrations = listarMigrations(path.join(raiz, "migrations"));
-  const sql = neon(dbUrl);
+  const sql = neon(destino.url);
   const aplicadasRows = await sql`SELECT versao, nome, aplicada_em FROM schema_migrations ORDER BY versao`;
   const pendentes = calcularPendentes(migrations, aplicadasRows);
 
@@ -185,7 +215,10 @@ async function executarCli() {
     }
     await sql.transaction(txn => [
       ...comandos.map(cmd => txn.query(cmd)),
-      txn.query("INSERT INTO schema_migrations (versao, nome, aplicada_em) VALUES ($1, $2, now())", [m.versao, m.nome]),
+      txn.query(
+        "INSERT INTO schema_migrations (versao, nome, aplicada_em) SELECT $1, $2, now() WHERE NOT EXISTS (SELECT 1 FROM schema_migrations WHERE versao = $1)",
+        [m.versao, m.nome]
+      ),
     ]);
     console.log(`Aplicada: ${m.arquivo}`);
   }
