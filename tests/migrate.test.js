@@ -9,6 +9,7 @@ import {
   listarMigrations,
   calcularPendentes,
   dividirComandosSql,
+  resolverDbUrlMigrate,
 } from "../scripts/migrate.js";
 
 test("parsearNomeMigration reconhece formato válido e rejeita inválidos", () => {
@@ -69,4 +70,38 @@ test("dividirComandosSql preserva strings, comentários e blocos $$...$$", () =>
   assert.equal(cmds[0].includes("'a;b''c'"), true);
   assert.match(cmds[1], /^DO \$\$/);
   assert.match(cmds[2], /^CREATE INDEX IF NOT EXISTS idx_demo/);
+});
+
+test("resolverDbUrlMigrate protege previews e permite modo --deploy sem DATABASE_URL local", () => {
+  const prodUrl = "postgresql://u:p@ep-prod-aaa-111-pooler.us-east-2.aws.neon.tech/neondb";
+
+  // CLI normal sem DATABASE_URL -> falha (pular = false, url vazia)
+  const semUrlCli = resolverDbUrlMigrate({}, { deploy: false });
+  assert.equal(semUrlCli.url, "");
+  assert.equal(semUrlCli.pular, false);
+
+  // Modo --deploy sem DATABASE_URL -> pula silenciosamente
+  const semUrlDeploy = resolverDbUrlMigrate({}, { deploy: true });
+  assert.equal(semUrlDeploy.pular, true);
+
+  // Produção -> usa DATABASE_URL
+  const prod = resolverDbUrlMigrate({ DATABASE_URL: prodUrl, VERCEL_ENV: "production" }, { deploy: true });
+  assert.equal(prod.pular, false);
+  assert.equal(prod.url, prodUrl);
+
+  // Preview sem DB_ENDPOINT_PREVIEW -> pula para não tocar no banco de produção
+  const prevSemEp = resolverDbUrlMigrate({ DATABASE_URL: prodUrl, VERCEL_ENV: "preview" }, { deploy: true });
+  assert.equal(prevSemEp.pular, true);
+
+  // Preview com DB_ENDPOINT_PREVIEW -> substitui apenas o endpoint pelo branch de preview
+  const prevComEp = resolverDbUrlMigrate(
+    { DATABASE_URL: prodUrl, VERCEL_ENV: "preview", DB_ENDPOINT_PREVIEW: "ep-prev-bbb-222" },
+    { deploy: true }
+  );
+  assert.equal(prevComEp.pular, false);
+  assert.equal(prevComEp.url, "postgresql://u:p@ep-prev-bbb-222-pooler.us-east-2.aws.neon.tech/neondb");
+
+  // Contrato de vercel.json: buildCommand executa migrate --deploy antes do build.js
+  const vj = JSON.parse(fs.readFileSync(path.join(process.cwd(), "vercel.json"), "utf8"));
+  assert.equal(vj.buildCommand, "node scripts/migrate.js --deploy && node build.js");
 });
