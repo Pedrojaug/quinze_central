@@ -127,15 +127,15 @@ a.app-row:hover .app-name b,a.app-row:focus-visible .app-name b{color:var(--blue
 .foot-link{background:none;border:0;color:var(--ink2);font-weight:600;font-size:14.5px;cursor:pointer;padding:4px 0;text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:color .15s}
 .foot-link:hover{color:var(--blue-dk);text-decoration:underline;text-underline-offset:3px}
 .nov-dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#E03131;box-shadow:0 0 0 2px var(--paper)}
-dialog.nov-dlg{width:min(920px,calc(100vw - 32px));height:min(640px,calc(100vh - 48px));max-height:90vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 24px 64px rgba(15,23,42,.34);overflow:hidden}
+dialog.nov-dlg{width:min(1160px,calc(100vw - 64px));height:min(780px,calc(100vh - 72px));max-height:88vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 24px 64px rgba(15,23,42,.34);overflow:hidden}
 dialog.nov-dlg[open]{display:flex;flex-direction:column}
 dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)}
-.nov-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line);background:var(--surface)}
+.nov-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 26px;border-bottom:1px solid var(--line);background:var(--surface)}
 .nov-head h3{margin:0;font:700 20px/1.2 var(--display)}
 .nov-head p{margin:3px 0 0;font-size:13.5px;color:var(--ink2)}
 .nov-x{border:1px solid var(--line);background:var(--card);color:var(--ink2);width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;flex-shrink:0}
 .nov-x:hover{border-color:var(--blue);color:var(--blue-dk)}
-.nov-split{display:grid;grid-template-columns:260px minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
+.nov-split{display:grid;grid-template-columns:290px minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
 .nov-side{border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .nov-side-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
 .nov-ver-list{flex:1;overflow-y:auto;padding:8px}
@@ -151,7 +151,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
 .nov-ver-title{font-weight:600;font-size:13.5px;line-height:1.3;color:var(--ink)}
 .nov-ver-date{font-size:12px;color:var(--ink2)}
 .nov-side-note{padding:12px 14px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.45;color:var(--ink2)}
-.nov-detail{flex:1;min-width:0;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.nov-detail{flex:1;min-width:0;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:16px}
 .nov-hero{background:linear-gradient(135deg,var(--blue-soft) 0%,transparent 80%);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
 .nov-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .nov-badge{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--blue);color:#fff}
@@ -170,7 +170,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
 .nov-foot .btn{width:auto;min-height:40px;padding:0 22px;font-size:14.5px}
 .out{background:none;border:0;color:var(--ink2);font-weight:600;cursor:pointer;padding:6px 0;margin-right:16px;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:720px){
-  dialog.nov-dlg{height:min(86vh,680px)}
+  dialog.nov-dlg{width:calc(100vw - 24px);height:min(86vh,720px)}
   .nov-split{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
   .nov-side{border-right:0;border-bottom:1px solid var(--line)}
   .nov-ver-list{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
@@ -364,49 +364,20 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOVIDADES = [
     {
-      id: "2026-11-30-3",
-      versao: "Edição #04",
-      data: "30/11/2026",
-      dataCurta: "30 nov 2026",
-      tituloCurto: "Agenda repaginada para toda a equipe",
-      titulo: "A Agenda ficou mais completa — e agora está liberada para todo o time!",
-      resumo: "Renovamos o painel da Agenda para facilitar o dia a dia de toda a equipe: agora com visão mensal, sábado e domingo liberados, categorias com cores fixas, aviso de conflito de horário e visualização rápida das reuniões.",
-      itens: [
-        { emoji: "📅", titulo: "Agenda liberada para toda a equipe", texto: "Agora todos os perfis — inclusive Direção de Arte, Social Media e Coordenação — podem consultar e marcar compromissos no mesmo calendário." },
-        { emoji: "🗓️", titulo: "Visão mensal e semana completa (segunda a domingo)", texto: "Adicionamos a visualização por Mês ao lado de Semana, Dia e Lista, liberamos sábado e domingo para gravações e eventos, e a grade já abre direto às 8h mantendo os horários ampliados." },
-        { emoji: "🎨", titulo: "Categorias coloridas e cartão rápido de visualização", texto: "Cada compromisso agora tem categoria com cor fixa (Reunião com cliente, Alinhamento interno, Gravação, Viagem, Bloqueio ou Outro). Ao clicar no evento, abre um cartão rápido com participantes e botão direto para entrar na sala online." },
-        { emoji: "⚠️", titulo: "Alerta de conflito e filtro “Minhas reuniões”", texto: "Ao escolher participantes e horário, a Central avisa na hora se alguém já tiver outro compromisso no mesmo horário — sem travar o salvamento. Use “Minhas reuniões”, busca e filtros por pessoa, cliente ou categoria para achar tudo em segundos." },
-        { emoji: "🔒", titulo: "Mais segurança nas edições e agendas externas", texto: "Editar, remarcar ou excluir um compromisso agora fica restrito a quem criou, à gestão e à coordenação. Cada pessoa também pode conectar o próprio link iCal em Agendas externas." }
-      ]
-    },
-    {
-      id: "2026-11-30-2",
-      versao: "Edição #03",
-      data: "30/11/2026",
-      dataCurta: "30 nov 2026",
-      tituloCurto: "Novos cabeçalhos e prioridade Urgente",
-      titulo: "Cabeçalho unificado nos módulos e prioridade Urgente no Meu to-do!",
-      resumo: "Deixamos o topo de todas as páginas da Central com a mesma cara, mais limpo para navegar — e agora você também pode marcar tarefas urgentes em roxo no seu to-do.",
-      itens: [
-        { emoji: "🧭", titulo: "Mesmo cabeçalho em toda a Central", texto: "Atendimento, Aprovação de Peças, Administrativo, Financeiro, Suporte e Meu POP agora seguem o mesmo visual, com abas mais confortáveis e acesso direto às notificações e ao seu menu da conta." },
-        { emoji: "👤", titulo: "Menu da conta integrado e fácil de ler", texto: "Clicar no seu nome abre o menu conectado logo abaixo, mostrando seu cargo e opções maiores para ir ao Meu perfil, trocar o tema, abrir Meu POP, Suporte ou sair." },
-        { emoji: "🟣", titulo: "Prioridade Urgente no Meu to-do", texto: "Agora as tarefas têm a opção Urgente em roxo, que aparece no topo da sua fila para você bater o olho e resolver o que precisa de atenção imediata." },
-        { emoji: "🔔", titulo: "Novidades sinalizadas na entrada", texto: "O botão da tela inicial agora mostra \"Novidades\" ao lado do sino para você saber na hora onde conferir o que mudou." }
-      ]
-    },
-    {
-      id: "2026-11-30",
+      id: "2026-11-30-unificada",
       versao: "Edição #02",
       data: "30/11/2026",
       dataCurta: "30 nov 2026",
-      tituloCurto: "Tela inicial repaginada",
-      titulo: "Tela inicial de cara nova — mais limpa e fácil de navegar!",
-      resumo: "Deixamos a entrada da Central muito mais agradável e organizada, tanto no tema claro quanto no escuro, para você chegar onde precisa em segundos.",
+      tituloCurto: "Nova Agenda, cabeçalhos e tela inicial",
+      titulo: "Grande atualização da Central: nova Agenda, cabeçalhos unificados e tela inicial repaginada!",
+      resumo: "Reunimos todas as melhorias de hoje em um só lugar: a Agenda foi totalmente renovada e liberada para todo o time, os cabeçalhos dos módulos ganharam visual único, o Meu to-do recebeu prioridade Urgente e a tela inicial ficou ainda mais limpa.",
       itens: [
-        { emoji: "✨", titulo: "Cabeçalho maior com seu perfil em destaque", texto: "Seu avatar, nome e cargo ganharam mais presença logo no topo — e basta clicar na foto para atualizar sua imagem quando quiser." },
-        { emoji: "🗂️", titulo: "Módulos mais visíveis e gostosos de clicar", texto: "Os cartões dos módulos ficaram maiores e mais nítidos, com uma animação suave ao passar o mouse para indicar exatamente onde você vai entrar." },
-        { emoji: "⚡", titulo: "Acesso rápido e rodapé mais organizados", texto: "Os atalhos de Meu POP, CRM WhatsApp, Webmail e mLabs ficaram mais confortáveis de usar, e os links de Suporte, Trocar senha e Sair ganharam uma disposição mais prática." },
-        { emoji: "🔔", titulo: "Novidades e tema sempre à mão", texto: "O sininho de novidades e o botão de tema claro/escuro ficaram fixos no canto superior direito para você alternar ou conferir atualizações sem procurar." }
+        { emoji: "📅", titulo: "Agenda liberada para toda a equipe", texto: "Agora todos os perfis — inclusive Direção de Arte, Social Media e Coordenação — podem consultar e marcar compromissos no mesmo calendário." },
+        { emoji: "🗓️", titulo: "Visual renovado, 7 dias (domingo a sábado) e 4 visões", texto: "Grade limpa sem blocos cinzas nas visões Mês, Semana, Dia e Lista, com resumo ao vivo do dia, categorias com cores fixas, cartão rápido com botão para entrar na reunião online e abertura direta às 8h." },
+        { emoji: "⚠️", titulo: "Alerta de conflito, filtros e edição segura", texto: "A Central avisa na hora se alguém já tiver outro compromisso no mesmo horário, sem travar o salvamento. Use “Minhas reuniões”, busca, agendas externas (iCal) e conte com edição restrita ao criador, gestão e coordenação." },
+        { emoji: "🧭", titulo: "Mesmo cabeçalho em toda a Central e menu da conta", texto: "Atendimento, Aprovação de Peças, Administrativo, Financeiro, Suporte e Meu POP agora seguem o mesmo visual, com abas confortáveis e menu integrado logo abaixo do seu nome." },
+        { emoji: "🟣", titulo: "Prioridade Urgente no Meu to-do", texto: "Agora as tarefas têm a opção Urgente em roxo, que aparece no topo da sua fila para você bater o olho e resolver o que precisa de atenção imediata." },
+        { emoji: "✨", titulo: "Tela inicial e acessos rápidos de cara nova", texto: "Cartões de módulos maiores com animação suave, avatar em destaque no topo, atalhos organizados e sininho de Novidades + tema claro/escuro sempre à mão no canto superior direito." }
       ]
     },
     {
