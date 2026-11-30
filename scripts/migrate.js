@@ -176,37 +176,40 @@ export function resolverDbUrlMigrate(env = process.env, { deploy = false } = {})
   return { url: base, pular: false, motivo: "" };
 }
 
-async function executarCli() {
-  const args = new Set(process.argv.slice(2));
-  const apenasStatus = args.has("--status") || args.has("--dry-run");
-  const modoDeploy = args.has("--deploy");
-  const raiz = process.cwd();
-  carregarEnvLocal(raiz);
+export async function aplicarMigrations({
+  raiz = process.cwd(),
+  apenasStatus = false,
+  deploy = false,
+  env = process.env,
+  criarSql = neon,
+  logger = console,
+} = {}) {
+  if (env === process.env) carregarEnvLocal(raiz);
 
-  const destino = resolverDbUrlMigrate(process.env, { deploy: modoDeploy });
+  const destino = resolverDbUrlMigrate(env, { deploy });
   if (destino.pular) {
-    console.log(`[migrate] ${destino.motivo}`);
-    return;
+    logger.log(`[migrate] ${destino.motivo}`);
+    return { ok: true, pulado: true, motivo: destino.motivo, aplicadas: [] };
   }
   if (!destino.url) {
-    console.error(destino.motivo);
-    process.exit(1);
+    return { ok: false, pulado: false, motivo: destino.motivo, aplicadas: [] };
   }
 
   const migrations = listarMigrations(path.join(raiz, "migrations"));
-  const sql = neon(destino.url);
+  const sql = criarSql(destino.url);
   const aplicadasRows = await sql`SELECT versao, nome, aplicada_em FROM schema_migrations ORDER BY versao`;
   const pendentes = calcularPendentes(migrations, aplicadasRows);
 
-  console.log(`Schema atual no Neon: ${aplicadasRows.length} versão(ões) registrada(s) (máx: ${aplicadasRows.at(-1)?.versao ?? 0}).`);
+  logger.log(`Schema atual no Neon: ${aplicadasRows.length} versão(ões) registrada(s) (máx: ${aplicadasRows.at(-1)?.versao ?? 0}).`);
   if (!pendentes.length) {
-    console.log("Nenhuma migration pendente.");
-    return;
+    logger.log("Nenhuma migration pendente.");
+    return { ok: true, pulado: false, motivo: "", aplicadas: [] };
   }
 
-  console.log(`Migrations pendentes (${pendentes.length}): ${pendentes.map(m => m.arquivo).join(", ")}`);
-  if (apenasStatus) return;
+  logger.log(`Migrations pendentes (${pendentes.length}): ${pendentes.map(m => m.arquivo).join(", ")}`);
+  if (apenasStatus) return { ok: true, pulado: false, motivo: "status", aplicadas: [] };
 
+  const aplicadas = [];
   for (const m of pendentes) {
     const conteudo = fs.readFileSync(m.caminho, "utf8");
     const comandos = dividirComandosSql(conteudo);
@@ -220,7 +223,20 @@ async function executarCli() {
         [m.versao, m.nome]
       ),
     ]);
-    console.log(`Aplicada: ${m.arquivo}`);
+    aplicadas.push(m.arquivo);
+    logger.log(`Aplicada: ${m.arquivo}`);
+  }
+  return { ok: true, pulado: false, motivo: "", aplicadas };
+}
+
+async function executarCli() {
+  const args = new Set(process.argv.slice(2));
+  const apenasStatus = args.has("--status") || args.has("--dry-run");
+  const modoDeploy = args.has("--deploy");
+  const res = await aplicarMigrations({ raiz: process.cwd(), apenasStatus, deploy: modoDeploy });
+  if (!res.ok) {
+    console.error(res.motivo);
+    process.exit(1);
   }
 }
 

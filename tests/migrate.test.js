@@ -10,6 +10,7 @@ import {
   calcularPendentes,
   dividirComandosSql,
   resolverDbUrlMigrate,
+  aplicarMigrations,
 } from "../scripts/migrate.js";
 
 test("parsearNomeMigration reconhece formato válido e rejeita inválidos", () => {
@@ -104,4 +105,42 @@ test("resolverDbUrlMigrate protege previews e permite modo --deploy sem DATABASE
   // Contrato de vercel.json: buildCommand executa migrate --deploy antes do build.js
   const vj = JSON.parse(fs.readFileSync(path.join(process.cwd(), "vercel.json"), "utf8"));
   assert.equal(vj.buildCommand, "node scripts/migrate.js --deploy && node build.js");
+});
+
+test("aplicarMigrations executa pendentes em transação e registra versão em schema_migrations", async () => {
+  const logs = [];
+  const logger = { log: m => logs.push(m) };
+
+  // Sem DATABASE_URL em modo deploy -> pula sem erro
+  const rPulo = await aplicarMigrations({ deploy: true, env: {}, logger });
+  assert.equal(rPulo.ok, true);
+  assert.equal(rPulo.pulado, true);
+
+  // Com DATABASE_URL e versão 8 já aplicada -> aplica somente 009_criar_agenda.sql
+  const executadas = [];
+  const criarSqlMock = () => {
+    const fn = async () => [{ versao: 7 }, { versao: 8 }];
+    fn.transaction = async cb => {
+      const txn = { query: (sql, params) => ({ sql, params }) };
+      const batch = cb(txn);
+      executadas.push(batch);
+      return batch;
+    };
+    return fn;
+  };
+
+  const rOk = await aplicarMigrations({
+    raiz: process.cwd(),
+    deploy: true,
+    env: { DATABASE_URL: "postgresql://u:p@ep-prod-aaa-111.neon.tech/db" },
+    criarSql: criarSqlMock,
+    logger,
+  });
+  assert.equal(rOk.ok, true);
+  assert.equal(rOk.pulado, false);
+  assert.deepEqual(rOk.aplicadas, ["009_criar_agenda.sql"]);
+  assert.equal(executadas.length, 1);
+  const ultimoCmd = executadas[0].at(-1);
+  assert.match(ultimoCmd.sql, /INSERT INTO schema_migrations/i);
+  assert.deepEqual(ultimoCmd.params, [9, "criar_agenda"]);
 });
