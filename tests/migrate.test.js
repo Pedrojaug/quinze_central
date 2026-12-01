@@ -133,10 +133,10 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   assert.equal(rPulo.ok, true);
   assert.equal(rPulo.pulado, true);
 
-  // Com DATABASE_URL e versões 8, 9, 10 e 11 já aplicadas -> aplica somente 012_usuarios_pessoa_id.sql
+  // Com DATABASE_URL e versões 8, 9, 10, 11 e 12 já aplicadas -> aplica somente 013_criar_briefings.sql
   const executadas = [];
   const criarSqlMock = () => {
-    const fn = async () => [{ versao: 7 }, { versao: 8 }, { versao: 9 }, { versao: 10 }, { versao: 11 }];
+    const fn = async () => [{ versao: 7 }, { versao: 8 }, { versao: 9 }, { versao: 10 }, { versao: 11 }, { versao: 12 }];
     fn.transaction = async cb => {
       const txn = { query: (sql, params) => ({ sql, params }) };
       const batch = cb(txn);
@@ -155,11 +155,11 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   });
   assert.equal(rOk.ok, true);
   assert.equal(rOk.pulado, false);
-  assert.deepEqual(rOk.aplicadas, ["012_usuarios_pessoa_id.sql"]);
+  assert.deepEqual(rOk.aplicadas, ["013_criar_briefings.sql"]);
   assert.equal(executadas.length, 1);
   const ultimoCmd = executadas[0].at(-1);
   assert.match(ultimoCmd.sql, /INSERT INTO schema_migrations/i);
   assert.match(ultimoCmd.sql, /\$1::int/);
   assert.match(ultimoCmd.sql, /\$2::text/);
-  assert.deepEqual(ultimoCmd.params, [12, "usuarios_pessoa_id"]);
+  assert.deepEqual(ultimoCmd.params, [13, "criar_briefings"]);
 });
