@@ -21,6 +21,7 @@ export const MODULOS_DEF = {
     },
   },
   pen: { area: "operacao", carregar: () => import("./_pendencias.js") },
+  pro: { area: "atendimento", carregar: () => import("./_propostas.js") },
   pec: { area: "pecas", carregar: () => import("./_pecas.js") },
   adm: { area: "administrativo", carregar: () => import("./_adm.js") },
   avi: { area: null, carregar: () => import("./_avisos.js") },

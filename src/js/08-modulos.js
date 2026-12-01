@@ -31,8 +31,19 @@
   function QZ_db(db){ QZ_banco = db; Object.keys(QZ_defs).forEach(QZ_iniciar); }
   window.QZ = { modulo(def){ if (!def || !def.id) return; QZ_defs[def.id] = def; QZ_iniciar(def.id); } };
   function QZ_montar(m){
-    if (document.getElementById("tab-" + m.id)) return;
     QZ_meta[m.id] = m;
+    const jaExiste = document.getElementById("tab-" + m.id);
+    if (jaExiste) {
+      if (m.arquivo) {
+        const bExist = document.querySelector(`nav.tabs button[data-tab="${m.id}"]`);
+        bExist?.addEventListener("click", () => {
+          const d = QZ_defs[m.id]; if (d && d.aoMostrar && d._ok) { try { d.aoMostrar(QZ_contexto(m.id)); } catch(e) { console.error(e); } }
+        });
+        const vBuild = window.__QZ_BUILD || Date.now().toString(36).slice(0, -3);
+        loadScript(m.arquivo + (m.arquivo.includes("?") ? "" : "?v=" + vBuild)).catch(() => {});
+      }
+      return;
+    }
     const sec = document.createElement("section"); sec.id = "tab-" + m.id; sec.hidden = true; sec.dataset.modulo = m.id;
     sec.innerHTML = `<p class="muted">Carregando ${esc(m.nome)}…</p>`;
     document.querySelector("main.wrap").appendChild(sec);
