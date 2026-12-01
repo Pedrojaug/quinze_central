@@ -576,14 +576,15 @@
         <td><b>${esc(p.nome)}</b></td><td>${p.tipo}</td><td>${esc(p.cargo)}</td><td>${br(p.entrada)}</td><td>${br(p.saida) || "—"}</td>
         <td class="num">${p.tipo === "CLT" ? brl(p.salario) : "—"}</td>
         ${p.decimo.aplica ? `<td class="num">${p.decimo.meses}</td><td class="num"><b>${brl(p.decimo.valor)}</b></td><td class="num">${brl(p.decimo.parcela1)}</td><td class="num">${brl(p.decimo.parcela2)}</td>`
-          : `<td colspan="4" class="adm-sub" style="text-align:center">13º não se aplica (PJ)</td>`}
+          : `<td colspan="4" class="adm-sub" style="text-align:center">13º não se aplica (${esc(p.tipo || "—")})</td>`}
         <td class="acts"><button class="btn" data-a="ed">Editar</button></td></tr>`).join("") : vazio(11, "Nenhuma pessoa cadastrada.");
     }
     function form(p) {
       p = p || { tipo: "CLT" };
+      const modelos = dados?.modelos || ["CLT", "PJ", "Estágio", "Freelancer"];
       $("#pForm").innerHTML = `<div class="adm-form"><h3>${p.id ? "Editar pessoa" : "Nova pessoa"}</h3><div class="adm-grid">
         <label>Nome<input id="eNome" value="${esc(p.nome || "")}"></label><label>Data de entrada<input id="eEnt" type="date" value="${p.entrada || ""}"></label>
-        <label>Tipo de contrato<select id="eTipo"><option${p.tipo === "CLT" ? " selected" : ""}>CLT</option><option${p.tipo === "PJ" ? " selected" : ""}>PJ</option></select></label>
+        <label>Modelo de contratação<select id="eTipo">${modelos.map(m => `<option${p.tipo === m ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
         <label>Cargo<input id="eCargo" value="${esc(p.cargo || "")}"></label>
         <label id="eSalL">Salário (CLT)<input id="eSal" type="number" step="0.01" min="0" value="${p.salario ?? ""}"></label>
         <label>Data de saída (opcional)<input id="eSai" type="date" value="${p.saida || ""}"></label></div>
@@ -627,13 +628,30 @@
         <button class="btn" type="button" id="fIcs">Exportar calendário (.ics)</button><button class="btn primary" type="button" id="fNovo">Lançar férias</button></div>
       <div id="fIcsBox"></div><div id="fForm"></div>
       <div class="adm-wrap"><table class="adm-tbl"><thead><tr><th>Pessoa</th><th>Início</th><th>Fim</th><th class="num">Dias</th><th>Observação</th><th></th></tr></thead><tbody id="fRows"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div>
+      <div id="fProj" style="margin-top:16px"></div>
       <div id="fCal" class="adm-cal"></div>`;
     const $ = s => el.querySelector(s);
     const dias = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 864e5) + 1;
+    const ST_F = {
+      vencida: ["vencido", "Prazo vencido"],
+      atencao: ["pendente_renovacao", "Vence em breve"],
+      disponivel: ["vigente", "Disponível"],
+      em_aquisicao: ["sem_datas", "Em aquisição"],
+    };
     async function carregar() {
       try { dados = await api("ferias"); } catch (e) { return erroEl($("#fRows").parentNode.parentNode, e); }
       $("#fRows").innerHTML = dados.ferias.length ? dados.ferias.map(f => `<tr data-id="${esc(f.id)}"><td><b>${esc(f.nome)}</b></td><td>${br(f.inicio)}</td><td>${br(f.fim)}</td>
         <td class="num">${dias(f.inicio, f.fim)}</td><td>${esc(f.obs)}</td><td class="acts"><button class="btn" data-a="del">Excluir</button></td></tr>`).join("") : vazio(6, "Nenhuma férias programada daqui para frente.");
+      const proj = Array.isArray(dados.projecoes) ? dados.projecoes : [];
+      $("#fProj").innerHTML = proj.length ? `<h3 style="margin:0 0 8px;font-size:15px">Projeção de vencimento e gozo (CLT)</h3>
+        <div class="adm-wrap"><table class="adm-tbl"><thead><tr><th>Pessoa</th><th>Admissão</th><th>Período aquisitivo</th><th>Prazo limite</th><th class="num">Dias gozados</th><th class="num">Saldo</th><th>Situação</th></tr></thead><tbody>
+        ${proj.map(p => {
+          const [cls, lbl] = ST_F[p.status] || ["", p.status];
+          const extra = p.status === "atencao" ? ` (${p.diasAteLimite}d)` : "";
+          return `<tr><td><b>${esc(p.nome)}</b></td><td>${br(p.entrada)}</td><td>${br(p.aquisitivoInicio)} a ${br(p.aquisitivoFim)}</td><td>${br(p.prazoLimite)}</td>
+            <td class="num">${p.diasGozados}</td><td class="num"><b>${p.adquirido ? `${p.diasRestantes}d` : "—"}</b></td>
+            <td><span class="st ${cls}">${lbl}${extra}</span></td></tr>`;
+        }).join("")}</tbody></table></div>` : "";
       calendario();
     }
     function calendario() {

@@ -256,19 +256,45 @@
   function renderTeam(){
     const A = active();
     // Liga a equipe (nomes em config/geral) aos acessos (tabela de usuários), sem misturar os dados.
-    const normN = x => String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim();
+    const normN = x => String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().trim();
+    let pessoasAtivas = []; try { pessoasAtivas = (pessoasList || []).filter(p => p.ativo); } catch { pessoasAtivas = []; }
+    const pessoaPorNome = n => {
+      const k = normN(n);
+      return pessoasAtivas.find(p => normN(p.nome) === k) || (pessoasAtivas.filter(p => normN(p.nome).split(" ")[0] === k).length === 1 ? pessoasAtivas.find(p => normN(p.nome).split(" ")[0] === k) : null);
+    };
     const acesso = n => { const k = normN(n); let ativos = []; try { ativos = usrList || []; } catch { ativos = []; }
       return ativos.find(u => normN(u.nome) === k) || (ativos.filter(u => normN(u.nome).split(" ")[0] === k).length === 1 ? ativos.find(u => normN(u.nome).split(" ")[0] === k) : null); };
     const podeUsers = !!document.querySelector('nav.tabs button[data-tab="users"]:not([hidden])');
+    const tagPessoal = n => {
+      const p = pessoaPorNome(n);
+      if (!p) return "";
+      return ` <span class="tag">${esc(p.tipo || "Pessoal")}${p.cargo ? ` · ${esc(p.cargo)}` : ""}</span>`;
+    };
     const tagAcesso = (n, perfil) => { if (!podeUsers) return ""; const u = acesso(n);
       return u ? `<span class="tag fee" title="${esc(u.login)}">Usuário: ${esc((() => { try { return PERFIS[u.funcao]; } catch { return ""; } })() || u.funcao)}${u.ativo ? "" : " (bloqueado)"}</span>`
         : `<button class="btn small" type="button" data-criaracesso="${esc(n)}" data-perfil="${perfil}">Sem usuário · criar acesso</button>`; };
     const block = (key, field) => people(key, field).map(n => {
       const cs = A.filter(c=>c[field]===n);
-      return `<div class="person"><div><div style="font-weight:600">${esc(n)} ${tagAcesso(n, field === "social" ? "social" : "atendimento")}</div><div class="meta">${cs.length} cliente${cs.length===1?"":"s"}, ${cs.reduce((s,c)=>s+total(c),0)} conteúdos, ${cs.reduce((s,c)=>s+num(c.gravacao),0)} gravações</div></div>
+      return `<div class="person"><div><div style="font-weight:600">${esc(n)}${tagPessoal(n)} ${tagAcesso(n, field === "social" ? "social" : "atendimento")}</div><div class="meta">${cs.length} cliente${cs.length===1?"":"s"}, ${cs.reduce((s,c)=>s+total(c),0)} conteúdos, ${cs.reduce((s,c)=>s+num(c.gravacao),0)} gravações</div></div>
         <button class="x lockable" title="Remover ${esc(n)} da lista" aria-label="Remover ${esc(n)}" data-rm="${key}" data-name="${esc(n)}">×</button></div>`; }).join("") || `<p class="muted">Ninguém na lista.</p>`;
     $("#listAt").innerHTML = block("atendimentos","atendimento");
     $("#listSm").innerHTML = block("socials","social");
+    const preencherSelectEquipe = (selId, key, field) => {
+      const sel = $(selId); if (!sel) return;
+      const ja = new Set(people(key, field).map(normN));
+      const opcoes = pessoasAtivas.filter(p => {
+        const primeiro = normN(p.nome).split(" ")[0];
+        return primeiro && !ja.has(primeiro) && !ja.has(normN(p.nome));
+      });
+      sel.innerHTML = opcoes.length
+        ? `<option value="">Selecionar pessoa de Pessoal…</option>` + opcoes.map(p => {
+            const val = String(p.nome || "").trim().split(/\s+/)[0].toUpperCase();
+            return `<option value="${esc(val)}">${esc(p.nome)}${p.cargo ? ` — ${esc(p.cargo)}` : ""}${p.tipo ? ` (${esc(p.tipo)})` : ""}</option>`;
+          }).join("")
+        : `<option value="">${pessoasAtivas.length ? "Todos de Pessoal já adicionados" : "Cadastre pessoas em Pessoal"}</option>`;
+    };
+    preencherSelectEquipe("#newAt", "atendimentos", "atendimento");
+    preencherSelectEquipe("#newSm", "socials", "social");
     $("#monthsList").innerHTML = months.length ? months.slice().reverse().map(m=>`<div class="person"><div><b>${mLabel(m)}</b>${m===cur?'<div class="meta">Selecionada</div>':""}</div>
       ${ehGestaoMe() ? `<button class="btn small danger lockable" type="button" data-delmonth="${m}">Remover</button>` : ""}</div>`).join("") : `<p class="muted">Nenhuma carteira criada.</p>`;
     $("#teamLock").hidden = unlocked;
