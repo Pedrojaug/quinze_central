@@ -372,34 +372,23 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOVIDADES = [
     {
-      id: "2026-12-01-automacoes",
-      versao: "Edição #04",
+      id: "2026-12-01-v2",
+      versao: "Edição #03",
       data: "01/12/2026",
       dataCurta: "01 dez 2026",
-      tituloCurto: "Alertas automáticos de rotina",
-      titulo: "A Central agora avisa automaticamente sobre prazos, contratos, agenda e carteira!",
-      resumo: "Conectamos a nova Central de Avisos às rotinas diárias e semanais para que nada passe despercebido — com alertas na medida certa, no pop-up ou direto no sininho.",
+      tituloCurto: "Avisos, Notificações e Alertas automáticos",
+      titulo: "Chegaram os Avisos da gestão, o sininho unificado e os alertas automáticos de rotina!",
+      resumo: "Todos os comunicados, notificações e alertas automáticos do dia a dia agora ficam reunidos em um só lugar — desde a tela inicial de módulos até cada módulo interno da Central.",
       itens: [
+        { emoji: "📢", titulo: "Nova aba Avisos no Administrativo", texto: "A gestão pode cadastrar comunicados com título, mensagem, período de exibição e público (toda a equipe, por perfil ou pessoas específicas), acompanhando em tempo real quem já confirmou leitura." },
+        { emoji: "✅", titulo: "Pop-up ao entrar com “Li e entendi” e “Ler depois”", texto: "Os avisos vigentes abrem automaticamente ao acessar o sistema. Clicou em “Li e entendi”, o aviso some de vez; se precisar, use “Ler depois” para manter o lembrete no sininho." },
+        { emoji: "🔔", titulo: "Sininho unificado em toda a Central (inclusive na tela inicial)", texto: "O botão de notificações agora aparece também na tela de módulos e reúne avisos pendentes, menções e alterações em peças — com opção para reler avisos vigentes já confirmados." },
+        { emoji: "✨", titulo: "Novidades de cara nova no topo da tela inicial", texto: "O botão Novidades passou a usar o ícone ✨ com ponto azul para ficar bem separado do sininho 🔔, agora exclusivo para suas notificações e avisos de trabalho." },
         { emoji: "🗂️", titulo: "Aviso de nova carteira no penúltimo dia do mês", texto: "Todo penúltimo dia do mês, a coordenação recebe um aviso pop-up e um lembrete no WhatsApp para conferir a carteira do mês seguinte." },
         { emoji: "📄", titulo: "Controle de clientes da carteira sem contrato", texto: "A aba Contratos no Administrativo agora mostra um indicador com os clientes ativos sem contrato vinculado e o atalho “+ Anexar contrato”, além de alertar a gestão toda segunda-feira até zerar a lista." },
         { emoji: "📅", titulo: "Convite automático na Agenda", texto: "Ao criar ou editar uma reunião e incluir novos participantes da equipe, cada pessoa adicionada recebe na hora um aviso pop-up com os detalhes do compromisso." },
         { emoji: "⏳", titulo: "Alerta no sininho para pendências vencidas", texto: "Em dias úteis pela manhã, o responsável recebe no sininho um resumo consolidado das pendências de clientes que passaram do prazo, encerrado automaticamente ao registrar o retorno." },
         { emoji: "💬", titulo: "Lembrete semanal de reclamações às sextas-feiras", texto: "Toda sexta-feira às 9h, o Atendimento recebe um pop-up para registrar eventuais reclamações da semana ou confirmar com “Li e entendi” que não houve ocorrências." }
-      ]
-    },
-    {
-      id: "2026-12-01",
-      versao: "Edição #03",
-      data: "01/12/2026",
-      dataCurta: "01 dez 2026",
-      tituloCurto: "Avisos pop-up e Central de Notificações",
-      titulo: "Chegaram os Avisos da gestão e o sininho unificado de Notificações!",
-      resumo: "Agora todos os comunicados importantes e alertas do dia a dia ficam reunidos em um só lugar — desde a tela inicial de módulos até cada módulo interno da Central.",
-      itens: [
-        { emoji: "📢", titulo: "Nova aba Avisos no Administrativo", texto: "A gestão pode cadastrar comunicados com título, mensagem, período de exibição e público (toda a equipe, por perfil ou pessoas específicas), acompanhando em tempo real quem já confirmou leitura." },
-        { emoji: "✅", titulo: "Pop-up ao entrar com “Li e entendi” e “Ler depois”", texto: "Os avisos vigentes abrem automaticamente ao acessar o sistema. Clicou em “Li e entendi”, o aviso some de vez; se precisar, use “Ler depois” para manter o lembrete no sininho." },
-        { emoji: "🔔", titulo: "Sininho unificado em toda a Central (inclusive na tela inicial)", texto: "O botão de notificações agora aparece também na tela de módulos e reúne avisos pendentes, menções e alterações em peças — com opção para reler avisos vigentes já confirmados." },
-        { emoji: "✨", titulo: "Novidades de cara nova no topo da tela inicial", texto: "O botão Novidades passou a usar o ícone ✨ com ponto azul para ficar bem separado do sininho 🔔, agora exclusivo para suas notificações e avisos de trabalho." }
       ]
     },
     {
