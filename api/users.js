@@ -1,5 +1,8 @@
 import { sql, requireSession, forgetUser, ehGestao, gravarSenha, senhaValida, SENHA_MIN, carregarMapaAvatares, AVATARES_LEGADO_PATH, AVATARES_PARENT } from "./_lib.js";
 import { MODULOS, AREAS, FUNCOES, PERFIS, ESCOLHAS, abasDe, areasDe, perfilDe, publico, ALL_TABS } from "./_modules.js";
+import { listar } from "./_mdados.js";
+import { hojeSP } from "./_datas.js";
+import { pessoaAtiva, validarVinculoPessoaUsuario } from "./_adm_pessoal.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USUARIO = /^[a-z0-9][a-z0-9._-]{2,39}$/;
@@ -28,20 +31,30 @@ export default async function handler(req, res) {
   const souMestre = me.funcao === "mestre";
 
   if (req.method === "GET") {
-    const [rows, mapaAv] = await Promise.all([
-      sql`SELECT u.login, u.nome, u.papel, u.funcao, u.abas, u.ativo, u.auth, u.pode_enviar_pecas, u.criado_em, u.ultimo_acesso,
+    const hoje = hojeSP();
+    const [rows, mapaAv, pessoasRaw] = await Promise.all([
+      sql`SELECT u.login, u.nome, u.papel, u.funcao, u.abas, u.ativo, u.auth, u.pode_enviar_pecas, u.pessoa_id, u.criado_em, u.ultimo_acesso,
                  coalesce(a.trocar, false) AS trocar
           FROM usuarios u LEFT JOIN app_users a ON u.auth = 'senha' AND lower(a.username) = u.login
           ORDER BY u.papel = 'master' DESC, u.nome`,
       carregarMapaAvatares(),
+      listar("administrativo", "pessoal"),
     ]);
-    const users = rows.map(r => ({
-      login: r.login, nome: r.nome, avatar: mapaAv[r.login] || null, papel: r.papel, funcao: perfilDe(r), abas: r.abas, ativo: r.ativo, auth: r.auth,
-      podeEnviarPecas: !!r.pode_enviar_pecas, senhaTemporaria: r.auth === "senha" && !!r.trocar,
-      criado_em: r.criado_em, ultimo_acesso: r.ultimo_acesso, abasEfetivas: [...abasDe(r), ...areasDe(r).filter(a => !ALL_TABS.includes(a))],
-    }));
+    const pessoasMap = new Map(pessoasRaw.map(p => [p.id, p]));
+    const users = rows.map(r => {
+      const pVinc = r.pessoa_id ? pessoasMap.get(r.pessoa_id) : null;
+      return {
+        login: r.login, nome: r.nome, avatar: mapaAv[r.login] || null, papel: r.papel, funcao: perfilDe(r), abas: r.abas, ativo: r.ativo, auth: r.auth,
+        podeEnviarPecas: !!r.pode_enviar_pecas, senhaTemporaria: r.auth === "senha" && !!r.trocar,
+        pessoaId: r.pessoa_id || "", pessoaNome: pVinc?.nome || "", pessoaTipo: pVinc?.tipo || "", pessoaAtiva: pVinc ? pessoaAtiva(pVinc, hoje) : null,
+        criado_em: r.criado_em, ultimo_acesso: r.ultimo_acesso, abasEfetivas: [...abasDe(r), ...areasDe(r).filter(a => !ALL_TABS.includes(a))],
+      };
+    });
+    const pessoas = pessoasRaw
+      .map(p => ({ id: p.id, nome: p.nome, tipo: p.tipo || "", cargo: p.cargo || "", saida: p.saida || "", ativo: pessoaAtiva(p, hoje) }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     return res.status(200).json({
-      users, perfis: PERFIS, funcoes: FUNCOES, escolhas: ESCOLHAS, senhaMinima: SENHA_MIN,
+      users, pessoas, perfis: PERFIS, funcoes: FUNCOES, escolhas: ESCOLHAS, senhaMinima: SENHA_MIN,
       modulos: publico(ALL_TABS),
       areas: AREAS.map(({ id, nome, ordem, restrito, emBreve }) => ({ id, nome, ordem, restrito: !!restrito, emBreve: !!emBreve })),
     });
@@ -66,6 +79,14 @@ export default async function handler(req, res) {
     const nome = String(b.nome || "").trim().slice(0, 120);
     const ativo = b.ativo !== false;
     const pecas = !!b.podeEnviarPecas;
+    const pessoaIdRaw = String(b.pessoaId || "").trim();
+    let pessoaId = null;
+    if (pessoaIdRaw && !alvoMestre) {
+      const pessoasMap = new Map((await listar("administrativo", "pessoal")).map(p => [p.id, p]));
+      const vinculo = validarVinculoPessoaUsuario(pessoaIdRaw, pessoasMap, ativo, hojeSP());
+      if (!vinculo.ok) return res.status(400).json({ error: vinculo.error });
+      pessoaId = vinculo.pessoaId;
+    }
     let funcao = Object.keys(PERFIS).includes(b.funcao) ? b.funcao : "personalizado";
     if (funcao === "mestre" && !alvoMestre && !souMestre) return res.status(400).json({ error: "Só o Mestre pode definir outro Mestre." });
     const abas = funcao === "personalizado" && Array.isArray(b.abas) ? [...new Set(b.abas.filter(t => ESCOLHAS.includes(t)))] : [];
@@ -79,7 +100,7 @@ export default async function handler(req, res) {
         await sql`UPDATE usuarios SET nome = ${nome || login}, pode_enviar_pecas = ${pecas}, auth = ${temSenha ? "senha" : cur.auth}, atualizado_em = now() WHERE login = ${login}`;
       } else {
         await sql`UPDATE usuarios SET nome = ${nome || login}, funcao = ${funcao}, abas = ${JSON.stringify(abas)}::jsonb, ativo = ${ativo},
-                  auth = ${temSenha ? "senha" : cur.auth}, pode_enviar_pecas = ${pecas}, atualizado_em = now() WHERE login = ${login}`;
+                  pessoa_id = ${pessoaId}, auth = ${temSenha ? "senha" : cur.auth}, pode_enviar_pecas = ${pecas}, atualizado_em = now() WHERE login = ${login}`;
         if (funcao !== cur.funcao) await addToTeam(nome, funcao);
       }
       if (temSenha) await gravarSenha(login, senhaLimpa, !alvoMestre);
@@ -94,8 +115,8 @@ export default async function handler(req, res) {
     if (comEmail && !EMAIL.test(login)) return res.status(400).json({ error: "Informe um e-mail válido." });
     if (!comEmail && !USUARIO.test(login)) return res.status(400).json({ error: "O usuário deve ter de 3 a 40 letras minúsculas, números, ponto, hífen ou sublinhado." });
     if (usaSenha && !senhaValida(senhaLimpa)) return res.status(400).json({ error: `Defina uma senha temporária com pelo menos ${SENHA_MIN} caracteres.` });
-    await sql`INSERT INTO usuarios (login, nome, papel, funcao, abas, ativo, auth, pode_enviar_pecas, criado_por)
-              VALUES (${login}, ${nome || login}, 'usuario', ${funcao}, ${JSON.stringify(abas)}::jsonb, ${ativo}, ${usaSenha ? "senha" : "locaweb"}, ${pecas}, ${me.login})`;
+    await sql`INSERT INTO usuarios (login, nome, papel, funcao, abas, ativo, pessoa_id, auth, pode_enviar_pecas, criado_por)
+              VALUES (${login}, ${nome || login}, 'usuario', ${funcao}, ${JSON.stringify(abas)}::jsonb, ${ativo}, ${pessoaId}, ${usaSenha ? "senha" : "locaweb"}, ${pecas}, ${me.login})`;
     if (usaSenha) await gravarSenha(login, senhaLimpa, true);
     await addToTeam(nome, funcao);
     // Primeiro usuário individual criado: o login compartilhado antigo deixa de funcionar.

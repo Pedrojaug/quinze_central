@@ -2,7 +2,7 @@
 // Dados em m/administrativo/<colecao>/<id>, servidos só por aqui (nunca pela sincronização geral).
 // Toda consulta ou alteração de Pessoal vai para a tabela auditoria.
 import crypto from "node:crypto";
-import { sql, ehGestao } from "./_lib.js";
+import { sql, ehGestao, forgetUser } from "./_lib.js";
 import { corpo, exigirMetodo as so, quem } from "./_http.js";
 import { hojeSP, somarMeses, somarDias, diasEntre } from "./_datas.js";
 import { listar, ler, gravar, apagar, auditar, novoId, idValido, clientesCarteira, txt, dataIso, num } from "./_mdados.js";
@@ -10,6 +10,7 @@ import { decodificar, guardar, enviar, extensao, nomeSeguro, lerArquivo, linkTem
 import { enviarArquivoDrive, googleConfigurado, emailContaServico } from "./_google.js";
 import { perguntarJSON, iaDisponivel, ErroIA, MSG_IA } from "./_ia.js";
 import { cruzarCarteiraComContratos, atualizarAvisoContratosFaltantes } from "./_adm_contratos.js";
+import { MODELOS_CONTRATACAO, normalizarModeloContratacao, pessoaAtiva, decimoTerceiro, calcularProjecaoFeriasClt } from "./_adm_pessoal.js";
 
 const M = "administrativo";
 const TIPOS_CONTRATO = ["Fee mensal", "Job", "Prestação de serviço", "Fornecedor", "Locação", "Outro"];
@@ -66,24 +67,8 @@ export function acumular(meses) {
   return { acumulado: Math.round((f - 1) * 1e6) / 1e4, de: meses[0]?.mes || "", ate: meses[meses.length - 1]?.mes || "" };
 }
 
-// ---------- 13º salário (só CLT) ----------
-// Conta o mês em que a pessoa trabalhou 15 dias ou mais no ano. Valor = salário / 12 x meses.
-export function decimoTerceiro(p, ano) {
-  if (p.tipo !== "CLT") return { aplica: false };
-  const ini = p.entrada || `${ano}-01-01`, fim = p.saida || `${ano}-12-31`;
-  let meses = 0;
-  for (let m = 1; m <= 12; m++) {
-    const a = `${ano}-${String(m).padStart(2, "0")}-01`;
-    const b = somarDias(somarMeses(a, 1), -1);
-    const de = ini > a ? ini : a, ate = fim < b ? fim : b;
-    if (de <= ate && diasEntre(de, ate) + 1 >= 15) meses++;
-  }
-  const salario = Number(p.salario) || 0;
-  const valor = Math.round(salario / 12 * meses * 100) / 100;
-  const p1 = Math.round(valor / 2 * 100) / 100;
-  return { aplica: true, ano, meses, valor, parcela1: p1, parcela2: Math.round((valor - p1) * 100) / 100,
-    vencimento1: `${ano}-11-30`, vencimento2: `${ano}-12-20` };
-}
+// ---------- 13º salário (reexportado de _adm_pessoal.js) ----------
+export { decimoTerceiro };
 
 // ---------- Ajudas ----------
 const agora = () => new Date().toISOString();
@@ -605,30 +590,44 @@ async function assinaturaExcluir(u, req, res) {
 // ---------- Pessoal (com auditoria de consulta e alteração) ----------
 async function pessoal(u, req, res) {
   const ano = parseInt(req.query.ano, 10) || Number(hojeSP().slice(0, 4));
-  const lista = (await listar(M, "pessoal")).map(p => ({ ...p, decimo: decimoTerceiro(p, ano) }))
+  const hoje = hojeSP();
+  const lista = (await listar(M, "pessoal"))
+    .map(p => ({ ...p, ativo: pessoaAtiva(p, hoje), decimo: decimoTerceiro(p, ano) }))
     .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
   const clt = lista.filter(p => p.decimo.aplica);
   const soma = k => Math.round(clt.reduce((s, p) => s + p.decimo[k], 0) * 100) / 100;
+  const porModelo = Object.fromEntries(MODELOS_CONTRATACAO.map(m => [m, lista.filter(p => p.ativo && p.tipo === m).length]));
   await auditar(u, M, "pessoal.consultar", null, { ano, registros: lista.length });
-  return res.json({ pessoas: lista, ano, totais: { pessoasClt: clt.length, decimo: soma("valor"), parcela1: soma("parcela1"), parcela2: soma("parcela2") } });
+  return res.json({ pessoas: lista, ano, modelos: MODELOS_CONTRATACAO, totais: { pessoasClt: clt.length, decimo: soma("valor"), parcela1: soma("parcela1"), parcela2: soma("parcela2"), porModelo } });
 }
 async function pessoaSalvar(u, req, res) {
   if (!so(req, res, "POST")) return;
   const b = corpo(req);
   const atual = b.id ? await ler(M, "pessoal", b.id) : null;
   if (b.id && !atual) return res.status(404).json({ code: "nao_encontrado" });
-  const tipo = b.tipo === "PJ" ? "PJ" : b.tipo === "CLT" ? "CLT" : "";
+  const tipo = normalizarModeloContratacao(b.tipo);
   const p = { ...(atual || { criadoEm: agora(), criadoPor: quem(u) }),
     nome: txt(b.nome, 150), entrada: dataIso(b.entrada), tipo, cargo: txt(b.cargo, 100),
     salario: tipo === "CLT" ? num(b.salario) : null, saida: dataIso(b.saida), atualizadoEm: agora(), atualizadoPor: quem(u) };
-  if (!p.nome || !p.entrada || !tipo) return res.status(400).json({ code: "campos", msg: "Preencha nome, entrada e tipo de contrato." });
+  if (!p.nome || !p.entrada || !tipo) return res.status(400).json({ code: "campos", msg: "Preencha nome, entrada e modelo de contratação." });
   if (tipo === "CLT" && (p.salario == null || p.salario < 0)) return res.status(400).json({ code: "campos", msg: "Informe o salário (CLT)." });
   if (p.saida && p.saida < p.entrada) return res.status(400).json({ code: "campos", msg: "A saída não pode ser antes da entrada." });
   const id = b.id || novoId();
   await gravar(M, "pessoal", id, p);
+  let usuariosBloqueados = 0;
+  if (!pessoaAtiva(p, hojeSP())) {
+    const desat = await sql`
+      UPDATE usuarios
+      SET ativo = false, atualizado_em = now()
+      WHERE pessoa_id = ${id} AND ativo = true
+      RETURNING login
+    `;
+    usuariosBloqueados = desat.length;
+    for (const row of desat) forgetUser(row.login);
+  }
   const mudou = atual ? Object.keys(p).filter(k => !/^(atualizado|criado)/.test(k) && JSON.stringify(p[k]) !== JSON.stringify(atual[k])) : ["novo"];
-  await auditar(u, M, atual ? "pessoal.alterar" : "pessoal.criar", id, { nome: p.nome, campos: mudou });
-  return res.json({ ok: true, pessoa: { ...p, id, decimo: decimoTerceiro(p, Number(hojeSP().slice(0, 4))) } });
+  await auditar(u, M, atual ? "pessoal.alterar" : "pessoal.criar", id, { nome: p.nome, campos: mudou, usuariosBloqueados });
+  return res.json({ ok: true, usuariosBloqueados, pessoa: { ...p, id, ativo: pessoaAtiva(p, hojeSP()), decimo: decimoTerceiro(p, Number(hojeSP().slice(0, 4))) } });
 }
 async function pessoaExcluir(u, req, res) {
   if (!so(req, res, "POST")) return;
@@ -636,7 +635,14 @@ async function pessoaExcluir(u, req, res) {
   const p = await ler(M, "pessoal", id);
   if (!p) return res.status(404).json({ code: "nao_encontrado" });
   await apagar(M, "pessoal", id);
-  await auditar(u, M, "pessoal.excluir", id, { nome: p.nome });
+  const afetados = await sql`
+    UPDATE usuarios
+    SET ativo = false, pessoa_id = NULL, atualizado_em = now()
+    WHERE pessoa_id = ${id}
+    RETURNING login
+  `;
+  for (const row of afetados) forgetUser(row.login);
+  await auditar(u, M, "pessoal.excluir", id, { nome: p.nome, usuariosBloqueados: afetados.length });
   return res.json({ ok: true });
 }
 async function auditoria(u, req, res) {
@@ -653,9 +659,19 @@ async function feriasProximas() {
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 async function ferias(u, req, res) {
-  const pessoas = (await listar(M, "pessoal")).filter(p => p.tipo === "CLT" && (!p.saida || p.saida >= hojeSP()))
-    .map(p => ({ id: p.id, nome: p.nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  return res.json({ ferias: await feriasProximas(), pessoas, hoje: hojeSP() });
+  const hoje = hojeSP();
+  const [pessoasAll, feriasAll] = await Promise.all([listar(M, "pessoal"), listar(M, "ferias")]);
+  const pessoasMap = Object.fromEntries(pessoasAll.map(p => [p.id, p]));
+  const proximas = feriasAll
+    .filter(f => f.fim >= hoje)
+    .map(f => ({ ...f, nome: pessoasMap[f.pessoaId]?.nome || f.nome || "?" }))
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const pessoas = pessoasAll
+    .filter(p => p.tipo === "CLT" && pessoaAtiva(p, hoje))
+    .map(p => ({ id: p.id, nome: p.nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const projecoes = calcularProjecaoFeriasClt(pessoasAll, feriasAll, hoje);
+  return res.json({ ferias: proximas, pessoas, projecoes, hoje });
 }
 async function feriasSalvar(u, req, res) {
   if (!so(req, res, "POST")) return;

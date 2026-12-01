@@ -3,7 +3,7 @@
   // A página só esconde o que não é liberado; quem decide de verdade é o servidor.
   let TAB_NAMES = {dash:"Dashboard", cli:"Clientes", onb:"Onboarding", prop:"Propostas", agenda:"Agenda", prod:"Dados consolidados", team:"Equipe e ajustes", users:"Usuários"};
   const TAB_MOD = {users:"administrativo"};
-  let usrList = [], usrDelArm = null, usrPwdArm = null;
+  let usrList = [], pessoasList = [], usrDelArm = null, usrPwdArm = null;
   let FUNC_TABS = {}, PERFIS = {}, ESCOLHAS = [], AREAS_ALL = [], SENHA_MIN = 8;
   const FUNC_HINT = {
     gestao: "Gestão acessa todos os módulos, inclusive Administrativo e Financeiro, e cadastra usuários.",
@@ -93,12 +93,19 @@
   }
   async function loadUsers(){
     try {
-      const j = await usrApi("GET"); usrList = j.users || [];
+      const j = await usrApi("GET"); usrList = j.users || []; pessoasList = j.pessoas || [];
       if (j.modulos) j.modulos.forEach(m => { TAB_NAMES[m.id] = m.nome; TAB_MOD[m.id] = m.modulo; });
       FUNC_TABS = j.funcoes || {}; PERFIS = j.perfis || {}; ESCOLHAS = j.escolhas || []; AREAS_ALL = j.areas || []; SENHA_MIN = j.senhaMinima || 8;
       const sel = $("#usr_funcao"), v = sel.value || "atendimento";
       sel.innerHTML = Object.entries(PERFIS).filter(([k]) => k !== "mestre").map(([k,l]) => `<option value="${k}">${esc(l)}</option>`).join("");
       sel.value = PERFIS[v] && v !== "mestre" ? v : "atendimento";
+      const selP = $("#usr_pessoa");
+      if (selP) {
+        const vp = selP.value || "";
+        selP.innerHTML = `<option value="">— Opcional: vincular a Pessoal —</option>` +
+          pessoasList.filter(p => p.ativo).map(p => `<option value="${esc(p.id)}">${esc(p.nome)}${p.tipo ? ` (${esc(p.tipo)})` : ""}</option>`).join("");
+        selP.value = vp;
+      }
       $("#usr_abas").innerHTML = "";
     } catch(e) { $("#usrRows").innerHTML = `<tr><td colspan="8" class="empty">${esc(e.message)}</td></tr>`; return; }
     renderUsers();
@@ -459,12 +466,15 @@
         ? `<div class="usr-avatar" title="${esc(u.nome || u.login)}" style="padding:0;overflow:hidden;border-color:var(--line-strong)"><img src="${esc(u.avatar)}" alt="${esc(u.nome || u.login)}"></div>`
         : `<div class="usr-avatar" title="${esc(u.nome || u.login)}" style="background:linear-gradient(135deg,${c1} 0%,${c2} 100%);color:#fff;border-color:transparent">${esc(userInitials(u.nome, u.login))}</div>`;
 
+      const pessoaOpts = !m ? `<select data-upessoa aria-label="Pessoa em Pessoal" class="usr-select" style="margin-top:4px;font-size:12px"><option value="">— Sem vínculo com Pessoal —</option>${pessoasList.filter(p => p.ativo || p.id === u.pessoaId).map(p => `<option value="${esc(p.id)}"${u.pessoaId === p.id ? " selected" : ""}>${esc(p.nome)}${p.ativo ? (p.tipo ? ` (${esc(p.tipo)})` : "") : " (desligada)"}</option>`).join("")}</select>` : "";
+
       return `<tr data-usr="${esc(u.login)}" class="${u.ativo ? "" : "out"}">
         <td>
           <div class="usr-user-info">
             ${avHtml}
             <div style="flex:1;min-width:0">
               <input data-unome value="${esc(u.nome)}" placeholder="Nome do usuário" aria-label="Nome" class="usr-input-name"${travado ? " disabled" : ""}>
+              ${pessoaOpts}
             </div>
           </div>
         </td>
@@ -523,8 +533,12 @@
     };
     senhaBox();
     $("#usr_email").addEventListener("input", () => { $("#usrMsg").textContent = ""; senhaBox(); });
+    $("#usr_pessoa")?.addEventListener("change", () => {
+      const p = pessoasList.find(x => x.id === $("#usr_pessoa").value);
+      if (p && !$("#usr_nome").value.trim()) $("#usr_nome").value = p.nome;
+    });
     $("#usrAdd").addEventListener("click", async () => {
-      const login = normLogin($("#usr_email").value), nome = $("#usr_nome").value.trim();
+      const login = normLogin($("#usr_email").value), nome = $("#usr_nome").value.trim(), pessoaId = $("#usr_pessoa")?.value || "";
       if (!login.includes("@") && login !== $("#usr_email").value.trim().toLowerCase()) $("#usr_email").value = login;
       const funcao = $("#usr_funcao").value, comEmail = login.includes("@"), qzEmail = ehEmailQuinze(login), senha = $("#usr_senha").value.trim();
       const abas = [...document.querySelectorAll("#usr_abas [data-newtab]:checked")].map(x => x.dataset.newtab);
@@ -535,8 +549,8 @@
       if (funcao === "personalizado" && !abas.length) { $("#usrMsg").textContent = "Marque pelo menos um módulo ou aba."; return; }
       $("#usrAdd").disabled = true;
       try {
-        const j = await usrApi("POST", {login, nome, funcao, abas, ativo:true, podeEnviarPecas: $("#usr_pecas").checked, senha: senha || undefined});
-        ["#usr_email","#usr_nome","#usr_senha"].forEach(s => $(s).value = ""); $("#usr_pecas").checked = false; senhaBox(); $("#usrMsg").textContent = "";
+        const j = await usrApi("POST", {login, nome, pessoaId, funcao, abas, ativo:true, podeEnviarPecas: $("#usr_pecas").checked, senha: senha || undefined});
+        ["#usr_email","#usr_nome","#usr_senha"].forEach(s => $(s).value = ""); if ($("#usr_pessoa")) $("#usr_pessoa").value = ""; $("#usr_pecas").checked = false; senhaBox(); $("#usrMsg").textContent = "";
         toast(`${nome || login} ${j.criado === false ? "atualizado" : "adicionado"} como ${(PERFIS[funcao] || funcao).toLowerCase()}${j.compartilhadoDesativado ? ". O login compartilhado foi desativado" : ""}`);
         loadUsers();
       } catch(e) { $("#usrMsg").textContent = e.message; }
@@ -616,7 +630,8 @@
         const abas = m ? [] : [...tr.querySelectorAll("[data-utab]:checked")].map(x => x.dataset.utab);
         const funcao = m ? "mestre" : tr.querySelector("[data-ufunc]").value;
         const ativo = m ? true : tr.querySelector("[data-uativo]").value === "1";
-        try { await usrApi("POST", {login, nome: tr.querySelector("[data-unome]").value.trim(), funcao, abas, ativo, podeEnviarPecas: tr.querySelector("[data-upecas]").checked}); toast("Usuário salvo"); loadUsers(); }
+        const pessoaId = m ? "" : (tr.querySelector("[data-upessoa]")?.value || "");
+        try { await usrApi("POST", {login, nome: tr.querySelector("[data-unome]").value.trim(), pessoaId, funcao, abas, ativo, podeEnviarPecas: tr.querySelector("[data-upecas]").checked}); toast("Usuário salvo"); loadUsers(); }
         catch(err) { toast(err.message); }
       }
       if (e.target.closest("[data-upwd]")) { usrPwdArm = login; renderUsers(); tr.ownerDocument.querySelector(`tr[data-usr="${CSS.escape(login)}"] [data-unewpwd]`)?.focus(); return; }

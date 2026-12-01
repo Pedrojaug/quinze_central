@@ -195,6 +195,7 @@
     <div class="panel" style="margin-bottom:18px">
       <h2 style="font-size:16px">Adicionar usuário</h2>
       <div class="fgrid">
+        <div><label class="f" for="usr_pessoa">Pessoa (Pessoal)</label><select id="usr_pessoa"><option value="">— Opcional: vincular a Pessoal —</option></select></div>
         <div><label class="f" for="usr_nome">Nome</label><input id="usr_nome" placeholder="Ex.: Laís Marinho"></div>
         <div><label class="f" for="usr_email">E-mail ou usuário</label><input id="usr_email" placeholder="nome@quinzecomunicacao.com.br ou joao.silva" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
         <div id="usr_senhaBox"><label class="f" for="usr_senha" id="usr_senhaLbl">Senha temporária</label><input id="usr_senha" type="password" autocomplete="new-password" placeholder="Pelo menos 8 caracteres"><div class="hint" id="usr_senhaHint">Passe à pessoa; ela cria a própria senha no primeiro acesso.</div></div>
@@ -240,9 +241,9 @@
     </div>
     <div class="team">
       <div class="panel"><h2>Atendimento</h2><div id="listAt"></div>
-        <div class="addrow lockable"><input id="newAt" placeholder="Nome"><button class="btn" data-add="atendimentos">Adicionar</button></div></div>
+        <div class="addrow lockable"><select id="newAt" aria-label="Selecionar pessoa de Pessoal para Atendimento"></select><button class="btn" data-add="atendimentos">Adicionar</button></div></div>
       <div class="panel"><h2>Social media</h2><div id="listSm"></div>
-        <div class="addrow lockable"><input id="newSm" placeholder="Nome"><button class="btn" data-add="socials">Adicionar</button></div></div>
+        <div class="addrow lockable"><select id="newSm" aria-label="Selecionar pessoa de Pessoal para Social media"></select><button class="btn" data-add="socials">Adicionar</button></div></div>
       <div>
         <div class="panel stack"><h2>Ajustes gerais</h2>
           <div><label class="f" for="cfgCoord">Coordenação</label><input id="cfgCoord" style="width:100%"></div>
