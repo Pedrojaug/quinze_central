@@ -483,14 +483,14 @@
           </label>
         </td>
         <td>
-          ${m ? '<span class="tag off">Ativo</span>' : `<select data-uativo aria-label="Situação" class="usr-select"><option value="1"${u.ativo ? " selected" : ""}>Ativo</option><option value="0"${u.ativo ? "" : " selected"}>Bloqueado</option></select>`}
+          ${m ? `<span class="tag off">${u.ativo ? "Ativo" : "Inativo"}</span>` : `<select data-uativo aria-label="Situação" class="usr-select"><option value="1"${u.ativo ? " selected" : ""}>Ativo</option><option value="0"${u.ativo ? "" : " selected"}>Bloqueado</option></select>`}
         </td>
         <td class="muted" style="white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums">${fmt(u.ultimo_acesso)}</td>
         <td>
           <div class="actions" style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">
             ${travado ? "" : `<button class="btn small primary" type="button" data-usave>Salvar</button>`}
             ${pwd}
-            ${m ? "" : (usrDelArm === u.login ? `<button class="btn small danger" type="button" data-udel>Confirmar remoção</button>` : `<button class="btn small danger" type="button" data-udel>Remover</button>`)}
+            ${m && (u.ativo || !souMestre || u.login === ME?.login) ? "" : (usrDelArm === u.login ? `<button class="btn small danger" type="button" data-udel>Confirmar remoção</button>` : `<button class="btn small danger" type="button" data-udel>Remover</button>`)}
           </div>
         </td>
       </tr>`;

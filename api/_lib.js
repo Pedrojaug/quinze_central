@@ -55,7 +55,6 @@ const CONTAS_EQUIPE = [
   // Coordenadores e Mestres
   { login: "igor.calado", nome: "Igor Calado", papel: "usuario", funcao: "coordenador" },
   { login: "well.silva", nome: "Well Silva", papel: "usuario", funcao: "coordenador" },
-  { login: "eduardo", nome: "Eduardo", papel: "master", funcao: "mestre" },
   { login: "marcilio", nome: "Marcílio", papel: "master", funcao: "mestre" },
   // Direção de arte
   { login: "gabriel.da", nome: "Gabriel", papel: "usuario", funcao: "diretor_arte" },
@@ -85,9 +84,9 @@ export function garantirContasPadrao() {
                       VALUES (${c.login}, crypt(${SENHA_PADRAO_INICIAL}, gen_salt('bf', 10)), true, now())
                       ON CONFLICT (username) DO UPDATE SET pass_hash = CASE WHEN app_users.trocar THEN EXCLUDED.pass_hash ELSE app_users.pass_hash END`;
           }
-          // Garante também que contas existentes de Eduardo ou Marcílio (ex.: com e-mail) recebam perfil Mestre
+          // Garante também que contas existentes de Eduardo ou Marcílio (ex.: com e-mail ou eduardopedrosa) recebam perfil Mestre
           await sql`UPDATE usuarios SET papel = 'master', funcao = 'mestre', pode_enviar_pecas = true, atualizado_em = now()
-                    WHERE lower(login) LIKE 'eduardo@%' OR lower(login) LIKE 'marcilio@%'
+                    WHERE lower(login) = 'eduardopedrosa' OR lower(login) LIKE 'eduardo@%' OR lower(login) LIKE 'marcilio@%'
                        OR lower(nome) IN ('eduardo', 'marcilio', 'marcílio')`;
           // Inclui as social medias na lista da equipe da Carteira (config/geral)
           for (const sNome of ["FRANCÍLIA", "LETÍCIA", "MARI"]) {
@@ -115,6 +114,26 @@ export function garantirContasPadrao() {
                     VALUES ('config/dedup_contas_v1', 'config', 'dedup_contas_v1', '{"ok":true}'::jsonb)
                     ON CONFLICT (path) DO UPDATE SET data = '{"ok":true}'::jsonb, deleted = false, updated_at = now()`;
           cache.clear();
+        }
+        // Remove conta redundante do seed ('eduardo') quando a conta principal 'eduardopedrosa' estiver ativa
+        const dedupEduFlag = await sql`SELECT 1 FROM docs WHERE path = 'config/dedup_contas_v2' AND NOT deleted`;
+        if (!dedupEduFlag.length) {
+          const [eduPrincipal] = await sql`SELECT login, ativo FROM usuarios WHERE login = 'eduardopedrosa' LIMIT 1`;
+          if (eduPrincipal && eduPrincipal.ativo) {
+            await sql`UPDATE usuarios SET papel = 'master', funcao = 'mestre', pode_enviar_pecas = true, atualizado_em = now()
+                      WHERE login = 'eduardopedrosa' AND (papel <> 'master' OR funcao <> 'mestre' OR NOT pode_enviar_pecas)`;
+            await sql`DELETE FROM usuarios WHERE login = 'eduardo'`;
+            await sql`DELETE FROM app_users WHERE lower(username) = 'eduardo'`;
+            await sql`UPDATE docs SET deleted = true, data = '{}'::jsonb, updated_at = now()
+                      WHERE path = ${`${AVATARES_PARENT}/eduardo`} AND NOT deleted`;
+            await sql`UPDATE docs SET data = data - 'eduardo', updated_at = now()
+                      WHERE path = ${AVATARES_LEGADO_PATH} AND NOT deleted AND data ? 'eduardo'`;
+            await sql`INSERT INTO docs (path, parent, id, data)
+                      VALUES ('config/dedup_contas_v2', 'config', 'dedup_contas_v2', '{"ok":true}'::jsonb)
+                      ON CONFLICT (path) DO UPDATE SET data = '{"ok":true}'::jsonb, deleted = false, updated_at = now()`;
+            cache.clear();
+            avataresCache = { map: {}, at: 0 };
+          }
         }
       } catch (e) {
         console.error("[lib] garantirContasPadrao:", e?.message || e);
