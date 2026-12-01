@@ -106,9 +106,12 @@ export default async function handler(req, res) {
 
   if (req.method === "DELETE") {
     const login = String(req.query.login || "").trim().toLowerCase();
-    const cur = (await sql`SELECT papel, funcao FROM usuarios WHERE login = ${login}`)[0];
+    const cur = (await sql`SELECT papel, funcao, ativo FROM usuarios WHERE login = ${login}`)[0];
     if (!cur) return res.status(404).json({ error: "Usuário não encontrado." });
-    if (cur.papel === "master" || cur.funcao === "mestre") return res.status(400).json({ error: "O usuário mestre não pode ser removido." });
+    const ehMestreAlvo = cur.papel === "master" || cur.funcao === "mestre";
+    if (ehMestreAlvo && (cur.ativo || !souMestre || login === me.login)) {
+      return res.status(400).json({ error: "O usuário mestre ativo não pode ser removido." });
+    }
     await sql`DELETE FROM usuarios WHERE login = ${login}`;
     await sql`DELETE FROM app_users WHERE lower(username) = ${login}`;
     await sql`UPDATE docs SET deleted = true, data = '{}'::jsonb, updated_at = now() WHERE path = ${`${AVATARES_PARENT}/${login}`} AND NOT deleted`;
