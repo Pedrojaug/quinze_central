@@ -49,8 +49,10 @@ const GESTAO = ["mestre", "gestao"];
 const ATEND_SEM_DA = ["mestre", "gestao", "atendimento", "coordenador", "social"];
 
 export const AREAS = [
-  { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "tarefas", funcoes: TODOS,
-    descricao: "Carteira, onboarding, propostas, agenda, meu to-do, NPS e reclamações" },
+  { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "dash", funcoes: TODOS,
+    descricao: "Carteira de clientes, briefings, onboarding, propostas, NPS e reclamações" },
+  { id: "operacao", nome: "Agenda e Tarefas", ordem: 15, entrada: "tarefas", funcoes: TODOS,
+    descricao: "Meu to-do, pendências de clientes, agenda de reuniões e relatório das 20h" },
   { id: "pecas", nome: "Aprovação de Peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
     descricao: "Envio de peças, fila de aprovação, números do mês e dados consolidados" },
   { id: "administrativo", nome: "Administrativo", ordem: 30, funcoes: GESTAO, restrito: true,
@@ -69,18 +71,15 @@ export const MODULOS = [
     colecoes: ["onboarding/", "meses/", "config/geral"] },
   { id: "prop", modulo: "atendimento", nome: "Propostas", ordem: 40,
     colecoes: ["propostas/"] },
-  { id: "agenda", modulo: "atendimento", nome: "Agenda", ordem: 50, funcoes: TODOS, arquivo: "/modulos/agenda.js", colecoes: [] },
   { id: "briefings", modulo: "atendimento", nome: "Briefings", ordem: 25, funcoes: TODOS, arquivo: "/modulos/briefings.js", colecoes: [] },
 
-
-
-  // Instruções 07 e 08: dados em m/atendimento/..., só pela /api/m (o módulo também abre para o social media,
-  // que não vê tarefas nem pendências; a rota confere o perfil).
-  { id: "tarefas", modulo: "atendimento", nome: "Meu to-do", ordem: 15, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/tarefas.js", colecoes: [],
+  // Agenda e Tarefas (id: operacao): dados continuam em m/atendimento/... e tabelas SQL próprias, só pela /api/m.
+  { id: "tarefas", modulo: "operacao", nome: "Meu to-do", ordem: 10, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/tarefas.js", colecoes: [],
     card: { titulo: "Meu to-do", texto: "Lista pessoal, não é tarefa de produção · relatório das 20h" } },
-  { id: "pendencias", modulo: "atendimento", nome: "Pendências de clientes", ordem: 16, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/pendencias.js", colecoes: [],
+  { id: "pendencias", modulo: "operacao", nome: "Pendências de clientes", ordem: 20, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/pendencias.js", colecoes: [],
     card: { titulo: "Pendências de clientes", texto: "Envios aguardando retorno do cliente" } },
-  { id: "relatorio20h", modulo: "atendimento", nome: "Relatório das 20h", ordem: 95, funcoes: ["mestre", "gestao", "coordenador"], arquivo: "/modulos/tarefas.js", colecoes: [] },
+  { id: "agenda", modulo: "operacao", nome: "Agenda", ordem: 30, funcoes: TODOS, arquivo: "/modulos/agenda.js", colecoes: [] },
+  { id: "relatorio20h", modulo: "operacao", nome: "Relatório das 20h", ordem: 90, funcoes: ["mestre", "gestao", "coordenador"], arquivo: "/modulos/tarefas.js", colecoes: [] },
   // Aprovação de peças: dados em m/pecas/..., só pela /api/m.
   { id: "envio", modulo: "pecas", nome: "Envio", ordem: 10, funcoes: ["mestre", "gestao", "coordenador", "diretor_arte"], arquivo: "/modulos/pecas.js", colecoes: [] },
   { id: "fila", modulo: "pecas", nome: "Fila de aprovação", ordem: 20, funcoes: TODOS, livre: true, arquivo: "/modulos/pecas.js", colecoes: [] },

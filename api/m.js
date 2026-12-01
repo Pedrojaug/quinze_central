@@ -7,8 +7,8 @@ import { requireSession } from "./_lib.js";
 // pop: "area" null = qualquer pessoa logada (Meu POP); as ações de edição conferem o perfil dentro de _pop.js.
 export const MODULOS_DEF = {
   pop: { area: null, carregar: () => import("./_pop.js") },
-  tar: { area: "atendimento", carregar: () => import("./_tarefas.js") },
-  age: { area: "atendimento", carregar: () => import("./_agenda.js") },
+  tar: { area: "operacao", carregar: () => import("./_tarefas.js") },
+  age: { area: "operacao", carregar: () => import("./_agenda.js") },
   bri: { area: "atendimento", carregar: () => import("./_briefings.js") },
   onb: {
     area: "atendimento",
@@ -20,7 +20,7 @@ export const MODULOS_DEF = {
       };
     },
   },
-  pen: { area: "atendimento", carregar: () => import("./_pendencias.js") },
+  pen: { area: "operacao", carregar: () => import("./_pendencias.js") },
   pec: { area: "pecas", carregar: () => import("./_pecas.js") },
   adm: { area: "administrativo", carregar: () => import("./_adm.js") },
   avi: { area: null, carregar: () => import("./_avisos.js") },

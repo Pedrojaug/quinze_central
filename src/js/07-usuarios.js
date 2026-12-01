@@ -7,10 +7,10 @@
   let FUNC_TABS = {}, PERFIS = {}, ESCOLHAS = [], AREAS_ALL = [], SENHA_MIN = 8;
   const FUNC_HINT = {
     gestao: "Gestão acessa todos os módulos, inclusive Administrativo e Financeiro, e cadastra usuários.",
-    atendimento: "Atendimento acessa todo o módulo Atendimento (incluindo Meu to-do, Agenda, NPS Média e Reclamações) e Aprovação de Peças.",
-    coordenador: "Coordenador acessa Meu to-do, Pendências, Agenda, Relatório das 20h, NPS Média e Reclamações no Atendimento, mais Aprovação de Peças.",
-    social: "Social media vê Clientes, Agenda, NPS Média e Reclamações no Atendimento, mais Aprovação de Peças.",
-    diretor_arte: "Diretor de arte acessa Aprovação de Peças e Agenda.",
+    atendimento: "Atendimento acessa Atendimento (carteira, briefings, onboarding, propostas, NPS e reclamações), Agenda e Tarefas (meu to-do, pendências e agenda) e Aprovação de Peças.",
+    coordenador: "Coordenador acessa Agenda e Tarefas (meu to-do, pendências, agenda e relatório das 20h), Atendimento (briefings, NPS e reclamações) e Aprovação de Peças.",
+    social: "Social media acessa Atendimento (clientes, briefings, NPS e reclamações), Agenda e Tarefas (agenda) e Aprovação de Peças.",
+    diretor_arte: "Diretor de arte acessa Aprovação de Peças, Agenda e Tarefas (agenda) e Atendimento (leitura de briefings).",
     personalizado: "Marque os módulos e as abas que a pessoa pode acessar. Administrativo e Financeiro são só da Gestão.",
   };
 
@@ -27,14 +27,23 @@
     document.querySelectorAll("nav.tabs button").forEach(b => { if (!TAB_MOD[b.dataset.tab]) TAB_MOD[b.dataset.tab] = "atendimento"; });
     const areas = ME.areas || [];
     const hashTab = (location.hash || "").slice(1);
-    modAtual = new URLSearchParams(location.search).get("m") || TAB_MOD[hashTab] || (areas.find(a => !a.emBreve) || {}).id || "atendimento";
+    const hashTabBase = hashTab.split("?")[0];
+    const mQuery = new URLSearchParams(location.search).get("m");
+    const modPorHash = hashTabBase && TAB_MOD[hashTabBase] ? TAB_MOD[hashTabBase] : "";
+    const areaHash = modPorHash ? areas.find(a => a.id === modPorHash && !a.emBreve && (a.abas || []).includes(hashTabBase)) : null;
+    if (areaHash && mQuery && mQuery !== modPorHash) {
+      modAtual = modPorHash;
+      try { history.replaceState(null, "", `/app?m=${encodeURIComponent(modAtual)}#${hashTab}`); } catch {}
+    } else {
+      modAtual = mQuery || modPorHash || (areas.find(a => !a.emBreve) || {}).id || "atendimento";
+    }
     const area = areas.find(a => a.id === modAtual && !a.emBreve);
     semAcesso = !area;
     const allowed = new Set(area ? area.abas : []);
     const titulo = !area
       ? "Central Quinze"
       : modAtual === "atendimento"
-        ? (allowed.size === 1 && allowed.has("agenda") ? "Agenda" : (allowed.has("dash") || allowed.has("cli") ? "Carteira de clientes" : "Atendimento"))
+        ? (allowed.size === 1 && allowed.has("briefings") ? "Briefings" : (allowed.has("dash") || allowed.has("cli") ? "Carteira de clientes" : "Atendimento"))
         : area.nome.replace(/^\d+\s*/, "");
     $("#modTitle").textContent = titulo; document.title = titulo + " · Central Quinze";
     document.querySelectorAll("nav.tabs button").forEach(b => { b.hidden = !allowed.has(b.dataset.tab); });
@@ -58,7 +67,7 @@
     iniciarMenuUsuarioHeader();
     const st = $("#syncTxt"); if (st && ME.nome) st.title = ME.login;
     if (semAcesso) { $("#subtitle").hidden = false; $("#subtitle").textContent = "Sem acesso a este módulo"; showSections(currentTab()); return; }
-    const defTab = hashTab || (modAtual === "atendimento" && allowed.has("tarefas") ? "tarefas" : "");
+    const defTab = hashTabBase || (modAtual === "operacao" && allowed.has("tarefas") ? "tarefas" : "");
     const want = defTab && document.querySelector(`nav.tabs button[data-tab="${defTab}"]`);
     const sel = document.querySelector('nav.tabs button[aria-selected="true"]');
     if (want && !want.hidden) want.click();

@@ -67,8 +67,16 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
 
   const tarMod = MODULOS.find(m => m.id === "tarefas");
   assert.equal(tarMod?.nome, "Meu to-do");
+  assert.equal(tarMod?.modulo, "operacao");
   assert.equal(tarMod?.card?.titulo, "Meu to-do");
   assert.match(tarMod?.card?.texto || "", /Lista pessoal, não é tarefa de produção/);
+
+  const opArea = AREAS.find(a => a.id === "operacao");
+  assert.equal(opArea?.nome, "Agenda e Tarefas");
+  assert.equal(MODULOS.find(m => m.id === "pendencias")?.modulo, "operacao");
+  assert.equal(MODULOS.find(m => m.id === "agenda")?.modulo, "operacao");
+  assert.equal(MODULOS.find(m => m.id === "relatorio20h")?.modulo, "operacao");
+  assert.equal(MODULOS.find(m => m.id === "briefings")?.modulo, "atendimento");
 
   const npsMod = MODULOS.find(m => m.id === "npsmedia");
   const reclMod = MODULOS.find(m => m.id === "reclamacoes");
@@ -103,7 +111,8 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   assert.equal(abasDe(da).includes("cli"), false);
   assert.equal(abasDe(da).includes("dash"), false);
   assert.equal(abasDe(da).includes("tarefas"), false);
-  assert.deepEqual(areasDe(da), ["atendimento", "pecas"]);
+  assert.equal(abasDe(da).includes("briefings"), true);
+  assert.deepEqual(areasDe(da), ["atendimento", "operacao", "pecas"]);
 
   const pers = {
     funcao: "personalizado",
