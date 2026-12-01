@@ -167,7 +167,7 @@ test("processarAvisosPendenciasVencidas consolida atrasos por responsável apena
   assert.equal(publicados[0].exigePopup, false);
   assert.equal(publicados[0].origem, "pendencias");
   assert.equal(publicados[0].chaveOrigem, "pendencias_vencidas:ana:2026-12-01");
-  assert.equal(publicados[0].acaoUrl, "/app?m=atendimento#pendencias");
+  assert.equal(publicados[0].acaoUrl, "/app?m=operacao#pendencias");
 });
 
 test("processarAvisoReclamacoesSemanal dispara apenas às sextas-feiras para o perfil atendimento", async () => {

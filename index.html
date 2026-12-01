@@ -372,7 +372,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOVIDADES = [
     {
-      id: "2026-12-01-v5",
+      id: "2026-12-01-v6",
       versao: "Edição #03",
       data: "01/12/2026",
       dataCurta: "01 dez 2026",
@@ -391,7 +391,8 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
         { emoji: "💬", titulo: "Lembrete semanal de reclamações às sextas-feiras", texto: "Toda sexta-feira às 9h, o Atendimento recebe um pop-up para registrar eventuais reclamações da semana ou confirmar com “Li e entendi” que não houve ocorrências." },
         { emoji: "📊", titulo: "NPS Média puxando da carteira e lista “Merece atenção”", texto: "A aba NPS Média agora cruza as respostas com a carteira do mês para mostrar quem respondeu, quem falta responder e destacar clientes com nota baixa (0–6), queda de nota ou 2 meses sem responder." },
         { emoji: "👥", titulo: "Pessoal, Férias, Usuários e Equipe integrados", texto: "Pessoal ganhou os modelos Estágio e Freelancer; Férias agora projeta período aquisitivo, prazo limite e saldo CLT; Usuários e Equipe passam a puxar diretamente do cadastro de Pessoal com bloqueio automático na saída." },
-        { emoji: "📝", titulo: "Nova aba Briefings por cliente no Atendimento", texto: "Cada cliente da carteira agora tem uma ficha fixa com 9 seções (negócio, público, tom de voz, objetivos, identidade visual, referências, o que evitar, datas e aprendizados), histórico de versões e organização automática com IA." }
+        { emoji: "📝", titulo: "Nova aba Briefings por cliente no Atendimento", texto: "Cada cliente da carteira agora tem uma ficha fixa com 9 seções (negócio, público, tom de voz, objetivos, identidade visual, referências, o que evitar, datas e aprendizados), histórico de versões e organização automática com IA." },
+        { emoji: "📅", titulo: "Novo módulo Agenda e Tarefas na tela inicial", texto: "Desafogamos o módulo Atendimento! Agora Meu to-do, Pendências de clientes, Agenda e Relatório das 20h ganharam casa própria no cartão Agenda e Tarefas, deixando Atendimento focado em carteira, briefings, onboarding, propostas, NPS e reclamações." }
       ]
     },
     {
@@ -435,6 +436,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const ficar = qs.has("modulos"); // veio do botão "Trocar de módulo": mostra a tela mesmo com um só módulo
   const ICON = {
     atendimento: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 13h3M8 16h6"/></svg>',
+    operacao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>',
     pecas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></svg>',
     administrativo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>',
     financeiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
