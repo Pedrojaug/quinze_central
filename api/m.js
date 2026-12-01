@@ -9,6 +9,7 @@ export const MODULOS_DEF = {
   pop: { area: null, carregar: () => import("./_pop.js") },
   tar: { area: "atendimento", carregar: () => import("./_tarefas.js") },
   age: { area: "atendimento", carregar: () => import("./_agenda.js") },
+  bri: { area: "atendimento", carregar: () => import("./_briefings.js") },
   onb: {
     area: "atendimento",
     carregar: async () => {

@@ -70,6 +70,7 @@ export const MODULOS = [
   { id: "prop", modulo: "atendimento", nome: "Propostas", ordem: 40,
     colecoes: ["propostas/"] },
   { id: "agenda", modulo: "atendimento", nome: "Agenda", ordem: 50, funcoes: TODOS, arquivo: "/modulos/agenda.js", colecoes: [] },
+  { id: "briefings", modulo: "atendimento", nome: "Briefings", ordem: 25, funcoes: TODOS, arquivo: "/modulos/briefings.js", colecoes: [] },
 
 
 
