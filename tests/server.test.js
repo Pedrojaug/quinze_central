@@ -211,6 +211,9 @@ test("avaliarCronsUtc agenda forms (11h), pecas (09h) e relatorio (20h-02h) sem 
   const dForms = new Date("2026-11-26T11:00:05.000Z");
   assert.deepEqual(avaliarCronsUtc(dForms, vistos).map(c => c.rota), ["cs/forms.cron"]);
 
+  const dAvisos = new Date("2026-11-26T12:00:05.000Z");
+  assert.deepEqual(avaliarCronsUtc(dAvisos, vistos).map(c => c.rota), ["avi/avisos.cron"]);
+
   assert.deepEqual(avaliarCronsUtc(new Date("2026-11-26T11:01:00.000Z"), vistos), []);
   assert.deepEqual(avaliarCronsUtc(new Date("2026-11-26T20:00:10.000Z"), vistos).map(c => c.rota), ["tar/relatorio.cron"]);
   assert.deepEqual(avaliarCronsUtc(new Date("2026-11-27T01:00:10.000Z"), vistos).map(c => c.rota), ["tar/relatorio.cron"]);

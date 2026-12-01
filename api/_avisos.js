@@ -100,6 +100,37 @@ export async function publicarAvisoSistema(
   return { ok: true, aviso: row };
 }
 
+export async function desativarAvisoPorChave(chaveOrigem, { db = sql, prefixo = false } = {}) {
+  const chave = String(chaveOrigem || "").trim();
+  if (!chave) return { ok: false, count: 0 };
+  if (prefixo) {
+    const rows = await db`
+      UPDATE avisos
+      SET ativo = false,
+          atualizado_por_login = 'sistema',
+          atualizado_por_nome = 'Central Quinze',
+          atualizado_em = now()
+      WHERE chave_origem LIKE ${chave + "%"}
+        AND ativo = true
+        AND NOT excluido
+      RETURNING id
+    `;
+    return { ok: true, count: rows.length };
+  }
+  const rows = await db`
+    UPDATE avisos
+    SET ativo = false,
+        atualizado_por_login = 'sistema',
+        atualizado_por_nome = 'Central Quinze',
+        atualizado_em = now()
+    WHERE chave_origem = ${chave}
+      AND ativo = true
+      AND NOT excluido
+    RETURNING id
+  `;
+  return { ok: true, count: rows.length };
+}
+
 export function criarRotasAvisos({
   db = sql,
   listarUsuarios = usuariosAtivos,
@@ -536,4 +567,28 @@ export function criarRotasAvisos({
   };
 }
 
+async function avisosCron(req, res) {
+  const segredo = process.env.CRON_SECRET || "";
+  const veio = String(req.headers.authorization || "");
+  const ua = String(req.headers["user-agent"] || "");
+  const autorizado = segredo
+    ? (veio.length === `Bearer ${segredo}`.length && crypto.timingSafeEqual(Buffer.from(veio), Buffer.from(`Bearer ${segredo}`)))
+    : (ua.startsWith("vercel-cron/") || req.headers["x-vercel-cron"] === "1");
+  if (!autorizado) return res.status(401).json({ code: "unauthorized" });
+
+  try {
+    const { executarAutomacoesAvisos } = await import("./_avisos_automacoes.js");
+    const r = await executarAutomacoesAvisos();
+    return res.json(r);
+  } catch (e) {
+    if (ehErroTabelaAusente(e)) {
+      return res.status(503).json({ code: "migration_pendente", msg: "O módulo de Avisos aguarda a aplicação da migration 010." });
+    }
+    throw e;
+  }
+}
+
 export const rotas = criarRotasAvisos();
+export const publicas = {
+  "avisos.cron": avisosCron,
+};

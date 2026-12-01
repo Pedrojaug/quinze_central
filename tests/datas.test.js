@@ -12,6 +12,8 @@ import {
   somarDiasUteis,
   proximoDiaUtil,
   somarMeses,
+  penultimoDiaDoMes,
+  proximoMesYm,
   br,
   brCurta,
 } from "../api/_datas.js";
@@ -52,4 +54,14 @@ test("br e brCurta formatam datas ISO", () => {
   assert.equal(brCurta("2026-11-19"), "19/11");
   assert.equal(br(""), "");
   assert.equal(brCurta(""), "");
+});
+
+test("penultimoDiaDoMes e proximoMesYm lidam com meses de 28, 29, 30 e 31 dias e virada de ano", () => {
+  assert.equal(penultimoDiaDoMes("2026-02-10"), "2026-02-27");
+  assert.equal(penultimoDiaDoMes("2024-02-10"), "2024-02-28"); // ano bissexto
+  assert.equal(penultimoDiaDoMes("2026-11-01"), "2026-11-29"); // 30 dias
+  assert.equal(penultimoDiaDoMes("2026-12-15"), "2026-12-30"); // 31 dias
+
+  assert.equal(proximoMesYm("2026-11-29"), "2026-12");
+  assert.equal(proximoMesYm("2026-12-30"), "2027-01");
 });

@@ -43,11 +43,13 @@ const REWRITES_CRON = {
   "/api/cron/forms": "cs/forms.cron",
   "/api/cron/pecas": "pec/pecas.cron",
   "/api/cron/relatorio": "tar/relatorio.cron",
+  "/api/cron/avisos": "avi/avisos.cron",
 };
 
 export const CRONS_AGENDADOS = [
   { nome: "forms", rota: "cs/forms.cron", minuto: 0, horasUtc: [11] },
   { nome: "pecas", rota: "pec/pecas.cron", minuto: 0, horasUtc: [9] },
+  { nome: "avisos", rota: "avi/avisos.cron", minuto: 0, horasUtc: [12] },
   { nome: "relatorio", rota: "tar/relatorio.cron", minuto: 0, horasUtc: [20, 21, 22, 23, 0, 1, 2] },
 ];
 

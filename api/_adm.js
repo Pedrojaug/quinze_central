@@ -9,6 +9,7 @@ import { listar, ler, gravar, apagar, auditar, novoId, idValido, clientesCarteir
 import { decodificar, guardar, enviar, extensao, nomeSeguro, lerArquivo, linkTemporario } from "./_arquivos.js";
 import { enviarArquivoDrive, googleConfigurado, emailContaServico } from "./_google.js";
 import { perguntarJSON, iaDisponivel, ErroIA, MSG_IA } from "./_ia.js";
+import { cruzarCarteiraComContratos, atualizarAvisoContratosFaltantes } from "./_adm_contratos.js";
 
 const M = "administrativo";
 const TIPOS_CONTRATO = ["Fee mensal", "Job", "Prestação de serviço", "Fornecedor", "Locação", "Outro"];
@@ -90,12 +91,17 @@ const semChave = a => (a ? { nome: a.nome, tamanho: a.tamanho, em: a.em || "", p
 
 // ---------- Contratos ----------
 async function contratos(u, req, res) {
-  const lista = (await listar(M, "contratos")).map(comStatus).sort((a, b) => (a.dataFinal || "9").localeCompare(b.dataFinal || "9"));
+  const hoje = hojeSP();
+  const [listaBruta, clientes] = await Promise.all([listar(M, "contratos"), clientesCarteira()]);
+  const lista = listaBruta.map(comStatus).sort((a, b) => (a.dataFinal || "9").localeCompare(b.dataFinal || "9"));
   const conta = s => lista.filter(c => c.status === s).length;
-  return res.json({ contratos: lista, tipos: TIPOS_CONTRATO, clientes: await clientesCarteira(), hoje: hojeSP(),
+  const { faltantes } = cruzarCarteiraComContratos(clientes, lista, hoje);
+  return res.json({ contratos: lista, tipos: TIPOS_CONTRATO, clientes, hoje,
     ia: iaDisponivel(),
+    faltantes: faltantes.length,
+    clientesSemContrato: faltantes,
     alertas: { vencendo: conta("vencendo"), vencidos: conta("vencido"), pendentes: conta("pendente_renovacao"),
-      proximos: lista.filter(c => c.proximoVencimento && c.proximoVencimento >= hojeSP()).sort((a, b) => a.proximoVencimento.localeCompare(b.proximoVencimento)).slice(0, 5)
+      proximos: lista.filter(c => c.proximoVencimento && c.proximoVencimento >= hoje).sort((a, b) => a.proximoVencimento.localeCompare(b.proximoVencimento)).slice(0, 5)
         .map(c => ({ id: c.id, contraparte: c.contraparte, proximoVencimento: c.proximoVencimento, status: c.status })) } });
 }
 async function contratoSalvar(u, req, res) {
@@ -123,6 +129,7 @@ async function contratoSalvar(u, req, res) {
   const id = b.id || novoId();
   await gravar(M, "contratos", id, c);
   await auditar(u, M, atual ? "contrato.alterar" : "contrato.criar", id);
+  await atualizarAvisoContratosFaltantes({ db: sql, listarClientes: clientesCarteira, listarContratos: () => listar(M, "contratos") }).catch(() => {});
   return res.json({ ok: true, contrato: comStatus({ ...c, id }) });
 }
 // ---------- Contrato vindo do onboarding (instrução 10) ----------
@@ -191,6 +198,7 @@ async function contratoConferir(u, req, res) {
   c.historico = [...(c.historico || []), { tipo: "conferido", em: c.conferidoEm, por: quem(u) }];
   await gravar(M, "contratos", id, c);
   await auditar(u, M, "contrato.conferido", id);
+  await atualizarAvisoContratosFaltantes({ db: sql, listarClientes: clientesCarteira, listarContratos: () => listar(M, "contratos") }).catch(() => {});
   return res.json({ ok: true, contrato: comStatus({ ...c, id }) });
 }
 async function contratoExcluir(u, req, res) {

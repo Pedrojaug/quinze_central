@@ -96,11 +96,23 @@
     }
     function render() {
       const a = dados.alertas;
+      const faltantes = Array.isArray(dados.clientesSemContrato) ? dados.clientesSemContrato : [];
       $("#cKpis").innerHTML = `<div class="adm-kpi"><b>${dados.contratos.length}</b><span>Contratos em controle</span></div>
         <div class="adm-kpi warn"><b>${a.vencendo}</b><span>Vencendo (até 60 dias)</span></div>
         <div class="adm-kpi bad"><b>${a.pendentes}</b><span>Pendentes de renovação</span></div>
-        <div class="adm-kpi bad"><b>${a.vencidos}</b><span>Vencidos</span></div>`;
-      $("#cProx").innerHTML = a.proximos.length ? `<div class="note" style="margin-bottom:14px"><b>Próximos vencimentos:</b> ${a.proximos.map(p => `${esc(p.contraparte)} em ${br(p.proximoVencimento)}`).join(" · ")}</div>` : "";
+        <div class="adm-kpi bad"><b>${a.vencidos}</b><span>Vencidos</span></div>
+        <div class="adm-kpi ${faltantes.length ? "warn" : ""}"><b>${faltantes.length}</b><span>Carteira sem contrato</span></div>`;
+      const blocoFaltantes = faltantes.length ? `<details class="note warn" style="margin-bottom:14px">
+        <summary style="cursor:pointer"><b>${faltantes.length} cliente(s) da carteira sem contrato vinculado</b> — clique para ver e anexar</summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+          ${faltantes.map(cli => `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)">
+            <span><b>${esc(cli.nome)}</b>${cli.atendimento ? ` <span class="adm-sub">(${esc(cli.atendimento)})</span>` : ""}</span>
+            <button class="btn" type="button" data-a="anexar" data-cid="${esc(cli.id || "")}" data-cnome="${esc(cli.nome || "")}">+ Anexar contrato</button>
+          </div>`).join("")}
+        </div>
+      </details>` : "";
+      const blocoProximos = a.proximos.length ? `<div class="note" style="margin-bottom:14px"><b>Próximos vencimentos:</b> ${a.proximos.map(p => `${esc(p.contraparte)} em ${br(p.proximoVencimento)}`).join(" · ")}</div>` : "";
+      $("#cProx").innerHTML = blocoFaltantes + blocoProximos;
       const aConferir = c => c.origem === "onboarding" && !c.conferido;
       const lista = dados.contratos.filter(c => (!filtro || (filtro === "__conferir" ? aConferir(c) : c.status === filtro)) && (!busca || (c.contraparte || "").toLowerCase().includes(busca)));
       $("#cRows").innerHTML = lista.length ? lista.map(c => `<tr data-id="${esc(c.id)}">
@@ -114,7 +126,7 @@
     }
     function form(c) {
       c = c || {};
-      let arquivoEmMemoria = null, clienteIdSugerido = "";
+      let arquivoEmMemoria = null, clienteIdSugerido = c.clienteId || "";
       const opts = dados.clientes.map(x => `<option value="${esc(x.nome)}" data-id="${esc(x.id)}">`).join("");
       $("#cForm").innerHTML = `<div class="adm-form"><h3>${c.id ? "Editar contrato" : "Novo contrato"}</h3>
         <div class="adm-ia-box">
@@ -332,7 +344,7 @@
     el.addEventListener("click", ev => {
       const a = ev.target.dataset.a; if (!a || !dados) return;
       const c = dados.contratos.find(x => x.id === ev.target.closest("tr")?.dataset.id);
-      if (a === "novo") form(null); else if (a === "editar" && c) form(c); else if (a === "reaj" && c) reajuste(c);
+      if (a === "novo") form(null); else if (a === "anexar") form({ contraparte: ev.target.dataset.cnome || "", clienteId: ev.target.dataset.cid || "" }); else if (a === "editar" && c) form(c); else if (a === "reaj" && c) reajuste(c);
       else if (a === "conferir" && c) api("contrato.conferir", { id: c.id }).then(() => { ctx.toast("Contrato conferido"); carregar(); }).catch(e => { ctx.toast(e.message); if (e.code === "campos") form(c); });
       else if (a === "importar") { ev.target.disabled = true; api("contratos.importar", {}).then(r => { $("#cImp").innerHTML = `<div class="note" style="margin-bottom:12px">Importação: ${r.criados} contrato(s) criado(s) a conferir, ${r.existentes} já existiam, ${r.semContrato} onboarding(s) sem contrato anexado.</div>`; carregar(); }).catch(e => ctx.toast(e.message)).finally(() => { ev.target.disabled = false; }); }
     });

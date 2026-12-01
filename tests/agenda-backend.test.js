@@ -609,3 +609,70 @@ test("rotas de api/_agenda.js executam backfill idempotente, CRUD com permissõe
   assert.equal(rFeedCoord.statusCode, 200);
   assert.equal(mock.docs.get("config/agenda").data.feeds["rilli@quinze.com"], "https://calendar.google.com/rilli2.ics");
 });
+
+test("eventoSalvar notifica apenas participantes recém-adicionados (exceto o autor)", async () => {
+  const mock = criarDbMock({
+    docsIniciais: [{ path: MIGRACAO_AGENDA_PATH, parent: "config", id: "agenda_migracao_009", data: { ok: true } }],
+  });
+  const notificacoes = [];
+  const uLais = { login: "lais@quinze.com", nome: "Laís Marinho", funcao: "atendimento", abas: ["agenda"] };
+  const rotas = criarRotasAgenda({
+    db: mock.db,
+    listarUsuarios: async () => USUARIOS_BASE,
+    listarClientes: async () => [{ id: "cli_1", nome: "Consult" }],
+    registrarAuditoria: async () => {},
+    hojeFn: () => "2026-12-01",
+    notificarParticipantes: async (payload) => {
+      notificacoes.push(payload);
+      return { ok: true, aviso: { id: `av-${notificacoes.length}` } };
+    },
+  });
+
+  // Criação: Laís (autora) + Rilli -> apenas Rilli é notificada
+  const rCriar = criarResMock();
+  await rotas["evento.salvar"](
+    uLais,
+    {
+      method: "POST",
+      body: {
+        titulo: "Alinhamento Criativo",
+        tipo: "gravacao",
+        clienteId: "cli_1",
+        dataDia: "2026-12-05",
+        horaInicio: "10:00",
+        horaFim: "11:00",
+        participantes: ["lais@quinze.com", "rilli@quinze.com"],
+      },
+    },
+    rCriar
+  );
+  assert.equal(rCriar.statusCode, 200);
+  assert.equal(notificacoes.length, 1);
+  assert.deepEqual(notificacoes[0].publicoAlvo, ["rilli@quinze.com"]);
+  assert.equal(notificacoes[0].publicoTipo, "pessoa");
+  assert.equal(notificacoes[0].exigePopup, true);
+  assert.equal(notificacoes[0].origem, "agenda");
+
+  // Edição: mantém Rilli e adiciona Gabriel Silva -> apenas Gabriel Silva é notificado
+  const rEditar = criarResMock();
+  await rotas["evento.salvar"](
+    uLais,
+    {
+      method: "POST",
+      body: {
+        id: rCriar.body.evento.id,
+        titulo: "Alinhamento Criativo",
+        tipo: "gravacao",
+        clienteId: "cli_1",
+        dataDia: "2026-12-05",
+        horaInicio: "10:00",
+        horaFim: "11:00",
+        participantes: ["lais@quinze.com", "rilli@quinze.com", "gabriel.da"],
+      },
+    },
+    rEditar
+  );
+  assert.equal(rEditar.statusCode, 200);
+  assert.equal(notificacoes.length, 2);
+  assert.deepEqual(notificacoes[1].publicoAlvo, ["gabriel.da"]);
+});

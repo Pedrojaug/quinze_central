@@ -8,8 +8,9 @@
 import { sql } from "./_lib.js";
 import { perfilDe } from "./_modules.js";
 import { listar, ler, gravar, apagar, novoId, clientesCarteira, txt, dataIso } from "./_mdados.js";
-import { hojeLocal, horaLocal, dataLocal, diasEntre, somarDiasUteis, br, brCurta } from "./_datas.js";
+import { hojeLocal, hojeSP, horaLocal, dataLocal, diasEntre, somarDiasUteis, br, brCurta } from "./_datas.js";
 import { garantirTarefaOrigem, atualizarPrazoOrigem, concluirTarefaOrigem, registrarBlocoRelatorio, registrarSincronizador } from "./_tarefas.js";
+import { desativarAvisoPorChave } from "./_avisos.js";
 import { corpo, exigirMetodo as so, quem, negado } from "./_http.js";
 
 const M = "atendimento";
@@ -149,6 +150,8 @@ async function salvar(u, req, res) {
     await gravar(M, "pendencias", existente.id, atualizado);
     if (mudouPrazo) await atualizarPrazoOrigem(origemDe(existente.id), prazo);
     await sincronizarTarefas(hoje);
+    await verificarEncerramentoAvisoPendencia(existente.responsavel?.login);
+    if (resp.login !== existente.responsavel?.login) await verificarEncerramentoAvisoPendencia(resp.login);
     return res.json({ ok: true, pendencia: publica(atualizado, u, hoje) });
   }
 
@@ -184,6 +187,22 @@ async function salvar(u, req, res) {
   return res.json({ ok: true, pendencia: publica({ ...nova, id }, u, hoje) });
 }
 
+async function verificarEncerramentoAvisoPendencia(login, hoje = hojeSP()) {
+  const l = String(login || "").trim().toLowerCase();
+  if (!l) return;
+  try {
+    const todas = await listar(M, "pendencias");
+    const aindaVencida = todas.some(
+      p => p.status === "aguardando_retorno" && p.prazo && p.prazo < hoje && String(p.responsavel?.login || "").trim().toLowerCase() === l
+    );
+    if (!aindaVencida) {
+      await desativarAvisoPorChave(`pendencias_vencidas:${l}:${hoje}`, { db: sql });
+    }
+  } catch {
+    // Não bloqueia a operação de pendências se avisos não estiver disponível.
+  }
+}
+
 async function lerPermitida(u, id, res) {
   const p = await ler(M, "pendencias", String(id || ""));
   if (!p) { res.status(404).json({ code: "nao_encontrado", msg: "Pendência não encontrada." }); return null; }
@@ -196,6 +215,7 @@ async function excluir(u, req, res) {
   const p = await lerPermitida(u, corpo(req).id, res); if (!p) return;
   await concluirTarefaOrigem(origemDe(p.id), "pendência excluída");
   await apagar(M, "pendencias", p.id);
+  await verificarEncerramentoAvisoPendencia(p.responsavel?.login);
   return res.json({ ok: true });
 }
 
@@ -214,7 +234,10 @@ async function retorno(u, req, res) {
   if (st === "aguardando_retorno") delete p.retorno;   // reabrir
   Object.assign(p, { status: st, atualizadoEm: em });
   await gravar(M, "pendencias", p.id, p);
-  if (st !== "aguardando_retorno") await concluirTarefaOrigem(origemDe(p.id), "pendência com retorno");
+  if (st !== "aguardando_retorno") {
+    await concluirTarefaOrigem(origemDe(p.id), "pendência com retorno");
+    await verificarEncerramentoAvisoPendencia(p.responsavel?.login);
+  }
   else await sincronizarTarefas(hojeLocal());
   return res.json({ pendencia: publica(p, u) });
 }
