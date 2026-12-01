@@ -98,6 +98,18 @@ input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px var(--blu
 .aviso{display:block;margin:-6px 0 16px;padding:10px 14px;border-radius:10px;background:var(--amber-soft);border:1px solid var(--amber-bd);color:var(--amber);font-size:14px;text-decoration:none}
 .aviso b{color:var(--amber);white-space:nowrap}
 .apps{display:flex;flex-direction:column;gap:14px;margin-bottom:26px}
+.apps.is-compact{gap:9px;margin-bottom:16px}
+.apps.is-compact .app-box{grid-template-columns:72px minmax(0,1fr);min-height:64px;border-radius:13px}
+.apps.is-compact .app-track{border-radius:13px}
+.apps.is-compact .app-box .ic svg{width:26px;height:26px}
+.apps.is-compact .app-name{padding:0 18px}
+.apps.is-compact .app-name b{font-size:18.5px}
+#homeBox.is-compact .home-head{margin-bottom:16px}
+#homeBox.is-compact .av-btn{width:68px;height:68px}
+#homeBox.is-compact .av-inner{font-size:24px}
+#homeBox.is-compact .quick{gap:8px;margin-bottom:14px}
+#homeBox.is-compact .quick a{padding:10px 10px;font-size:13.5px}
+#homeBox.is-compact .home-foot{padding-top:12px}
 .app-row{position:relative;display:block;text-decoration:none;color:inherit;outline:none}
 .app-track{position:absolute;inset:0;border-radius:16px;border:1px solid var(--blue);background:var(--blue);display:flex;align-items:center;padding-left:13px;color:#fff;opacity:0;pointer-events:none;transition:opacity .45s ease}
 .app-track .go{width:18px;height:18px;flex-shrink:0;transform:translateX(-8px);transition:transform .58s cubic-bezier(.22,1,.36,1)}
@@ -502,6 +514,9 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     const appsLbl = $("#appsLbl");
     if (appsLbl) appsLbl.hidden = areas.length === 0;
     const appsEl = $("#apps");
+    const compacto = areas.length >= 5;
+    appsEl.classList.toggle("is-compact", compacto);
+    $("#homeBox")?.classList.toggle("is-compact", compacto);
     appsEl.innerHTML = areas.map(a => a.emBreve
       ? `<div class="app-row soon" aria-disabled="true"><span class="app-box"><span class="ic">${ICON[a.id] || esc(a.nome.charAt(0))}</span><span class="app-name"><b>${esc(a.nome)}</b><span class="badge">Em breve</span></span></span></div>`
       : `<a class="app-row" href="${esc(a.entrada)}"><span class="app-track" aria-hidden="true">${SVG_SETA}</span><span class="app-box"><span class="ic">${ICON[a.id] || esc(a.nome.charAt(0))}</span><span class="app-name"><b>${esc(a.nome)}</b></span></span></a>`).join("");
