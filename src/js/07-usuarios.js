@@ -66,153 +66,24 @@
     renderAll();
     if (modAtual !== "atendimento") { $("#subtitle").textContent = ""; $("#subtitle").hidden = true; }
     if (allowed.has("users") && ehGestaoMe()) loadUsers();
-    if ((ME.areas || []).some(a => a.id === "pecas")) iniciarSininhoNotificacoesPecas();
+    iniciarSininhoNotificacoes();
   }
 
-  // ---------- Sininho global de menções e notificações de peças ----------
-  let notifTimer = null, notifVistasGlobal = new Set(), notifPrimeiraCarga = false;
-  function iniciarSininhoNotificacoesPecas(){
-    const wrap = document.getElementById("qzNotifWrap");
-    const btn = document.getElementById("qzNotifBtn");
-    const badge = document.getElementById("qzNotifBadge");
-    const pop = document.getElementById("qzNotifPop");
-    if (!wrap || !btn || !badge || !pop) return;
-    wrap.hidden = false;
-
-    const brDataHora = iso => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-
-    let ultVersaoNotif = "";
-    async function atualizarNotificacoes(forcar = false){
-      if (document.hidden && !forcar) return;
-      try {
-        const qs = !forcar && ultVersaoNotif ? "&v=" + encodeURIComponent(ultVersaoNotif) : "";
-        const r = await fetch("/api/m?r=pec/notificacoes" + qs, { credentials: "same-origin" });
-        if (!r.ok) return;
-        const d = await r.json();
-        if (d.versao) ultVersaoNotif = d.versao;
-        if (d.semAlteracao) return;
-        const mencoes = Array.isArray(d.mencoes) ? d.mencoes : [];
-        const pendentes = Number(d.pendentes) || 0;
-
-        // Dispara toast caso chegue menção/alteração nova quando o usuário está fora do módulo de peças
-        const novas = [];
-        for (const m of mencoes) {
-          if (!notifVistasGlobal.has(m.hid)) {
-            notifVistasGlobal.add(m.hid);
-            if (notifPrimeiraCarga && modAtual !== "pecas") novas.push(m);
-          }
-        }
-        notifPrimeiraCarga = true;
-        if (novas.length) {
-          const u = novas[0];
-          const acaoTxt = u.tipo === "alteracao_solicitada"
-            ? "pediu alteração em"
-            : u.tipo === "reprovada"
-              ? "reprovou"
-              : u.souRemetente
-                ? "comentou na sua peça"
-                : "marcou você em";
-          toast(`🔔 ${u.por?.nome || "Alguém"} ${acaoTxt} "${u.pecaTitulo}" (${u.clienteNome})`);
-        }
-
-        if (mencoes.length > 0) {
-          badge.textContent = String(mencoes.length);
-          badge.hidden = false;
-          btn.classList.add("has-unread");
-        } else {
-          badge.textContent = "0";
-          badge.hidden = true;
-          btn.classList.remove("has-unread");
-        }
-
-        const badgeTipoNotif = m => {
-          if (m.tipo === "alteracao_solicitada") return `<span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--blue-soft);color:var(--blue-dk)">🛠️ Alteração solicitada</span>`;
-          if (m.tipo === "reprovada") return `<span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--danger-soft);color:var(--danger)">❌ Reprovada</span>`;
-          if (m.souRemetente) return `<span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--blue-soft);color:var(--blue-dk)">💬 Comentário na sua peça</span>`;
-          return `<span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--amber-soft);color:var(--amber)">🔔 Menção (@)</span>`;
-        };
-
-        pop.innerHTML = `<div class="qz-notif-pop-head">
-          <b>🔔 Notificações de peças (${mencoes.length})</b>
-          ${mencoes.length ? `<button type="button" class="btn-link-action" data-notif-ler-todas>Marcar todas como vistas</button>` : `<span class="muted" style="font-size:11.5px">${pendentes} pendente${pendentes === 1 ? "" : "s"} na fila</span>`}
-        </div>
-        <div class="qz-notif-pop-body">
-          ${mencoes.length ? mencoes.map(m => `<div class="qz-notif-row">
-            <div class="meta">
-              <span><b>${esc(m.por?.nome || "Alguém")}</b> · ${esc(m.clienteNome || "")}</span>
-              <span>${brDataHora(m.em)}</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px">
-              ${badgeTipoNotif(m)}
-              <span style="font-weight:600;color:var(--blue-dk)">${esc(m.pecaTitulo)}</span>
-            </div>
-            <div class="txt">${esc(m.comentario || "")}</div>
-            <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:4px">
-              <button type="button" class="btn small" data-notif-visto="${esc(m.pecaId)}" style="padding:2px 8px;min-height:0;font-size:11.5px">✓ Visto</button>
-              <a class="btn small primary" href="/app?m=pecas#${m.souRemetente ? "envio" : "fila"}" data-notif-abrir="${esc(m.pecaId)}" data-notif-aba="${m.souRemetente ? "envio" : "fila"}" style="padding:2px 8px;min-height:0;font-size:11.5px;text-decoration:none">Abrir peça →</a>
-            </div>
-          </div>`).join("") : `<div class="qz-notif-empty">Você não tem notificações pendentes no momento.${pendentes ? `<div style="margin-top:8px"><a href="/app?m=pecas#fila" style="color:var(--blue);font-weight:600">Ver ${pendentes} peça${pendentes === 1 ? "" : "s"} pendente${pendentes === 1 ? "" : "s"} na fila →</a></div>` : ""}</div>`}
-        </div>`;
-      } catch {}
-    }
-
-    window.QZ_atualizarNotificacoesGlobais = () => atualizarNotificacoes(true);
-
-    if (!btn._notifBound) {
-      btn._notifBound = true;
-      btn.addEventListener("click", ev => {
-        ev.stopPropagation();
+  // ---------- Central unificada de notificações e pop-up de avisos (modulos/notificacoes.js) ----------
+  function iniciarSininhoNotificacoes(){
+    if (!window.QZ_Notif) return;
+    window.QZ_Notif.iniciar({
+      contexto: "app",
+      usuario: ME,
+      obterModAtual: () => modAtual,
+      toast,
+      fecharOutrosMenus: () => {
         const umPop = document.getElementById("qzUserMenuPop");
         const umBtn = document.getElementById("qzUserMenuBtn");
         if (umPop) umPop.hidden = true;
         if (umBtn) umBtn.setAttribute("aria-expanded", "false");
-        pop.hidden = !pop.hidden;
-        if (!pop.hidden) atualizarNotificacoes(true);
-      });
-      pop.addEventListener("click", async ev => {
-        const bTodas = ev.target.closest("[data-notif-ler-todas]");
-        if (bTodas) {
-          ev.preventDefault();
-          await fetch("/api/m?r=pec/mencao.ler", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ todas: true }) }).catch(() => {});
-          await atualizarNotificacoes(true);
-          return;
-        }
-        const bVisto = ev.target.closest("[data-notif-visto]");
-        if (bVisto) {
-          ev.preventDefault();
-          const pid = bVisto.dataset.notifVisto;
-          await fetch("/api/m?r=pec/mencao.ler", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ pecaId: pid }) }).catch(() => {});
-          await atualizarNotificacoes(true);
-          return;
-        }
-        const bAbrir = ev.target.closest("[data-notif-abrir]");
-        if (bAbrir) {
-          const pid = bAbrir.dataset.notifAbrir;
-          const abaAlvo = bAbrir.dataset.notifAba || "fila";
-          pop.hidden = true;
-          if (modAtual === "pecas") {
-            ev.preventDefault();
-            let tabBtn = document.querySelector(`nav.tabs button[data-tab="${abaAlvo}"]`);
-            if (!tabBtn || tabBtn.hidden) tabBtn = document.querySelector('nav.tabs button[data-tab="fila"]');
-            if (tabBtn && !tabBtn.hidden) tabBtn.click();
-            setTimeout(() => {
-              const card = document.querySelector(`#tab-${tabBtn?.dataset.tab || "fila"} #peca-card-${CSS.escape(pid)}`) || document.getElementById(`peca-card-${pid}`);
-              if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 150);
-          }
-        }
-      });
-      document.addEventListener("click", ev => {
-        if (!pop.hidden && !wrap.contains(ev.target)) pop.hidden = true;
-      });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) atualizarNotificacoes();
-      });
-    }
-
-    atualizarNotificacoes(true);
-    clearInterval(notifTimer);
-    notifTimer = setInterval(atualizarNotificacoes, 30000);
+      },
+    });
   }
   async function usrApi(method, body, q){
     const r = await fetch("/api/users" + (q || ""), {method, credentials:"same-origin", headers:{"content-type":"application/json"}, body: body ? JSON.stringify(body) : undefined});

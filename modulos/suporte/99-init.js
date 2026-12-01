@@ -56,23 +56,15 @@
       document.addEventListener("click", ev => { if (!pop.hidden && !ev.target.closest("#qzUserMenuWrap")) setOpen(false); });
       document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !pop.hidden) setOpen(false); });
     }
-    const nw = document.getElementById("qzNotifWrap"), nb = document.getElementById("qzNotifBtn"), np = document.getElementById("qzNotifPop"), nBadge = document.getElementById("qzNotifBadge");
-    if (nw && nb && np && !nb._bound) {
-      nb._bound = true;
-      nw.hidden = false;
-      fetch("/api/m?r=pecas/notificacoes", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then(nRes => {
-        const tot = Number(nRes?.total || 0);
-        if (nBadge) { nBadge.textContent = tot > 99 ? "99+" : String(tot); nBadge.hidden = !tot; }
-        nb._itens = Array.isArray(nRes?.itens) ? nRes.itens : [];
-      }).catch(() => {});
-      nb.addEventListener("click", ev => {
-        ev.stopPropagation();
-        if (!np.hidden) { np.hidden = true; return; }
-        const itens = nb._itens || [];
-        np.innerHTML = itens.length ? itens.map(i => `<a class="qz-um-item" href="/app?m=pecas">${esc(i.titulo || i.texto || "Notificação")}</a>`).join("") : '<div class="qz-sub" style="padding:12px">Sem novas notificações.</div>';
-        np.hidden = false;
+    if (window.QZ_Notif) {
+      window.QZ_Notif.iniciar({
+        contexto: "pagina",
+        usuario: u,
+        fecharOutrosMenus: () => {
+          if (pop) pop.hidden = true;
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        },
       });
-      document.addEventListener("click", ev => { if (!np.hidden && !ev.target.closest("#qzNotifWrap")) np.hidden = true; });
     }
   }
 

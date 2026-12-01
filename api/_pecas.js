@@ -425,12 +425,20 @@ async function pecaComentar(u, req, res) {
   return res.json({ ok: true, peca: publica(p, u) });
 }
 
-// Notificações leves para o cabeçalho global e o módulo de peças: menções não lidas para o usuário logado + total de pendentes
-async function notificacoes(u, req, res) {
-  if (!veTodas(u) && !podeEnviar(u)) return res.json({ mencoes: [], pendentes: 0 });
+// Helper reutilizável pelo feed unificado de notificações (api/_avisos.js) e pela rota pec/notificacoes.
+export async function obterVersaoNotificacoesPecas(u) {
+  if (!veTodas(u) && !podeEnviar(u)) return "";
   const { versao } = await obterVersoesPecas();
-  if (versao && req.query.v && String(req.query.v) === versao) {
-    return res.json({ semAlteracao: true, versao });
+  return versao || "";
+}
+
+export async function obterNotificacoesPecas(u, { versaoCliente = "" } = {}) {
+  if (!veTodas(u) && !podeEnviar(u)) {
+    return { acesso: false, mencoes: [], pendentes: 0, versao: "" };
+  }
+  const { versao } = await obterVersoesPecas();
+  if (versao && versaoCliente && String(versaoCliente) === versao) {
+    return { acesso: true, semAlteracao: true, versao };
   }
   const lista = (await listar(M, "pecas")).filter(p => !p.arquivada && podeVer(u, p));
   const pendentes = lista.filter(p => p.status === "pendente").length;
@@ -439,7 +447,15 @@ async function notificacoes(u, req, res) {
     mencoes.push(...mencoesNaoLidasPara(p, u.login));
   }
   mencoes.sort((a, b) => (b.em || "").localeCompare(a.em || ""));
-  return res.json({ mencoes, pendentes, versao });
+  return { acesso: true, mencoes, pendentes, versao: versao || "" };
+}
+
+// Notificações leves para o cabeçalho global e o módulo de peças: menções não lidas para o usuário logado + total de pendentes
+async function notificacoes(u, req, res) {
+  const r = await obterNotificacoesPecas(u, { versaoCliente: req.query?.v ? String(req.query.v) : "" });
+  if (!r.acesso) return res.json({ mencoes: [], pendentes: 0 });
+  if (r.semAlteracao) return res.json({ semAlteracao: true, versao: r.versao });
+  return res.json({ mencoes: r.mencoes, pendentes: r.pendentes, versao: r.versao });
 }
 
 // Marcar menção(ões) como lida(s) pelo usuário logado (por peça, por evento específico ou todas)
