@@ -372,13 +372,13 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOVIDADES = [
     {
-      id: "2026-12-01-v2",
+      id: "2026-12-01-v3",
       versao: "Edição #03",
       data: "01/12/2026",
       dataCurta: "01 dez 2026",
-      tituloCurto: "Avisos, Notificações e Alertas automáticos",
-      titulo: "Chegaram os Avisos da gestão, o sininho unificado e os alertas automáticos de rotina!",
-      resumo: "Todos os comunicados, notificações e alertas automáticos do dia a dia agora ficam reunidos em um só lugar — desde a tela inicial de módulos até cada módulo interno da Central.",
+      tituloCurto: "Avisos, Notificações, Alertas e NPS",
+      titulo: "Chegaram os Avisos da gestão, o sininho unificado, alertas automáticos e NPS ligado à carteira!",
+      resumo: "Todos os comunicados, notificações, alertas automáticos e o acompanhamento de adesão do NPS agora ficam integrados na Central.",
       itens: [
         { emoji: "📢", titulo: "Nova aba Avisos no Administrativo", texto: "A gestão pode cadastrar comunicados com título, mensagem, período de exibição e público (toda a equipe, por perfil ou pessoas específicas), acompanhando em tempo real quem já confirmou leitura." },
         { emoji: "✅", titulo: "Pop-up ao entrar com “Li e entendi” e “Ler depois”", texto: "Os avisos vigentes abrem automaticamente ao acessar o sistema. Clicou em “Li e entendi”, o aviso some de vez; se precisar, use “Ler depois” para manter o lembrete no sininho." },
@@ -388,7 +388,8 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
         { emoji: "📄", titulo: "Controle de clientes da carteira sem contrato", texto: "A aba Contratos no Administrativo agora mostra um indicador com os clientes ativos sem contrato vinculado e o atalho “+ Anexar contrato”, além de alertar a gestão toda segunda-feira até zerar a lista." },
         { emoji: "📅", titulo: "Convite automático na Agenda", texto: "Ao criar ou editar uma reunião e incluir novos participantes da equipe, cada pessoa adicionada recebe na hora um aviso pop-up com os detalhes do compromisso." },
         { emoji: "⏳", titulo: "Alerta no sininho para pendências vencidas", texto: "Em dias úteis pela manhã, o responsável recebe no sininho um resumo consolidado das pendências de clientes que passaram do prazo, encerrado automaticamente ao registrar o retorno." },
-        { emoji: "💬", titulo: "Lembrete semanal de reclamações às sextas-feiras", texto: "Toda sexta-feira às 9h, o Atendimento recebe um pop-up para registrar eventuais reclamações da semana ou confirmar com “Li e entendi” que não houve ocorrências." }
+        { emoji: "💬", titulo: "Lembrete semanal de reclamações às sextas-feiras", texto: "Toda sexta-feira às 9h, o Atendimento recebe um pop-up para registrar eventuais reclamações da semana ou confirmar com “Li e entendi” que não houve ocorrências." },
+        { emoji: "📊", titulo: "NPS Média puxando da carteira e lista “Merece atenção”", texto: "A aba NPS Média agora cruza as respostas com a carteira do mês para mostrar quem respondeu, quem falta responder e destacar clientes com nota baixa (0–6), queda de nota ou 2 meses sem responder." }
       ]
     },
     {

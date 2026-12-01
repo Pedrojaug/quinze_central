@@ -2,7 +2,8 @@
 // Dados continuam em m/cs/<colecao>/<id>, servidos só por aqui. A IA roda no servidor (api/_ia.js).
 import { ehGestao } from "./_lib.js";
 import { perfilDe } from "./_modules.js";
-import { listar, ler, gravar, apagar, criarSeNovo, novoId, idValido, clientesCarteira, usuariosAtivos, txt, dataIso } from "./_mdados.js";
+import { listar, ler, gravar, apagar, criarSeNovo, novoId, idValido, clientesCarteira, clientesCarteiraComMes, usuariosAtivos, txt, dataIso } from "./_mdados.js";
+import { analisarCarteiraNps, resolverMesReferenciaNps } from "./_cs_carteira.js";
 import { googleConfigurado, lerRespostas, lerArquivoDrive, ErroGoogle } from "./_google.js";
 import crypto from "node:crypto";
 import { perguntarJSON, iaDisponivel, ErroIA, MSG_IA } from "./_ia.js";
@@ -601,10 +602,21 @@ async function respostas(u, req, res) {
     mediaServicos: notasServGlobal.length ? Math.round(notasServGlobal.reduce((a, b) => a + b, 0) / notasServGlobal.length * 10) / 10 : null,
   };
 
+  const mesReferencia = resolverMesReferenciaNps(q, pesquisas, hojeSP().slice(0, 7));
+  const carteiraMesLista = mesReferencia ? await clientesCarteiraComMes(mesReferencia) : carteira;
+  const carteiraMes = analisarCarteiraNps({
+    carteiraMes: carteiraMesLista,
+    respostas: lista,
+    mesReferencia,
+    pesquisaId: q.pesquisa,
+    atendimento: q.atendimento,
+  });
+
   const rel = await ler(M, "relatorios", chaveRelatorio(q));
   return res.json({
     filtro: q,
     total,
+    carteiraMes,
     porMes: agruparMes,
     porCliente: agruparCliente,
     porPergunta: agregarPorPergunta(todas),

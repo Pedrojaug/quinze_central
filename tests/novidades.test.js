@@ -114,12 +114,12 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   assert.equal(nov.NOVIDADES.length, 3, "deve conter as edições #03 (01/12), #02 (30/11) e #01 (27/11)");
 
   const atual = nov.NOVIDADES[0];
-  assert.equal(atual.id, "2026-12-01-v2");
+  assert.equal(atual.id, "2026-12-01-v3");
   assert.equal(atual.versao, "Edição #03");
   assert.equal(atual.data, "01/12/2026");
   assert.ok(atual.tituloCurto);
   assert.match(atual.titulo, /Avisos|Notifica|alertas/i);
-  assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 9);
+  assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 10);
   for (const ed of nov.NOVIDADES) {
     for (const item of ed.itens) {
       assert.ok(item.emoji && item.titulo && item.texto, "cada item precisa de emoji, título e texto");

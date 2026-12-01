@@ -49,7 +49,11 @@
       .cs-resp-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
       .cs-resp-qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2);font-size:13px}
       .cs-resp-qa div{background:var(--surface-2);padding:6px 8px;border-radius:6px;border:1px solid var(--line2)}
-      .cs-resp-qa small{display:block;color:var(--ink2);font-size:11.5px;margin-bottom:2px}`;
+      .cs-resp-qa small{display:block;color:var(--ink2);font-size:11.5px;margin-bottom:2px}
+      .cs-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px}
+      .cs-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto}
+      .cs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--surface)}
+      .cs-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}`;
     document.head.appendChild(st);
   }
 
@@ -79,6 +83,7 @@
       </div>
       <div id="mAviso"></div>
       <div class="cs-kpis" id="mKpis"></div>
+      <div id="mCarteiraArea"></div>
       <div class="cs-card" id="mCardPerg"><h3>📊 Resultados por pergunta do formulário <span class="cs-sub" id="mPergSub" style="font-weight:400"></span></h3><div id="mPergBox"></div></div>
       <div class="cs-card"><h3>🏢 Desempenho por cliente <span class="cs-sub" style="font-weight:400">(clique em “Filtrar” para isolar um cliente)</span></h3>
         <div class="cs-wrap" style="border:0"><table class="cs-tbl"><thead><tr><th>Cliente</th><th>Atendimento</th><th class="num">Respostas</th><th class="num">Nota Serviços</th><th class="num">Média NPS</th><th class="num">Score NPS</th><th class="num">Prom.</th><th class="num">Neut.</th><th class="num">Detr.</th><th>Última resp.</th><th></th></tr></thead><tbody id="mCliRows"></tbody></table></div></div>
@@ -119,12 +124,77 @@
         <div class="cs-kpi"><b style="color:var(--amber)">${t.neutros}</b><span>Neutros (7–8)</span></div>
         <div class="cs-kpi"><b style="color:var(--danger)">${t.detratores}</b><span>Detratores (0–6)</span></div>`;
 
+      renderCarteiraMes(dados.carteiraMes);
       renderPerguntas(dados.porPergunta || []);
       renderPorCliente(dados.porCliente || [], f.cliente);
       grafico(dados.porMes || []);
       renderRelatorio(dados);
       renderRespostasIndividuais(dados.listaRespostas || []);
       if (painelAberto) renderPainel();
+    }
+
+    function renderCarteiraMes(cm) {
+      const box = $("#mCarteiraArea");
+      if (!box) return;
+      if (!cm || !cm.totalCarteira) {
+        box.innerHTML = "";
+        return;
+      }
+      const mesLbl = mesBr(cm.mesReferencia) || cm.mesReferencia;
+      const clsMotivo = t => (t === "detrator" ? "detrator" : t === "queda" ? "neutro" : "");
+      const atencaoHtml = cm.mereceAtencao.length
+        ? `<div class="cs-list">${cm.mereceAtencao.map(c => `<div class="cs-row">
+            <div style="min-width:0">
+              <div><b>${esc(c.nome)}</b>${c.atendimento ? ` <span class="cs-sub">· ${esc(c.atendimento)}</span>` : ""}</div>
+              <div class="cs-pills">${(c.motivos || []).map(m => `<span class="st ${clsMotivo(m.tipo)}">${esc(m.rotulo)}</span>`).join("")}</div>
+            </div>
+            <button class="btn" type="button" data-fcli="${esc(c.id)}">Filtrar</button>
+          </div>`).join("")}</div>`
+        : `<p class="cs-sub" style="margin:0;color:var(--green)">✓ Nenhum cliente da carteira em sinal de alerta para ${esc(mesLbl)}.</p>`;
+
+      const corAdesao = cm.taxaAdesao >= 75 ? "var(--green)" : cm.taxaAdesao >= 40 ? "var(--blue)" : "var(--amber)";
+      const naoRespHtml = cm.naoResponderam.length
+        ? `<div class="cs-list" style="margin-top:8px">${cm.naoResponderam.map(c => `<div class="cs-row">
+            <div style="min-width:0">
+              <b>${esc(c.nome)}</b>${c.atendimento ? ` <span class="cs-sub">· ${esc(c.atendimento)}</span>` : ""}
+              <div class="cs-sub">Última resposta: ${c.ultimaRespostaMes ? esc(mesBr(c.ultimaRespostaMes)) : "nenhuma registrada"}</div>
+            </div>
+            <button class="btn" type="button" data-fcli="${esc(c.id)}">Filtrar</button>
+          </div>`).join("")}</div>`
+        : `<p class="cs-sub" style="margin:8px 0 0;color:var(--green)">✓ Todos os clientes da carteira responderam em ${esc(mesLbl)}!</p>`;
+
+      const respHtml = cm.responderam.length
+        ? `<div class="cs-list" style="margin-top:8px">${cm.responderam.map(c => `<div class="cs-row">
+            <div style="min-width:0">
+              <b>${esc(c.nome)}</b>${c.atendimento ? ` <span class="cs-sub">· ${esc(c.atendimento)}</span>` : ""}
+              <div class="cs-sub">${c.qtdRespostas} resp.${c.recebidaEm ? ` · ${br(c.recebidaEm)}` : ""}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              ${c.nota != null ? `<span class="st ${perfilNota(c.nota)}">Nota ${num1(c.nota)}</span>` : `<span class="st">Sem nota</span>`}
+              <button class="btn" type="button" data-fcli="${esc(c.id)}">Filtrar</button>
+            </div>
+          </div>`).join("")}</div>`
+        : `<p class="cs-sub" style="margin:8px 0 0">Nenhum cliente da carteira respondeu ainda em ${esc(mesLbl)}.</p>`;
+
+      box.innerHTML = `<div class="cs-split">
+        <div class="cs-card" style="${cm.mereceAtencao.length ? "border-color:var(--amber)" : ""}">
+          <h3>⚠️ Merece atenção <span class="st ${cm.mereceAtencao.length ? "neutro" : "promotor"}">${cm.mereceAtencao.length}</span></h3>
+          <div class="cs-sub" style="margin:-4px 0 10px">Nota 0–6, queda em relação ao mês anterior ou 2 meses sem responder (${esc(mesLbl)}).</div>
+          ${atencaoHtml}
+        </div>
+        <div class="cs-card">
+          <h3>📋 Adesão da carteira · ${esc(mesLbl)} <span class="sp" style="flex:1"></span><span class="cs-sub"><b>${cm.totalResponderam}</b> de <b>${cm.totalCarteira}</b> (${cm.taxaAdesao}%)</span></h3>
+          <div class="cs-bar-bg" style="margin:0 0 12px"><div class="cs-bar-fg" style="width:${cm.taxaAdesao}%;background:${corAdesao}"></div></div>
+          <details open>
+            <summary style="cursor:pointer;font-size:13.5px;font-weight:600">Não responderam (${cm.totalNaoResponderam})</summary>
+            ${naoRespHtml}
+          </details>
+          <details style="margin-top:10px">
+            <summary style="cursor:pointer;font-size:13.5px;font-weight:600">Responderam (${cm.totalResponderam})</summary>
+            ${respHtml}
+          </details>
+        </div>
+      </div>`;
     }
 
     function renderPerguntas(lista) {
