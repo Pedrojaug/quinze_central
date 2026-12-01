@@ -54,7 +54,7 @@ export const AREAS = [
   { id: "pecas", nome: "Aprovação de Peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
     descricao: "Envio de peças, fila de aprovação, números do mês e dados consolidados" },
   { id: "administrativo", nome: "Administrativo", ordem: 30, funcoes: GESTAO, restrito: true,
-    descricao: "Contratos, pessoal, férias, equipe, usuários e POP" },
+    descricao: "Contratos, pessoal, férias, equipe, usuários, POP e avisos" },
   { id: "financeiro", nome: "Financeiro", ordem: 60, funcoes: GESTAO, restrito: true,
     descricao: "Contas a receber e a pagar, fluxo de caixa e resultados" },
 ];
@@ -100,6 +100,8 @@ export const MODULOS = [
     colecoes: [] },
   // Instrução 09: POPs em m/administrativo/pops e pop_versoes, só pela /api/m?r=pop/... (edição só do Mestre).
   { id: "pop", modulo: "administrativo", nome: "POP operacional", ordem: 60, funcoes: GESTAO, arquivo: "/modulos/pop.js", colecoes: [] },
+  // Avisos pop-up da gestão (tabelas SQL avisos e avisos_leituras, só pela /api/m?r=avi/...).
+  { id: "avisos", modulo: "administrativo", nome: "Avisos", ordem: 70, funcoes: GESTAO, arquivo: "/modulos/avisos.js", colecoes: [] },
 
   // NPS Média e Reclamações (antes em 04 CS): dados continuam em m/cs/..., servidos só pela /api/m (diretor de arte sem acesso).
   { id: "npsmedia", modulo: "atendimento", nome: "NPS Média", ordem: 60, funcoes: ATEND_SEM_DA, arquivo: "/modulos/cs.js", colecoes: [] },

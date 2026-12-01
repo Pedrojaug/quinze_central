@@ -1,0 +1,553 @@
+// Central Unificada de Notificações e Pop-up de Avisos ("Li e entendi" / "Ler depois").
+// Compartilhada por todos os módulos (/app), tela inicial (index.html) e páginas auxiliares (/pop, /suporte, /dev).
+(function () {
+  if (window.QZ_Notif) return;
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const brDataHora = iso => {
+    if (!iso) return "";
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return "";
+    return dt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  };
+  const brData = iso => {
+    const s = String(iso || "").slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "";
+  };
+
+  function injetarEstilos() {
+    if (document.getElementById("qzNotifGlobalCss")) return;
+    const st = document.createElement("style");
+    st.id = "qzNotifGlobalCss";
+    st.textContent = `
+      .qz-notif-wrap{position:relative;display:inline-flex;align-items:center}
+      .qz-notif-btn{position:relative;transition:all .15s ease}
+      .qz-notif-btn.has-unread{background:var(--amber-soft);border-color:var(--amber-bd);color:var(--amber)}
+      .qz-notif-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+      .qz-icon-btn .qz-notif-badge,.icon-btn .qz-notif-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border:2px solid var(--card);font-size:10.5px}
+      .qz-notif-pop{position:absolute;top:calc(100% + 8px);right:0;width:380px;max-width:92vw;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(15,23,42,.22);z-index:120;overflow:hidden;text-align:left;font-family:var(--body)}
+      .qz-notif-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px}
+      .qz-notif-pop-body{max-height:420px;overflow-y:auto}
+      .qz-notif-sec-lbl{padding:7px 14px 5px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);background:var(--surface);border-bottom:1px solid var(--line2,var(--line))}
+      .qz-notif-row{padding:11px 14px;border-bottom:1px solid var(--line2,var(--line));font-size:12.5px;display:flex;flex-direction:column;gap:4px;transition:background .15s}
+      .qz-notif-row:hover{background:var(--surface-hover,var(--surface))}
+      .qz-notif-row:last-child{border-bottom:0}
+      .qz-notif-row.aviso-pend{border-left:3px solid var(--blue);background:var(--blue-soft)}
+      .qz-notif-row .meta{display:flex;justify-content:space-between;gap:6px;color:var(--ink2);font-size:11.5px}
+      .qz-notif-row .txt{color:var(--ink);font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+      .qz-notif-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:4px;flex-wrap:wrap}
+      .qz-notif-pill{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
+      .qz-notif-pill.aviso{background:var(--blue);color:#fff}
+      .qz-notif-pill.alt{background:var(--blue-soft);color:var(--blue-dk)}
+      .qz-notif-pill.rep{background:var(--danger-soft);color:var(--danger)}
+      .qz-notif-pill.men{background:var(--amber-soft);color:var(--amber)}
+      .qz-notif-empty{padding:22px 16px;text-align:center;color:var(--ink2);font-size:13px}
+      .qz-notif-lidos{border-top:1px solid var(--line);background:var(--surface)}
+      .qz-notif-lidos summary{padding:9px 14px;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+      .qz-notif-lidos summary::-webkit-details-marker{display:none}
+      .qz-notif-lidos summary:hover{color:var(--blue-dk)}
+      .qz-notif-lido-item{width:100%;text-align:left;border:0;border-top:1px solid var(--line2,var(--line));background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font:inherit;font-size:12.5px}
+      .qz-notif-lido-item:hover{background:var(--surface)}
+      .qz-nbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:3px 9px;font:600 11.5px/1.3 var(--body);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+      .qz-nbtn:hover{border-color:var(--blue);color:var(--blue-dk)}
+      .qz-nbtn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+      .qz-nbtn.pri:hover{background:var(--blue-dk);border-color:var(--blue-dk);color:#fff}
+      .qz-nlink{background:none;border:0;padding:0;color:var(--blue-dk);font:600 12px var(--body);cursor:pointer}
+      .qz-nlink:hover{text-decoration:underline}
+
+      dialog.qz-aviso-dlg{width:min(560px,calc(100vw - 28px));max-height:86vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 24px 64px rgba(15,23,42,.36);overflow:hidden;font-family:var(--body)}
+      dialog.qz-aviso-dlg[open]{display:flex;flex-direction:column}
+      dialog.qz-aviso-dlg::backdrop{background:rgba(11,17,32,.6);backdrop-filter:blur(3px)}
+      .qz-aviso-head{padding:18px 22px 14px;background:linear-gradient(135deg,var(--blue-soft) 0%,var(--surface) 90%);border-bottom:1px solid var(--line)}
+      .qz-aviso-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+      .qz-aviso-badge{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--blue);color:#fff}
+      .qz-aviso-count{font-size:12px;font-weight:600;color:var(--ink2)}
+      .qz-aviso-head h3{margin:0;font:700 20px/1.25 var(--display);color:var(--ink)}
+      .qz-aviso-meta{margin-top:6px;font-size:12.5px;color:var(--ink2)}
+      .qz-aviso-body{padding:20px 22px;overflow-y:auto;font-size:15px;line-height:1.62;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+      .qz-aviso-foot{padding:14px 22px;border-top:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+      .qz-aviso-foot-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+      .qz-aviso-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 16px;font:600 14px/1.2 var(--body);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+      .qz-aviso-btn:hover{border-color:var(--blue);color:var(--blue-dk)}
+      .qz-aviso-btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+      .qz-aviso-btn.pri:hover{background:var(--blue-dk);border-color:var(--blue-dk);color:#fff}
+      .qz-aviso-btn:disabled{opacity:.6;cursor:default}
+    `;
+    document.head.appendChild(st);
+  }
+
+  let cfg = null;
+  let timer = null;
+  let ultVersao = "";
+  let estado = {
+    avisosPendentes: [],
+    avisosLidosVigentes: [],
+    pecas: { acesso: false, mencoes: [], pendentes: 0 },
+  };
+  let mencoesVistasToast = new Set();
+  let primeiraCarga = false;
+  let modalAvisoAtual = null;
+  let modalModoManual = false;
+  let escutadoresGlobais = false;
+
+  const chaveAdiados = () => `qz-avisos-adiados:${String(cfg?.usuario?.login || "anon").toLowerCase()}`;
+
+  function lerAdiados() {
+    try {
+      const raw = sessionStorage.getItem(chaveAdiados());
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function salvarAdiado(id) {
+    try {
+      const set = lerAdiados();
+      set.add(id);
+      sessionStorage.setItem(chaveAdiados(), JSON.stringify([...set]));
+    } catch {}
+  }
+
+  function elementos() {
+    if (!cfg) return {};
+    return {
+      wrap: document.getElementById(cfg.wrapId),
+      btn: document.getElementById(cfg.btnId),
+      badge: document.getElementById(cfg.badgeId),
+      pop: document.getElementById(cfg.popId),
+    };
+  }
+
+  function garantirDialogo() {
+    let dlg = document.getElementById("qzAvisoDlg");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "qzAvisoDlg";
+      dlg.className = "qz-aviso-dlg";
+      dlg.setAttribute("aria-labelledby", "qzAvisoDlgTit");
+      document.body.appendChild(dlg);
+
+      dlg.addEventListener("cancel", ev => {
+        if (modalAvisoAtual && !modalAvisoAtual.lido) {
+          ev.preventDefault();
+          adiarAvisoAtual();
+        }
+      });
+
+      dlg.addEventListener("click", ev => {
+        const bOk = ev.target.closest("[data-av-confirmar]");
+        if (bOk) { confirmarAviso(bOk.dataset.avConfirmar, bOk); return; }
+        const bAdiar = ev.target.closest("[data-av-adiar]");
+        if (bAdiar) { adiarAvisoAtual(); return; }
+        const bFechar = ev.target.closest("[data-av-fechar]");
+        if (bFechar) { fecharDialogo(); return; }
+      });
+    }
+    return dlg;
+  }
+
+  function fecharDialogo() {
+    const dlg = document.getElementById("qzAvisoDlg");
+    modalAvisoAtual = null;
+    modalModoManual = false;
+    if (dlg && dlg.open) {
+      if (typeof dlg.close === "function") dlg.close();
+      else dlg.removeAttribute("open");
+    }
+  }
+
+  function filaPopupAutomatico() {
+    const adiados = lerAdiados();
+    return estado.avisosPendentes.filter(a => a.exigePopup !== false && !adiados.has(a.id));
+  }
+
+  function renderDialogo(aviso, { indice = 0, total = 1 } = {}) {
+    const dlg = garantirDialogo();
+    modalAvisoAtual = aviso;
+    const periodo = aviso.dataFim ? `${brData(aviso.dataInicio)} a ${brData(aviso.dataFim)}` : `A partir de ${brData(aviso.dataInicio)}`;
+    const autor = aviso.criadoPor?.nome || aviso.criadoPor?.login || "Gestão";
+    const acaoHtml = aviso.acaoUrl
+      ? `<a class="qz-aviso-btn" href="${esc(aviso.acaoUrl)}">${esc(aviso.acaoRotulo || "Abrir")} →</a>`
+      : "";
+
+    dlg.innerHTML = `
+      <div class="qz-aviso-head">
+        <div class="qz-aviso-top">
+          <span class="qz-aviso-badge">📢 Comunicado</span>
+          ${total > 1 && !aviso.lido ? `<span class="qz-aviso-count">Aviso ${indice + 1} de ${total}</span>` : ""}
+        </div>
+        <h3 id="qzAvisoDlgTit">${esc(aviso.titulo)}</h3>
+        <div class="qz-aviso-meta">Enviado por <b>${esc(autor)}</b> · ${brDataHora(aviso.criadoEm) || periodo}</div>
+      </div>
+      <div class="qz-aviso-body">${esc(aviso.texto)}</div>
+      <div class="qz-aviso-foot">
+        ${aviso.lido
+          ? `<span class="qz-aviso-count">✓ Confirmado em ${brDataHora(aviso.lidoEm)}</span>
+             <div class="qz-aviso-foot-r">${acaoHtml}<button class="qz-aviso-btn pri" type="button" data-av-fechar>Fechar</button></div>`
+          : `<button class="qz-aviso-btn" type="button" data-av-adiar>Ler depois</button>
+             <div class="qz-aviso-foot-r">${acaoHtml}<button class="qz-aviso-btn pri" type="button" data-av-confirmar="${esc(aviso.id)}">✓ Li e entendi</button></div>`}
+      </div>
+    `;
+
+    if (!dlg.open) {
+      if (typeof dlg.showModal === "function") dlg.showModal();
+      else dlg.setAttribute("open", "");
+    }
+  }
+
+  function tentarAbrirPopupAutomatico() {
+    if (modalModoManual) return;
+    const dlg = document.getElementById("qzAvisoDlg");
+    if (dlg && dlg.open) return;
+    // Evita sobrepor outro modal já aberto (ex.: Novidades ou Perfil)
+    const outroModal = document.querySelector("dialog[open]:not(#qzAvisoDlg)");
+    if (outroModal) return;
+
+    const fila = filaPopupAutomatico();
+    if (!fila.length) return;
+    renderDialogo(fila[0], { indice: 0, total: fila.length });
+  }
+
+  function adiarAvisoAtual() {
+    if (modalAvisoAtual && !modalAvisoAtual.lido) {
+      salvarAdiado(modalAvisoAtual.id);
+    }
+    const eraManual = modalModoManual;
+    fecharDialogo();
+    if (!eraManual) {
+      const fila = filaPopupAutomatico();
+      if (fila.length) renderDialogo(fila[0], { indice: 0, total: fila.length });
+    }
+  }
+
+  async function confirmarAviso(id, btnEl) {
+    if (!id) return;
+    if (btnEl) btnEl.disabled = true;
+    try {
+      const r = await fetch("/api/m?r=avi/ler", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (btnEl) btnEl.disabled = false;
+        if (typeof cfg?.toast === "function") cfg.toast(j.msg || "Não foi possível confirmar a leitura.");
+        return;
+      }
+      const lidoEm = j.lidoEm || new Date().toISOString();
+      const idx = estado.avisosPendentes.findIndex(a => a.id === id);
+      if (idx >= 0) {
+        const [item] = estado.avisosPendentes.splice(idx, 1);
+        estado.avisosLidosVigentes.unshift({ ...item, lido: true, lidoEm });
+      }
+      ultVersao = "";
+      pintarBadgeEPopover();
+
+      if (modalAvisoAtual && modalAvisoAtual.id === id) {
+        const eraManual = modalModoManual;
+        fecharDialogo();
+        if (!eraManual) {
+          const fila = filaPopupAutomatico();
+          if (fila.length) renderDialogo(fila[0], { indice: 0, total: fila.length });
+        }
+      }
+      atualizar(true);
+    } catch {
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
+
+  function badgeTipoPeca(m) {
+    if (m.tipo === "alteracao_solicitada") return `<span class="qz-notif-pill alt">🛠️ Alteração solicitada</span>`;
+    if (m.tipo === "reprovada") return `<span class="qz-notif-pill rep">❌ Reprovada</span>`;
+    if (m.souRemetente) return `<span class="qz-notif-pill alt">💬 Comentário na sua peça</span>`;
+    return `<span class="qz-notif-pill men">🔔 Menção (@)</span>`;
+  }
+
+  function pintarBadgeEPopover() {
+    const { wrap, btn, badge, pop } = elementos();
+    if (!wrap || !btn || !badge || !pop) return;
+
+    const avPend = estado.avisosPendentes || [];
+    const avLidos = estado.avisosLidosVigentes || [];
+    const mencoes = estado.pecas?.mencoes || [];
+    const pecPendentes = Number(estado.pecas?.pendentes) || 0;
+    const total = avPend.length + mencoes.length;
+
+    if (total > 0) {
+      badge.textContent = total > 99 ? "99+" : String(total);
+      badge.hidden = false;
+      btn.classList.add("has-unread");
+    } else {
+      badge.textContent = "0";
+      badge.hidden = true;
+      btn.classList.remove("has-unread");
+    }
+
+    const blocoAvisos = avPend.length ? `
+      <div class="qz-notif-sec-lbl">Avisos pendentes (${avPend.length})</div>
+      ${avPend.map(a => `
+        <div class="qz-notif-row aviso-pend">
+          <div class="meta">
+            <span><span class="qz-notif-pill aviso">📢 Aviso</span></span>
+            <span>${brDataHora(a.criadoEm) || brData(a.dataInicio)}</span>
+          </div>
+          <div style="font-weight:700;color:var(--ink)">${esc(a.titulo)}</div>
+          <div class="txt">${esc(a.texto)}</div>
+          <div class="qz-notif-acts">
+            <button type="button" class="qz-nbtn" data-notif-abrir-aviso="${esc(a.id)}">Ler aviso</button>
+            <button type="button" class="qz-nbtn pri" data-notif-ler-aviso="${esc(a.id)}">✓ Li e entendi</button>
+          </div>
+        </div>`).join("")}
+    ` : "";
+
+    const blocoPecas = mencoes.length ? `
+      <div class="qz-notif-sec-lbl">Peças e menções (${mencoes.length})</div>
+      ${mencoes.map(m => `
+        <div class="qz-notif-row">
+          <div class="meta">
+            <span><b>${esc(m.por?.nome || "Alguém")}</b> · ${esc(m.clienteNome || "")}</span>
+            <span>${brDataHora(m.em)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px">
+            ${badgeTipoPeca(m)}
+            <span style="font-weight:600;color:var(--blue-dk)">${esc(m.pecaTitulo)}</span>
+          </div>
+          <div class="txt">${esc(m.comentario || "")}</div>
+          <div class="qz-notif-acts">
+            <button type="button" class="qz-nbtn" data-notif-visto="${esc(m.pecaId)}">✓ Visto</button>
+            <a class="qz-nbtn pri" href="/app?m=pecas#${m.souRemetente ? "envio" : "fila"}" data-notif-abrir="${esc(m.pecaId)}" data-notif-aba="${m.souRemetente ? "envio" : "fila"}">Abrir peça →</a>
+          </div>
+        </div>`).join("")}
+    ` : "";
+
+    const blocoVazio = !total ? `
+      <div class="qz-notif-empty">
+        Tudo em dia! Você não tem avisos nem notificações pendentes.
+        ${estado.pecas?.acesso && pecPendentes
+          ? `<div style="margin-top:8px"><a href="/app?m=pecas#fila" style="color:var(--blue);font-weight:600;text-decoration:none">Ver ${pecPendentes} peça${pecPendentes === 1 ? "" : "s"} pendente${pecPendentes === 1 ? "" : "s"} na fila →</a></div>`
+          : ""}
+      </div>
+    ` : "";
+
+    const blocoLidos = avLidos.length ? `
+      <details class="qz-notif-lidos">
+        <summary><span>Avisos vigentes já lidos (${avLidos.length})</span><span>▾</span></summary>
+        ${avLidos.map(a => `
+          <button type="button" class="qz-notif-lido-item" data-notif-abrir-lido="${esc(a.id)}">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✓ ${esc(a.titulo)}</span>
+            <span style="font-size:11px;color:var(--ink2);flex-shrink:0">${brData(a.dataInicio)}</span>
+          </button>`).join("")}
+      </details>
+    ` : "";
+
+    pop.innerHTML = `
+      <div class="qz-notif-pop-head">
+        <b>🔔 Notificações${total ? ` (${total})` : ""}</b>
+        ${mencoes.length
+          ? `<button type="button" class="qz-nlink" data-notif-ler-todas-pecas>Marcar menções como vistas</button>`
+          : (estado.pecas?.acesso && pecPendentes ? `<span style="font-size:11.5px;color:var(--ink2)">${pecPendentes} pendente${pecPendentes === 1 ? "" : "s"} na fila</span>` : "")}
+      </div>
+      <div class="qz-notif-pop-body">
+        ${blocoAvisos}${blocoPecas}${blocoVazio}
+      </div>
+      ${blocoLidos}
+    `;
+  }
+
+  async function atualizar(forcar = false) {
+    if (!cfg) return;
+    if (document.hidden && !forcar) return;
+    try {
+      const qs = !forcar && ultVersao ? "&v=" + encodeURIComponent(ultVersao) : "";
+      const r = await fetch("/api/m?r=avi/feed" + qs, { credentials: "same-origin" });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.versao) ultVersao = d.versao;
+      if (d.semAlteracao) return;
+
+      estado = {
+        avisosPendentes: Array.isArray(d.avisosPendentes) ? d.avisosPendentes : [],
+        avisosLidosVigentes: Array.isArray(d.avisosLidosVigentes) ? d.avisosLidosVigentes : [],
+        pecas: d.pecas && typeof d.pecas === "object"
+          ? { acesso: !!d.pecas.acesso, mencoes: Array.isArray(d.pecas.mencoes) ? d.pecas.mencoes : [], pendentes: Number(d.pecas.pendentes) || 0 }
+          : { acesso: false, mencoes: [], pendentes: 0 },
+      };
+
+      const modAtual = typeof cfg.obterModAtual === "function" ? cfg.obterModAtual() : "";
+      const novasMencoes = [];
+      for (const m of estado.pecas.mencoes) {
+        if (!mencoesVistasToast.has(m.hid)) {
+          mencoesVistasToast.add(m.hid);
+          if (primeiraCarga && modAtual !== "pecas") novasMencoes.push(m);
+        }
+      }
+      primeiraCarga = true;
+      if (novasMencoes.length && typeof cfg.toast === "function") {
+        const u = novasMencoes[0];
+        const acaoTxt = u.tipo === "alteracao_solicitada"
+          ? "pediu alteração em"
+          : u.tipo === "reprovada"
+            ? "reprovou"
+            : u.souRemetente
+              ? "comentou na sua peça"
+              : "marcou você em";
+        cfg.toast(`🔔 ${u.por?.nome || "Alguém"} ${acaoTxt} "${u.pecaTitulo}" (${u.clienteNome})`);
+      }
+
+      pintarBadgeEPopover();
+      tentarAbrirPopupAutomatico();
+    } catch {}
+  }
+
+  function vincularEventos() {
+    const { wrap, btn, pop } = elementos();
+    if (!wrap || !btn || !pop) return;
+
+    if (!btn._qzNotifBound) {
+      btn._qzNotifBound = true;
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (typeof cfg?.fecharOutrosMenus === "function") cfg.fecharOutrosMenus();
+        pop.hidden = !pop.hidden;
+        if (!pop.hidden) atualizar(true);
+      });
+    }
+
+    if (!pop._qzNotifBound) {
+      pop._qzNotifBound = true;
+      pop.addEventListener("click", async ev => {
+        const bAbrAv = ev.target.closest("[data-notif-abrir-aviso]");
+        if (bAbrAv) {
+          ev.preventDefault();
+          const av = estado.avisosPendentes.find(a => a.id === bAbrAv.dataset.notifAbrirAviso);
+          if (av) {
+            pop.hidden = true;
+            modalModoManual = true;
+            renderDialogo(av, { indice: 0, total: 1 });
+          }
+          return;
+        }
+        const bAbrLido = ev.target.closest("[data-notif-abrir-lido]");
+        if (bAbrLido) {
+          ev.preventDefault();
+          const av = estado.avisosLidosVigentes.find(a => a.id === bAbrLido.dataset.notifAbrirLido);
+          if (av) {
+            pop.hidden = true;
+            modalModoManual = true;
+            renderDialogo(av, { indice: 0, total: 1 });
+          }
+          return;
+        }
+        const bLerAv = ev.target.closest("[data-notif-ler-aviso]");
+        if (bLerAv) {
+          ev.preventDefault();
+          await confirmarAviso(bLerAv.dataset.notifLerAviso, bLerAv);
+          return;
+        }
+        const bTodas = ev.target.closest("[data-notif-ler-todas-pecas]");
+        if (bTodas) {
+          ev.preventDefault();
+          await fetch("/api/m?r=pec/mencao.ler", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ todas: true }),
+          }).catch(() => {});
+          ultVersao = "";
+          await atualizar(true);
+          return;
+        }
+        const bVisto = ev.target.closest("[data-notif-visto]");
+        if (bVisto) {
+          ev.preventDefault();
+          await fetch("/api/m?r=pec/mencao.ler", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ pecaId: bVisto.dataset.notifVisto }),
+          }).catch(() => {});
+          ultVersao = "";
+          await atualizar(true);
+          return;
+        }
+        const bAbrir = ev.target.closest("[data-notif-abrir]");
+        if (bAbrir) {
+          const pid = bAbrir.dataset.notifAbrir;
+          const abaAlvo = bAbrir.dataset.notifAba || "fila";
+          pop.hidden = true;
+          const modAtual = typeof cfg?.obterModAtual === "function" ? cfg.obterModAtual() : "";
+          if (modAtual === "pecas") {
+            ev.preventDefault();
+            let tabBtn = document.querySelector(`nav.tabs button[data-tab="${abaAlvo}"]`);
+            if (!tabBtn || tabBtn.hidden) tabBtn = document.querySelector('nav.tabs button[data-tab="fila"]');
+            if (tabBtn && !tabBtn.hidden) tabBtn.click();
+            setTimeout(() => {
+              const card = document.querySelector(`#tab-${tabBtn?.dataset.tab || "fila"} #peca-card-${CSS.escape(pid)}`) || document.getElementById(`peca-card-${pid}`);
+              if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 150);
+          }
+        }
+      });
+    }
+
+    if (!escutadoresGlobais) {
+      escutadoresGlobais = true;
+      document.addEventListener("click", ev => {
+        const els = elementos();
+        if (els.pop && !els.pop.hidden && els.wrap && !els.wrap.contains(ev.target)) {
+          els.pop.hidden = true;
+        }
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && cfg) atualizar(false);
+      });
+    }
+  }
+
+  function iniciar(opts = {}) {
+    injetarEstilos();
+    cfg = {
+      wrapId: opts.wrapId || "qzNotifWrap",
+      btnId: opts.btnId || "qzNotifBtn",
+      badgeId: opts.badgeId || "qzNotifBadge",
+      popId: opts.popId || "qzNotifPop",
+      contexto: opts.contexto || "app",
+      usuario: opts.usuario || null,
+      obterModAtual: opts.obterModAtual || null,
+      toast: opts.toast || null,
+      fecharOutrosMenus: opts.fecharOutrosMenus || null,
+    };
+
+    const { wrap } = elementos();
+    if (!wrap) return;
+    wrap.hidden = false;
+    vincularEventos();
+    pintarBadgeEPopover();
+
+    ultVersao = "";
+    atualizar(true);
+    clearInterval(timer);
+    timer = setInterval(() => atualizar(false), 30000);
+  }
+
+  function parar() {
+    clearInterval(timer);
+    timer = null;
+    const { wrap, pop } = elementos();
+    if (pop) pop.hidden = true;
+    if (wrap) wrap.hidden = true;
+    fecharDialogo();
+    cfg = null;
+    ultVersao = "";
+    primeiraCarga = false;
+    mencoesVistasToast = new Set();
+  }
+
+  window.QZ_Notif = { iniciar, parar, atualizar: () => atualizar(true) };
+  window.QZ_atualizarNotificacoesGlobais = () => atualizar(true);
+})();

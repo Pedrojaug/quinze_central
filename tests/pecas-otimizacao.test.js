@@ -239,6 +239,8 @@ test("bundles compilados em public/ carregam miniaturas, render incremental e po
   assert.equal(pubStore.includes("document.hidden ? 120000 : 30000"), true);
 
   const appHtml = fs.readFileSync(path.join(process.cwd(), "public", "app.html"), "utf8");
-  assert.equal(appHtml.includes("setInterval(atualizarNotificacoes, 30000)"), true);
-  assert.equal(appHtml.includes("semAlteracao"), true);
+  assert.match(appHtml, /\/modulos\/notificacoes\.js\?v=[0-9a-f]{8}/);
+  const modNotif = fs.readFileSync(path.join(process.cwd(), "public", "modulos", "notificacoes.js"), "utf8");
+  assert.equal(modNotif.includes("30000"), true);
+  assert.equal(modNotif.includes("semAlteracao"), true);
 });

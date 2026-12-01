@@ -43,7 +43,8 @@ function criarDomMock() {
   });
 
   const ids = [
-    "#homeNovBtn", "#homeNovDot", "#novDlg", "#novList", "#novCount", "#novSideNote",
+    "#homeNovBtn", "#homeNovDot", "#homeNotifWrap", "#homeNotifBtn", "#homeNotifBadge", "#homeNotifPop",
+    "#novDlg", "#novList", "#novCount", "#novSideNote",
     "#novBody", "#novClose", "#novOk", "#loginBox", "#pwdBox", "#homeBox", "#homeRole",
     "#homeLead", "#hello", "#homeAv", "#apps", "#appsLbl", "#profileBox", "#profHomeCancel",
     "#profHomePick", "#profHomeRm", "#profHomeFile", "#frmHomeProfile", "#frmPwd",
@@ -70,11 +71,12 @@ function criarDomMock() {
 
 test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail de Novidades", () => {
   const { html, script } = extrairScriptIndex();
-  for (const id of ["homeNovBtn", "homeNovDot", "novDlg", "novList", "novCount", "novBody", "novClose", "novOk", "homeRole"]) {
+  for (const id of ["homeNovBtn", "homeNovDot", "homeNotifWrap", "homeNotifBtn", "homeNotifBadge", "homeNotifPop", "novDlg", "novList", "novCount", "novBody", "novClose", "novOk", "homeRole"]) {
     assert.match(html, new RegExp(`id="${id}"`), `index.html deve conter #${id}`);
   }
   assert.match(html, /class="home-head"[\s\S]*?id="myProfile"[\s\S]*?id="homeAv"[\s\S]*?class="av-ov"/);
-  assert.match(html, /class="top-tools"[\s\S]*?id="homeNovBtn"[\s\S]*?🔔[\s\S]*?data-theme-toggle/);
+  assert.match(html, /class="top-tools"[\s\S]*?id="homeNovBtn"[\s\S]*?✨[\s\S]*?id="homeNotifBtn"[\s\S]*?🔔[\s\S]*?data-theme-toggle/);
+  assert.match(html, /src="\/modulos\/notificacoes\.js"/);
   assert.match(html, /id="appsLbl"[^>]*>Módulos</);
   assert.equal((html.match(/<button[^>]*data-theme-toggle/g) || []).length, 1, "deve haver botão único de tema no topo direito");
   assert.doesNotMatch(html, /\/api\/sync\?since=0/, "home não deve mais buscar /api/sync?since=0 sem descrições");
@@ -109,15 +111,15 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
 
   const nov = dom.win.__qzNovidades;
   assert.ok(nov, "helpers de novidades devem estar disponíveis");
-  assert.equal(nov.NOVIDADES.length, 2, "deve conter as edições #02 (unificada 30/11) e #01");
+  assert.equal(nov.NOVIDADES.length, 3, "deve conter as edições #03 (01/12), #02 (30/11) e #01 (27/11)");
 
   const atual = nov.NOVIDADES[0];
-  assert.equal(atual.id, "2026-11-30-unificada");
-  assert.equal(atual.versao, "Edição #02");
-  assert.equal(atual.data, "30/11/2026");
+  assert.equal(atual.id, "2026-12-01");
+  assert.equal(atual.versao, "Edição #03");
+  assert.equal(atual.data, "01/12/2026");
   assert.ok(atual.tituloCurto);
-  assert.match(atual.titulo, /Agenda/i);
-  assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 5);
+  assert.match(atual.titulo, /Avisos|Notifica/i);
+  assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 4);
   for (const ed of nov.NOVIDADES) {
     for (const item of ed.itens) {
       assert.ok(item.emoji && item.titulo && item.texto, "cada item precisa de emoji, título e texto");
@@ -125,12 +127,12 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
     const textoEd = [ed.titulo, ed.resumo, ...ed.itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
     assert.doesNotMatch(textoEd, /\b(PR|commit|API|JSONB|SO_API|endpoint)\b/);
   }
-  const textoEd1 = [nov.NOVIDADES[1].titulo, nov.NOVIDADES[1].resumo, ...nov.NOVIDADES[1].itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
+  const textoEd1 = [nov.NOVIDADES[2].titulo, nov.NOVIDADES[2].resumo, ...nov.NOVIDADES[2].itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
   assert.match(textoEd1, /Meu to-do/);
   assert.match(textoEd1, /Suporte/);
   assert.match(textoEd1, /Aprovação de Peças/);
 
-  // Sem leitura prévia: bolinha vermelha visível
+  // Sem leitura prévia: bolinha visível
   nov.atualizarBotaoNovidades();
   assert.equal(nov.temNovidadeNaoLida(), true);
   assert.equal(dom.mapa["#homeNovDot"].hidden, false);
@@ -140,14 +142,15 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   assert.equal(nov.temNovidadeNaoLida(), false);
   assert.equal(dom.mapa["#homeNovDot"].hidden, true);
   assert.equal(dom.mapa["#novDlg"].open, true);
-  assert.equal(dom.mapa["#novCount"].textContent, "2 edições");
+  assert.equal(dom.mapa["#novCount"].textContent, "3 edições");
+  assert.match(dom.mapa["#novList"].innerHTML, /Edição #03/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #02/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #01/);
   assert.match(dom.mapa["#novList"].innerHTML, /is-sel/);
   assert.match(dom.mapa["#novList"].innerHTML, /aria-selected="true"/);
   assert.match(dom.mapa["#novBody"].innerHTML, /Mais recente/);
   assert.match(dom.mapa["#novBody"].innerHTML, /nov-item/);
-  assert.match(dom.mapa["#novBody"].innerHTML, /📅/);
+  assert.match(dom.mapa["#novBody"].innerHTML, /📢/);
 
   // Troca para Edição #01 no Master-Detail
   nov.selecionarNovidade("2026-11-27");

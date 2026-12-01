@@ -85,6 +85,17 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   assert.equal(agMod?.arquivo, "/modulos/agenda.js");
   assert.deepEqual(agMod?.colecoes, []);
 
+  const avMod = MODULOS.find(m => m.id === "avisos");
+  assert.equal(avMod?.modulo, "administrativo");
+  assert.equal(avMod?.arquivo, "/modulos/avisos.js");
+  assert.equal(abasDe({ funcao: "mestre" }).includes("avisos"), true);
+  assert.equal(abasDe({ funcao: "gestao" }).includes("avisos"), true);
+  assert.equal(abasDe({ funcao: "atendimento" }).includes("avisos"), false);
+  assert.equal(abasDe({ funcao: "coordenador" }).includes("avisos"), false);
+  assert.equal(abasDe({ funcao: "social" }).includes("avisos"), false);
+  assert.equal(abasDe({ funcao: "diretor_arte" }).includes("avisos"), false);
+  assert.equal(abasDe({ funcao: "personalizado", abas: ["avisos", "fila"] }).includes("avisos"), false);
+
   const da = { funcao: "diretor_arte" };
   assert.equal(abasDe(da).includes("agenda"), true);
   assert.equal(abasDe(da).includes("npsmedia"), false);

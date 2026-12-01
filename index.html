@@ -126,7 +126,7 @@ a.app-row:hover .app-name b,a.app-row:focus-visible .app-name b{color:var(--blue
 .foot-links{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .foot-link{background:none;border:0;color:var(--ink2);font-weight:600;font-size:14.5px;cursor:pointer;padding:4px 0;text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:color .15s}
 .foot-link:hover{color:var(--blue-dk);text-decoration:underline;text-underline-offset:3px}
-.nov-dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#E03131;box-shadow:0 0 0 2px var(--paper)}
+.nov-dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--paper)}
 dialog.nov-dlg{width:min(1160px,calc(100vw - 64px));height:min(780px,calc(100vh - 72px));max-height:88vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 24px 64px rgba(15,23,42,.34);overflow:hidden}
 dialog.nov-dlg[open]{display:flex;flex-direction:column}
 dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)}
@@ -223,10 +223,17 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   <main class="side">
     <div class="top-tools">
       <button class="icon-btn nov-btn" type="button" id="homeNovBtn" hidden title="Ver novidades" aria-label="Ver novidades">
-        <span aria-hidden="true">🔔</span>
+        <span aria-hidden="true">✨</span>
         <span>Novidades</span>
         <span class="nov-dot" id="homeNovDot" hidden aria-hidden="true"></span>
       </button>
+      <div class="qz-notif-wrap" id="homeNotifWrap" hidden>
+        <button class="icon-btn qz-notif-btn" type="button" id="homeNotifBtn" title="Notificações e avisos" aria-label="Notificações">
+          <span aria-hidden="true">🔔</span>
+          <span class="qz-notif-badge" id="homeNotifBadge" hidden>0</span>
+        </button>
+        <div class="qz-notif-pop" id="homeNotifPop" hidden></div>
+      </div>
       <button class="icon-btn" type="button" data-theme-toggle aria-pressed="false" title="Tema atual: Claro. Clique para mudar para Escuro" aria-label="Tema atual: Claro. Clique para mudar para Escuro">☀️</button>
     </div>
     <div class="card" id="loginBox">
@@ -333,6 +340,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   </div>
 </dialog>
 
+<script src="/modulos/notificacoes.js"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
@@ -363,6 +371,21 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   });
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOVIDADES = [
+    {
+      id: "2026-12-01",
+      versao: "Edição #03",
+      data: "01/12/2026",
+      dataCurta: "01 dez 2026",
+      tituloCurto: "Avisos pop-up e Central de Notificações",
+      titulo: "Chegaram os Avisos da gestão e o sininho unificado de Notificações!",
+      resumo: "Agora todos os comunicados importantes e alertas do dia a dia ficam reunidos em um só lugar — desde a tela inicial de módulos até cada módulo interno da Central.",
+      itens: [
+        { emoji: "📢", titulo: "Nova aba Avisos no Administrativo", texto: "A gestão pode cadastrar comunicados com título, mensagem, período de exibição e público (toda a equipe, por perfil ou pessoas específicas), acompanhando em tempo real quem já confirmou leitura." },
+        { emoji: "✅", titulo: "Pop-up ao entrar com “Li e entendi” e “Ler depois”", texto: "Os avisos vigentes abrem automaticamente ao acessar o sistema. Clicou em “Li e entendi”, o aviso some de vez; se precisar, use “Ler depois” para manter o lembrete no sininho." },
+        { emoji: "🔔", titulo: "Sininho unificado em toda a Central (inclusive na tela inicial)", texto: "O botão de notificações agora aparece também na tela de módulos e reúne avisos pendentes, menções e alterações em peças — com opção para reler avisos vigentes já confirmados." },
+        { emoji: "✨", titulo: "Novidades de cara nova no topo da tela inicial", texto: "O botão Novidades passou a usar o ícone ✨ com ponto azul para ficar bem separado do sininho 🔔, agora exclusivo para suas notificações e avisos de trabalho." }
+      ]
+    },
     {
       id: "2026-11-30-unificada",
       versao: "Edição #02",
@@ -416,6 +439,8 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     ["#loginBox","#pwdBox","#homeBox","#profileBox"].forEach(s => $(s).hidden = s !== id);
     const nb = $("#homeNovBtn");
     if (nb) nb.hidden = id !== "#homeBox";
+    const nw = $("#homeNotifWrap");
+    if (nw) nw.hidden = id !== "#homeBox";
   }
 
   function initials(nome, login){
@@ -454,6 +479,16 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     const isDev = !!ME.isDev;
     $("#homeDevLink").hidden = !isDev;
     atualizarBotaoNovidades();
+    if (window.QZ_Notif) {
+      window.QZ_Notif.iniciar({
+        wrapId: "homeNotifWrap",
+        btnId: "homeNotifBtn",
+        badgeId: "homeNotifBadge",
+        popId: "homeNotifPop",
+        contexto: "home",
+        usuario: ME,
+      });
+    }
     const appsLbl = $("#appsLbl");
     if (appsLbl) appsLbl.hidden = areas.length === 0;
     const appsEl = $("#apps");
@@ -488,7 +523,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     finally { b.disabled = false; }
   });
   $("#pwCancel").addEventListener("click", async () => {
-    if (pwdObrigatoria) { try { await fetch("/api/logout", {method:"POST", credentials:"same-origin"}); } catch {} show("#loginBox"); return; }
+    if (pwdObrigatoria) { try { await fetch("/api/logout", {method:"POST", credentials:"same-origin"}); } catch {} window.QZ_Notif?.parar?.(); show("#loginBox"); return; }
     showHome();
   });
   $("#myPwd").addEventListener("click", () => openPwd(false));
@@ -572,6 +607,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   });
   $("#out").addEventListener("click", async () => {
     try { await fetch("/api/logout", {method:"POST", credentials:"same-origin"}); } catch {}
+    window.QZ_Notif?.parar?.();
     show("#loginBox"); $("#user").focus();
   });
 
