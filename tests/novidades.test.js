@@ -114,15 +114,16 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   assert.equal(nov.NOVIDADES.length, 3, "deve conter as edições #03 (01/12), #02 (30/11) e #01 (27/11)");
 
   const atual = nov.NOVIDADES[0];
-  assert.equal(atual.id, "2026-12-01-v7");
+  assert.equal(atual.id, "2026-12-01-v8");
   assert.equal(atual.versao, "Edição #03");
   assert.equal(atual.data, "01/12/2026");
   assert.ok(atual.tituloCurto);
-  assert.match(atual.titulo, /Avisos|Notifica|alertas/i);
-  assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 14);
+  assert.match(atual.titulo, /Agenda e Tarefas|Avisos|Briefings/i);
+  assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 15);
   for (const ed of nov.NOVIDADES) {
     for (const item of ed.itens) {
       assert.ok(item.emoji && item.titulo && item.texto, "cada item precisa de emoji, título e texto");
+      assert.ok(item.area && item.onde, "cada item deve indicar área e onde fica");
     }
     const textoEd = [ed.titulo, ed.resumo, ...ed.itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
     assert.doesNotMatch(textoEd, /\b(PR|commit|API|JSONB|SO_API|endpoint)\b/);
@@ -149,8 +150,18 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   assert.match(dom.mapa["#novList"].innerHTML, /is-sel/);
   assert.match(dom.mapa["#novList"].innerHTML, /aria-selected="true"/);
   assert.match(dom.mapa["#novBody"].innerHTML, /Mais recente/);
+  assert.match(dom.mapa["#novBody"].innerHTML, /nov-filterbar/);
+  assert.match(dom.mapa["#novBody"].innerHTML, /nov-destaques/);
+  assert.match(dom.mapa["#novBody"].innerHTML, /nov-group/);
+  assert.match(dom.mapa["#novBody"].innerHTML, /nov-onde/);
   assert.match(dom.mapa["#novBody"].innerHTML, /nov-item/);
-  assert.match(dom.mapa["#novBody"].innerHTML, /📢/);
+  assert.match(dom.mapa["#novBody"].innerHTML, /📅/);
+
+  // Filtra por área específica e volta para Para mim
+  nov.filtrarNovidades("administrativo");
+  assert.match(dom.mapa["#novBody"].innerHTML, /Nova aba Avisos/);
+  assert.doesNotMatch(dom.mapa["#novBody"].innerHTML, /Controle de Propostas/);
+  nov.filtrarNovidades("mim");
 
   // Troca para Edição #01 no Master-Detail
   nov.selecionarNovidade("2026-11-27");

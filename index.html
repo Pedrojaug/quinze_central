@@ -163,18 +163,31 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
 .nov-ver-title{font-weight:600;font-size:13.5px;line-height:1.3;color:var(--ink)}
 .nov-ver-date{font-size:12px;color:var(--ink2)}
 .nov-side-note{padding:12px 14px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.45;color:var(--ink2)}
-.nov-detail{flex:1;min-width:0;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.nov-detail{flex:1;min-width:0;overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:16px}
 .nov-hero{background:linear-gradient(135deg,var(--blue-soft) 0%,transparent 80%);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
 .nov-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .nov-badge{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--blue);color:#fff}
 .nov-date{font-size:12.5px;color:var(--ink2);font-weight:600}
 .nov-hero h4{margin:0 0 8px;font:700 22px/1.2 var(--display);letter-spacing:-.015em}
 .nov-sum{margin:0;font-size:14.5px;line-height:1.55;color:var(--ink2)}
-.nov-items{display:flex;flex-direction:column;gap:10px}
-.nov-item{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
-.nov-ico{width:40px;height:40px;border-radius:10px;background:var(--blue-soft);display:grid;place-items:center;font-size:19px;flex-shrink:0}
+.nov-filterbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nov-pill{border:1px solid var(--line);background:var(--surface);color:var(--ink2);font:600 12.5px/1 var(--font);padding:7px 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background .15s,border-color .15s,color .15s}
+.nov-pill:hover{border-color:var(--blue);color:var(--ink)}
+.nov-pill[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.nov-sec-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 12.5px/1.2 var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:4px 0 8px}
+.nov-destaques{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.nov-group{display:flex;flex-direction:column;gap:8px}
+.nov-group-head{display:flex;align-items:center;gap:8px;font:700 14px/1.2 var(--display);color:var(--ink);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.nov-group-cnt{font-size:11.5px;font-weight:600;color:var(--ink2);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.nov-items{display:flex;flex-direction:column;gap:8px}
+.nov-item{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.nov-item.is-destaque{background:var(--card);border-color:var(--line);box-shadow:0 2px 8px rgba(15,23,42,.04);padding:14px 16px}
+.nov-ico{width:38px;height:38px;border-radius:10px;background:var(--blue-soft);display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.nov-item.is-destaque .nov-ico{width:42px;height:42px;font-size:20px}
 .nov-item b{display:block;font-size:14.5px;line-height:1.3;margin-bottom:3px;color:var(--ink)}
 .nov-item p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.nov-onde{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--blue-dk);background:var(--blue-soft);border-radius:999px;padding:2px 9px;margin-top:7px}
+.nov-empty{margin:8px 0;padding:18px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--ink2);font-size:13.5px}
 .nov-foot{padding:12px 22px;border-top:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .nov-foot-hint{font-size:13px;color:var(--ink2)}
 .nov-foot-hint a{color:var(--blue-dk);font-weight:600;text-decoration:none}
@@ -382,30 +395,38 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     if (ev && typeof ev.key === "string" && ev.key.startsWith("qz-novidades-visto:")) atualizarBotaoNovidades();
   });
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const NOV_AREAS = [
+    { id: "geral", emoji: "🌟", nome: "Em toda a Central" },
+    { id: "operacao", emoji: "📅", nome: "Agenda e Tarefas" },
+    { id: "atendimento", emoji: "🏢", nome: "Atendimento" },
+    { id: "pecas", emoji: "🚀", nome: "Aprovação de Peças" },
+    { id: "administrativo", emoji: "🔐", nome: "Administrativo (Gestão)" },
+  ];
   const NOVIDADES = [
     {
-      id: "2026-12-01-v7",
+      id: "2026-12-01-v8",
       versao: "Edição #03",
       data: "01/12/2026",
-      dataCurta: "01 dez 2026",
-      tituloCurto: "Avisos, Notificações, Alertas e NPS",
-      titulo: "Chegaram os Avisos da gestão, o sininho unificado, alertas automáticos e NPS ligado à carteira!",
-      resumo: "Todos os comunicados, notificações, alertas automáticos e o acompanhamento de adesão do NPS agora ficam integrados na Central.",
+      dataCurta: "Hoje · 01 dez",
+      tituloCurto: "Avisos, Agenda e Tarefas, Briefings e NPS",
+      titulo: "Central mais organizada: novo módulo Agenda e Tarefas, Avisos, Briefings e NPS ligado à carteira!",
+      resumo: "Muita coisa boa chegou hoje! Use o filtro abaixo para ver só o que faz parte da sua rotina ou explorar todas as novidades por setor.",
       itens: [
-        { emoji: "📢", titulo: "Nova aba Avisos no Administrativo", texto: "A gestão pode cadastrar comunicados com título, mensagem, período de exibição e público (toda a equipe, por perfil ou pessoas específicas), acompanhando em tempo real quem já confirmou leitura." },
-        { emoji: "✅", titulo: "Pop-up ao entrar com “Li e entendi” e “Ler depois”", texto: "Os avisos vigentes abrem automaticamente ao acessar o sistema. Clicou em “Li e entendi”, o aviso some de vez; se precisar, use “Ler depois” para manter o lembrete no sininho." },
-        { emoji: "🔔", titulo: "Sininho unificado em toda a Central (inclusive na tela inicial)", texto: "O botão de notificações agora aparece também na tela de módulos e reúne avisos pendentes, menções e alterações em peças — com opção para reler avisos vigentes já confirmados." },
-        { emoji: "✨", titulo: "Novidades de cara nova no topo da tela inicial", texto: "O botão Novidades passou a usar o ícone ✨ com ponto azul para ficar bem separado do sininho 🔔, agora exclusivo para suas notificações e avisos de trabalho." },
-        { emoji: "🗂️", titulo: "Aviso de nova carteira no penúltimo dia do mês", texto: "Todo penúltimo dia do mês, a coordenação recebe um aviso pop-up e um lembrete no WhatsApp para conferir a carteira do mês seguinte." },
-        { emoji: "📄", titulo: "Controle de clientes da carteira sem contrato", texto: "A aba Contratos no Administrativo agora mostra um indicador com os clientes ativos sem contrato vinculado e o atalho “+ Anexar contrato”, além de alertar a gestão toda segunda-feira até zerar a lista." },
-        { emoji: "📅", titulo: "Convite automático na Agenda", texto: "Ao criar ou editar uma reunião e incluir novos participantes da equipe, cada pessoa adicionada recebe na hora um aviso pop-up com os detalhes do compromisso." },
-        { emoji: "⏳", titulo: "Alerta no sininho para pendências vencidas", texto: "Em dias úteis pela manhã, o responsável recebe no sininho um resumo consolidado das pendências de clientes que passaram do prazo, encerrado automaticamente ao registrar o retorno." },
-        { emoji: "💬", titulo: "Lembrete semanal de reclamações às sextas-feiras", texto: "Toda sexta-feira às 9h, o Atendimento recebe um pop-up para registrar eventuais reclamações da semana ou confirmar com “Li e entendi” que não houve ocorrências." },
-        { emoji: "📊", titulo: "NPS Média puxando da carteira e lista “Merece atenção”", texto: "A aba NPS Média agora cruza as respostas com a carteira do mês para mostrar quem respondeu, quem falta responder e destacar clientes com nota baixa (0–6), queda de nota ou 2 meses sem responder." },
-        { emoji: "👥", titulo: "Pessoal, Férias, Usuários e Equipe integrados", texto: "Pessoal ganhou os modelos Estágio e Freelancer; Férias agora projeta período aquisitivo, prazo limite e saldo CLT; Usuários e Equipe passam a puxar diretamente do cadastro de Pessoal com bloqueio automático na saída." },
-        { emoji: "📝", titulo: "Nova aba Briefings por cliente no Atendimento", texto: "Cada cliente da carteira agora tem uma ficha fixa com 9 seções (negócio, público, tom de voz, objetivos, identidade visual, referências, o que evitar, datas e aprendizados), histórico de versões e organização automática com IA." },
-        { emoji: "📅", titulo: "Novo módulo Agenda e Tarefas na tela inicial", texto: "Desafogamos o módulo Atendimento! Agora Meu to-do, Pendências de clientes, Agenda e Relatório das 20h ganharam casa própria no cartão Agenda e Tarefas, deixando Atendimento focado em carteira, briefings, onboarding, propostas, NPS e reclamações." },
-        { emoji: "💼", titulo: "Registro comercial de Propostas (Contrato, Job extra e Sebraetec)", texto: "A aba Propostas no Atendimento ganhou um controle completo de propostas enviadas com tipo, cliente, valor, data, status (Enviada, Aceita ou Recusada) e taxa de conversão — mantendo o Gerador de PDF logo ao lado." }
+        { emoji: "📅", destaque: true, area: "operacao", abas: ["tarefas", "pendencias", "agenda", "relatorio20h"], onde: "Tela inicial › Agenda e Tarefas", titulo: "Novo módulo Agenda e Tarefas", texto: "Separamos a rotina diária do Atendimento! Agora Meu to-do, Pendências, Agenda e Relatório das 20h têm espaço próprio na tela inicial." },
+        { emoji: "🔔", destaque: true, area: "geral", onde: "Topo da tela › 🔔", titulo: "Sininho de notificações em toda a Central", texto: "O sininho agora aparece também na tela inicial e reúne avisos da gestão, menções em peças e alertas do dia a dia em um só lugar." },
+        { emoji: "📝", destaque: true, area: "atendimento", abas: ["briefings"], onde: "Atendimento › Briefings", titulo: "Ficha de Briefing fixa por cliente", texto: "Cada cliente da carteira ganhou uma ficha própria com 9 seções e histórico de versões — e dá para colar um texto antigo para a IA organizar sozinha." },
+        { emoji: "✨", destaque: true, area: "geral", onde: "Topo da tela › ✨ Novidades", titulo: "Painel de Novidades mais fácil de ler", texto: "As novidades agora vêm separadas por área, com destaques no topo e o filtro “Para mim”, mostrando primeiro só o que você realmente usa." },
+        { emoji: "✅", area: "geral", onde: "Ao entrar na Central", titulo: "Pop-ups com “Li e entendi” e “Ler depois”", texto: "Comunicados importantes abrem na tela ao acessar a Central. Clicou em “Li e entendi”, ele some; se estiver ocupado, use “Ler depois” para guardar no sininho." },
+        { emoji: "🎨", area: "geral", onde: "Topo da tela inicial › ✨", titulo: "Novidades separadas do sininho", texto: "O botão Novidades passou a usar o ícone ✨ com bolinha azul, deixando o sininho 🔔 exclusivo para suas notificações de trabalho." },
+        { emoji: "👥", area: "operacao", abas: ["agenda"], onde: "Agenda e Tarefas › Agenda", titulo: "Convite na hora ao marcar reunião", texto: "Ao adicionar alguém em uma reunião ou gravação na Agenda, a pessoa recebe um aviso automático com data, horário e cliente." },
+        { emoji: "⏳", area: "operacao", abas: ["pendencias"], onde: "Agenda e Tarefas › Pendências", titulo: "Lembrete no sininho para pendências atrasadas", texto: "Em dias úteis pela manhã, você vê no sininho os envios para clientes que passaram do prazo — e o aviso encerra sozinho ao registrar o retorno." },
+        { emoji: "💼", area: "atendimento", abas: ["prop"], onde: "Atendimento › Propostas", titulo: "Controle de Propostas enviadas e aceitas", texto: "Registre propostas de Contrato, Job extra ou Sebraetec com valor, data e status (Enviada, Aceita ou Recusada) e acompanhe a taxa de fechamento." },
+        { emoji: "📊", area: "atendimento", abas: ["npsmedia"], onde: "Atendimento › NPS Média", titulo: "NPS conectado à carteira do mês", texto: "Veja quem da carteira já respondeu, quem falta responder e a lista “Merece atenção” para notas baixas, quedas ou 2 meses sem resposta." },
+        { emoji: "💬", area: "atendimento", abas: ["reclamacoes"], onde: "Atendimento › Reclamações", titulo: "Lembrete de Reclamações toda sexta-feira", texto: "Toda sexta às 9h, o Atendimento recebe um aviso para registrar ocorrências da semana ou confirmar com um clique que está tudo certo." },
+        { emoji: "🗂️", area: "atendimento", abas: ["cli"], onde: "Atendimento › Clientes", titulo: "Aviso de nova carteira no fim do mês", texto: "No penúltimo dia do mês, a coordenação recebe um pop-up e um lembrete no WhatsApp para conferir a carteira do mês seguinte." },
+        { emoji: "📢", area: "administrativo", abas: ["avisos"], onde: "Administrativo › Avisos", titulo: "Nova aba Avisos para comunicados", texto: "Cadastre comunicados por equipe ou pessoa com prazo de exibição e acompanhe quem já confirmou leitura." },
+        { emoji: "📄", area: "administrativo", abas: ["contratos"], onde: "Administrativo › Contratos", titulo: "Alerta de clientes sem contrato", texto: "Veja quais clientes da carteira estão sem contrato salvo, anexe direto pelo atalho e receba um lembrete toda segunda até zerar a lista." },
+        { emoji: "👤", area: "administrativo", abas: ["pessoal", "ferias", "team", "users"], onde: "Administrativo › Pessoal e Férias", titulo: "Pessoal, Férias, Usuários e Equipe integrados", texto: "Pessoal ganhou Estágio e Freelancer, Férias calcula vencimento e saldo CLT, e Equipe/Usuários puxam direto de Pessoal com bloqueio automático na saída." }
       ]
     },
     {
@@ -415,14 +436,14 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
       dataCurta: "30 nov 2026",
       tituloCurto: "Nova Agenda, cabeçalhos e tela inicial",
       titulo: "Grande atualização da Central: nova Agenda, cabeçalhos unificados e tela inicial repaginada!",
-      resumo: "Reunimos todas as melhorias de hoje em um só lugar: a Agenda foi totalmente renovada e liberada para todo o time, os cabeçalhos dos módulos ganharam visual único, o Meu to-do recebeu prioridade Urgente e a tela inicial ficou ainda mais limpa.",
+      resumo: "A Agenda foi totalmente renovada para toda a equipe, os cabeçalhos dos módulos ganharam visual único e o Meu to-do recebeu prioridade Urgente.",
       itens: [
-        { emoji: "📅", titulo: "Agenda liberada para toda a equipe", texto: "Agora todos os perfis — inclusive Direção de Arte, Social Media e Coordenação — podem consultar e marcar compromissos no mesmo calendário." },
-        { emoji: "🗓️", titulo: "Visual renovado, 7 dias (domingo a sábado) e 4 visões", texto: "Grade limpa sem blocos cinzas nas visões Mês, Semana, Dia e Lista, com resumo ao vivo do dia, categorias com cores fixas, cartão rápido com botão para entrar na reunião online e abertura direta às 8h." },
-        { emoji: "⚠️", titulo: "Alerta de conflito, filtros e edição segura", texto: "A Central avisa na hora se alguém já tiver outro compromisso no mesmo horário, sem travar o salvamento. Use “Minhas reuniões”, busca, agendas externas (iCal) e conte com edição restrita ao criador, gestão e coordenação." },
-        { emoji: "🧭", titulo: "Mesmo cabeçalho em toda a Central e menu da conta", texto: "Atendimento, Aprovação de Peças, Administrativo, Financeiro, Suporte e Meu POP agora seguem o mesmo visual, com abas confortáveis e menu integrado logo abaixo do seu nome." },
-        { emoji: "🟣", titulo: "Prioridade Urgente no Meu to-do", texto: "Agora as tarefas têm a opção Urgente em roxo, que aparece no topo da sua fila para você bater o olho e resolver o que precisa de atenção imediata." },
-        { emoji: "✨", titulo: "Tela inicial e acessos rápidos de cara nova", texto: "Cartões de módulos maiores com animação suave, avatar em destaque no topo, atalhos organizados e sininho de Novidades + tema claro/escuro sempre à mão no canto superior direito." }
+        { emoji: "📅", destaque: true, area: "operacao", abas: ["agenda"], onde: "Agenda e Tarefas › Agenda", titulo: "Agenda liberada para toda a equipe", texto: "Agora todos os perfis — inclusive Direção de Arte, Social Media e Coordenação — podem consultar e marcar compromissos no mesmo calendário." },
+        { emoji: "✨", destaque: true, area: "geral", onde: "Tela inicial", titulo: "Tela inicial e acessos rápidos de cara nova", texto: "Cartões de módulos maiores com animação suave, avatar em destaque no topo e tema claro/escuro sempre à mão." },
+        { emoji: "🗓️", area: "operacao", abas: ["agenda"], onde: "Agenda e Tarefas › Agenda", titulo: "4 visões (Mês, Semana, Dia e Lista) e 7 dias", texto: "Grade limpa de domingo a sábado, resumo ao vivo do dia, categorias coloridas e botão rápido para entrar em reuniões online." },
+        { emoji: "⚠️", area: "operacao", abas: ["agenda"], onde: "Agenda e Tarefas › Agenda", titulo: "Aviso de conflito de horário", texto: "A Central avisa na hora se alguém já tiver outro compromisso no mesmo horário, além de trazer filtros e agendas externas." },
+        { emoji: "🟣", area: "operacao", abas: ["tarefas"], onde: "Agenda e Tarefas › Meu to-do", titulo: "Prioridade Urgente no Meu to-do", texto: "As tarefas ganharam a opção Urgente em roxo, que aparece no topo da fila para resolver o que precisa de atenção imediata." },
+        { emoji: "🧭", area: "geral", onde: "Todos os módulos", titulo: "Mesmo cabeçalho e menu da conta em toda a Central", texto: "Todos os módulos agora seguem o mesmo visual, com abas confortáveis e menu da conta logo abaixo do seu nome." }
       ]
     },
     {
@@ -432,14 +453,14 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
       dataCurta: "27 nov 2026",
       tituloCurto: "Estreia das Novidades & casa arrumada",
       titulo: "Chegou o painel de Novidades — e a Central ficou ainda mais leve!",
-      resumo: "Boas-vindas ao nosso novo cantinho de novidades! Toda vez que algo legal entrar no ar, uma bolinha vermelha aparece ali em cima no botão Novidades — é só abrir para conferir o que mudou e já sair usando.",
+      resumo: "Boas-vindas ao nosso cantinho de novidades! Sempre que algo novo entrar no ar, uma bolinha aparece no botão Novidades ali em cima.",
       itens: [
-        { emoji: "🎉", titulo: "Um cantinho só para novidades", texto: "Este painel estreou hoje! Agora ninguém fica no escuro quando a Central ganha recursos novos — e todas as próximas edições ficam guardadas aqui na esquerda para você consultar quando quiser." },
-        { emoji: "🆘", titulo: "Suporte direto dentro da Central", texto: "Travou alguma coisa, pintou uma ideia boa ou quer sugerir uma melhoria? Agora dá para abrir um pedido de suporte direto pela Central e acompanhar tudinho até ser resolvido." },
-        { emoji: "✅", titulo: "\"Minhas tarefas\" agora é \"Meu to-do\"", texto: "Nome novo no menu e no resumo das 20h no WhatsApp! Assim fica fácil saber que ali é a sua listinha pessoal do dia, separada das tarefas de produção." },
-        { emoji: "💛", titulo: "NPS e Reclamações dentro de Atendimento", texto: "Menos voltas para trabalhar! Trouxemos NPS Média e Reclamações para dentro de Atendimento, deixando a tela inicial mais limpa e tudo sobre clientes no mesmo lugar." },
-        { emoji: "🚀", titulo: "Aprovação de Peças mais gostosa de usar", texto: "Os botões de aprovar, pedir ajuste e reprovar ficaram maiores e mais diretos — menos esforço no clique e mais velocidade na fila." },
-        { emoji: "🧹", titulo: "Administrativo mais enxuto", texto: "Tiramos Assinatura de documentos do menu para deixar só o que a equipe usa no dia a dia. E pode ficar tranquilo: todos os documentos antigos seguem guardados com segurança." }
+        { emoji: "🎉", destaque: true, area: "geral", onde: "Topo da tela inicial", titulo: "Um cantinho só para novidades", texto: "Este painel estreou hoje para ninguém ficar no escuro quando a Central ganha recursos novos." },
+        { emoji: "🆘", destaque: true, area: "geral", onde: "Menu da conta › Suporte", titulo: "Suporte direto dentro da Central", texto: "Travou alguma coisa ou quer sugerir uma melhoria? Agora dá para abrir um chamado direto pela Central e acompanhar até resolver." },
+        { emoji: "✅", area: "operacao", abas: ["tarefas"], onde: "Agenda e Tarefas › Meu to-do", titulo: "“Minhas tarefas” agora é “Meu to-do”", texto: "Nome novo no menu e no resumo das 20h no WhatsApp para separar sua lista pessoal das tarefas de produção." },
+        { emoji: "💛", area: "atendimento", abas: ["npsmedia", "reclamacoes"], onde: "Atendimento › NPS e Reclamações", titulo: "NPS e Reclamações dentro de Atendimento", texto: "Trouxemos NPS Média e Reclamações para dentro de Atendimento, deixando tudo sobre clientes no mesmo lugar." },
+        { emoji: "🚀", area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila", titulo: "Aprovação de Peças mais direta", texto: "Botões maiores e mais claros para aprovar, pedir ajuste e reprovar com mais velocidade na fila." },
+        { emoji: "🧹", area: "administrativo", onde: "Administrativo", titulo: "Administrativo mais enxuto", texto: "Tiramos Assinatura de documentos do menu para deixar só o que a equipe usa no dia a dia, mantendo os arquivos antigos guardados." }
       ]
     }
   ];
@@ -457,6 +478,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const SVG_SETA = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
   let ME = null;
   let novSelId = NOVIDADES[0]?.id || null;
+  let novFiltro = "mim";
 
   function show(id){
     ["#loginBox","#pwdBox","#homeBox","#profileBox"].forEach(s => $(s).hidden = s !== id);
@@ -657,6 +679,25 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     btn.title = rotulo;
     btn.setAttribute("aria-label", rotulo);
   }
+  function itemVisivelParaMim(item){
+    if (!ME || !item || !item.area || item.area === "geral") return true;
+    const areas = ME.areas || [];
+    if (Array.isArray(item.abas) && item.abas.length) {
+      return areas.some(a => item.abas.some(t => (a.abas || []).includes(t)))
+        || (ME.abas || []).some(t => item.abas.includes(t));
+    }
+    return areas.some(a => a.id === item.area);
+  }
+  function cardNovidadeHtml(obj, destaque){
+    return `<div class="nov-item${destaque ? " is-destaque" : ""}">
+      <div class="nov-ico" aria-hidden="true">${esc(obj.emoji || "✨")}</div>
+      <div>
+        ${obj.titulo ? `<b>${esc(obj.titulo)}</b>` : ""}
+        <p>${esc(obj.texto || "")}</p>
+        ${obj.onde ? `<span class="nov-onde">📍 ${esc(obj.onde)}</span>` : ""}
+      </div>
+    </div>`;
+  }
   function renderNovidades(){
     const list = $("#novList"), box = $("#novBody"), cnt = $("#novCount"), note = $("#novSideNote");
     if (!box) return;
@@ -675,23 +716,60 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     }
     if (!rec) { box.innerHTML = `<p class="nov-empty">Nenhuma novidade registrada por enquanto.</p>`; return; }
     const ehMaisRecente = NOVIDADES[0]?.id === rec.id;
-    const itensHtml = (rec.itens || []).map(item => {
-      const obj = typeof item === "string" ? { emoji: "✨", titulo: "", texto: item } : item;
-      return `<div class="nov-item">
-        <div class="nov-ico" aria-hidden="true">${esc(obj.emoji || "✨")}</div>
-        <div>${obj.titulo ? `<b>${esc(obj.titulo)}</b>` : ""}<p>${esc(obj.texto || "")}</p></div>
-      </div>`;
-    }).join("");
+    const itens = (rec.itens || []).map(item => typeof item === "string" ? { emoji: "✨", area: "geral", titulo: "", texto: item } : item);
+    const paraMim = itens.filter(itemVisivelParaMim);
+    const areasPresentes = NOV_AREAS.filter(a => itens.some(i => (i.area || "geral") === a.id));
+    if (novFiltro !== "mim" && novFiltro !== "tudo" && !areasPresentes.some(a => a.id === novFiltro)) novFiltro = "mim";
+
+    const pills = [
+      { id: "mim", rotulo: `🎯 Para mim (${paraMim.length})` },
+      { id: "tudo", rotulo: `Tudo (${itens.length})` },
+      ...areasPresentes.map(a => ({ id: a.id, rotulo: `${a.emoji} ${a.nome.replace(" (Gestão)", "")}` })),
+    ];
+    const filterHtml = `<div class="nov-filterbar" role="group" aria-label="Filtrar novidades por área">
+      ${pills.map(p => `<button type="button" class="nov-pill" data-nov-filtro="${esc(p.id)}" aria-pressed="${novFiltro === p.id ? "true" : "false"}">${esc(p.rotulo)}</button>`).join("")}
+    </div>`;
+
+    const filtrados = novFiltro === "mim" ? paraMim : novFiltro === "tudo" ? itens : itens.filter(i => (i.area || "geral") === novFiltro);
+    const destaques = filtrados.filter(i => i.destaque);
+    const outros = filtrados.filter(i => !i.destaque);
+
+    let corpoHtml = "";
+    if (!filtrados.length) {
+      corpoHtml = `<div class="nov-empty">Nenhuma novidade específica para o seu perfil neste filtro. Clique em <b>Tudo</b> acima para ver todas as melhorias da edição.</div>`;
+    } else {
+      if (destaques.length) {
+        corpoHtml += `<div>
+          <div class="nov-sec-lbl"><span>🔥 Destaques</span><span>${destaques.length}</span></div>
+          <div class="nov-destaques">${destaques.map(i => cardNovidadeHtml(i, true)).join("")}</div>
+        </div>`;
+      }
+      for (const areaDef of NOV_AREAS) {
+        const doGrupo = outros.filter(i => (i.area || "geral") === areaDef.id);
+        if (!doGrupo.length) continue;
+        corpoHtml += `<div class="nov-group">
+          <div class="nov-group-head"><span>${areaDef.emoji} ${esc(areaDef.nome)}</span><span class="nov-group-cnt">${doGrupo.length}</span></div>
+          <div class="nov-items">${doGrupo.map(i => cardNovidadeHtml(i, false)).join("")}</div>
+        </div>`;
+      }
+    }
+
     box.innerHTML = `<div class="nov-hero">
       <div class="nov-meta">${ehMaisRecente ? `<span class="nov-badge">✨ Mais recente</span>` : `<span class="nov-badge">${esc(rec.versao || "Edição anterior")}</span>`}<span class="nov-date">${esc(rec.data)}</span></div>
       <h4>${esc(rec.titulo)}</h4>
       ${rec.resumo ? `<p class="nov-sum">${esc(rec.resumo)}</p>` : ""}
     </div>
-    <div class="nov-items">${itensHtml}</div>`;
+    ${filterHtml}
+    ${corpoHtml}`;
   }
   function selecionarNovidade(id){
     if (!NOVIDADES.some(n => n.id === id)) return;
     novSelId = id;
+    novFiltro = "mim";
+    renderNovidades();
+  }
+  function filtrarNovidades(filtro){
+    novFiltro = filtro || "mim";
     renderNovidades();
   }
   function fecharNovidades(){
@@ -702,6 +780,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   }
   function abrirNovidades(){
     novSelId = novidadeMaisRecente()?.id || null;
+    novFiltro = "mim";
     renderNovidades();
     const rec = novidadeMaisRecente();
     if (rec) { try { localStorage.setItem(chaveNovidades(), rec.id); } catch {} }
@@ -716,10 +795,14 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     const b = ev.target?.closest ? ev.target.closest("[data-nov-id]") : null;
     if (b?.dataset?.novId) selecionarNovidade(b.dataset.novId);
   });
+  $("#novBody")?.addEventListener("click", ev => {
+    const f = ev.target?.closest ? ev.target.closest("[data-nov-filtro]") : null;
+    if (f?.dataset?.novFiltro) filtrarNovidades(f.dataset.novFiltro);
+  });
   $("#novClose")?.addEventListener("click", fecharNovidades);
   $("#novOk")?.addEventListener("click", fecharNovidades);
   $("#novDlg")?.addEventListener("click", ev => { if (ev.target === $("#novDlg")) fecharNovidades(); });
-  window.__qzNovidades = { NOVIDADES, chaveNovidades, temNovidadeNaoLida, atualizarBotaoNovidades, selecionarNovidade, abrirNovidades, fecharNovidades };
+  window.__qzNovidades = { NOVIDADES, chaveNovidades, temNovidadeNaoLida, atualizarBotaoNovidades, selecionarNovidade, filtrarNovidades, abrirNovidades, fecharNovidades };
 
   fetch("/api/me", {credentials:"same-origin"}).then(r => {
     if (r.ok) showHome();
