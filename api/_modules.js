@@ -69,7 +69,7 @@ export const MODULOS = [
     colecoes: ["meses/", "config/geral"] },
   { id: "onb", modulo: "atendimento", nome: "Onboarding", ordem: 30,
     colecoes: ["onboarding/", "meses/", "config/geral"] },
-  { id: "prop", modulo: "atendimento", nome: "Propostas", ordem: 40,
+  { id: "prop", modulo: "atendimento", nome: "Propostas", ordem: 40, arquivo: "/modulos/propostas.js",
     colecoes: ["propostas/"] },
   { id: "briefings", modulo: "atendimento", nome: "Briefings", ordem: 25, funcoes: TODOS, arquivo: "/modulos/briefings.js", colecoes: [] },
 

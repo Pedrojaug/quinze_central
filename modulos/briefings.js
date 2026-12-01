@@ -42,8 +42,11 @@
     return "";
   }
 
-  window.QZ.modulo("briefings", function (ctx) {
-    const el = ctx.el;
+  let recarregarBriefings = null;
+  window.QZ.modulo({
+    id: "briefings",
+    iniciar(ctx) {
+      const el = ctx.el;
     let listaClientes = [];
     let secoesDef = [];
     let podeEditar = false;
@@ -301,7 +304,11 @@
       }
     });
 
+    recarregarBriefings = carregarInicio;
     carregarInicio();
-    return carregarInicio;
+    },
+    aoMostrar() {
+      if (recarregarBriefings) recarregarBriefings();
+    },
   });
 })();

@@ -175,16 +175,19 @@
   </section>
 
   <section id="tab-prop" hidden>
-    <div class="toolbar">
-      <div style="flex:1;min-width:200px"><h2 style="margin:0">Gerador de propostas</h2><div class="muted" style="font-size:13px">Toda proposta abre primeiro na visualização. Depois de aprovada, pode ser exportada em PDF.</div></div>
-      <button class="btn primary" id="prNew" type="button">Nova proposta</button>
-    </div>
-    <div class="pr-layout">
-      <div class="pr-list">
-        <input type="search" id="prQ" placeholder="Buscar cliente" aria-label="Buscar proposta">
-        <div id="prList" class="pr-list"></div>
+    <div id="propRegistroMount"></div>
+    <div id="propLegacyWrap" hidden>
+      <div class="toolbar">
+        <div style="flex:1;min-width:200px"><h2 style="margin:0">Gerador de propostas</h2><div class="muted" style="font-size:13px">Toda proposta abre primeiro na visualização. Depois de aprovada, pode ser exportada em PDF.</div></div>
+        <button class="btn primary" id="prNew" type="button">Nova proposta</button>
       </div>
-      <div id="prMain" style="min-width:0"></div>
+      <div class="pr-layout">
+        <div class="pr-list">
+          <input type="search" id="prQ" placeholder="Buscar cliente" aria-label="Buscar proposta">
+          <div id="prList" class="pr-list"></div>
+        </div>
+        <div id="prMain" style="min-width:0"></div>
+      </div>
     </div>
   </section>
 
