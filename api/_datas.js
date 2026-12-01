@@ -27,5 +27,15 @@ export function somarMeses(iso, meses) {
   alvo.setUTCDate(Math.min(dd, ultimo));
   return fmt(alvo);
 }
+export function penultimoDiaDoMes(iso) {
+  const [y, m] = iso.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(y, m, 0, 12)).getUTCDate();
+  return `${y}-${String(m).padStart(2, "0")}-${String(ultimo - 1).padStart(2, "0")}`;
+}
+export function proximoMesYm(iso) {
+  const [y, m] = iso.split("-").map(Number);
+  const alvo = new Date(Date.UTC(y, m, 1, 12));
+  return `${alvo.getUTCFullYear()}-${String(alvo.getUTCMonth() + 1).padStart(2, "0")}`;
+}
 export const br = iso => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
 export const brCurta = iso => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "");

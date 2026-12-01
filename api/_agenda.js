@@ -3,8 +3,9 @@
 // Agendas externas (.ics) continuam em docs (path = 'config/agenda') por serem lista pequena de configuração.
 import { sql } from "./_lib.js";
 import { novoId, clientesCarteira, usuariosAtivos, auditar } from "./_mdados.js";
-import { hojeLocal, somarDias, diasEntre } from "./_datas.js";
+import { hojeLocal, hojeSP, somarDias, diasEntre, br } from "./_datas.js";
 import { corpo, exigirMetodo, erro, negado, ok, quem } from "./_http.js";
+import { publicarAvisoSistema } from "./_avisos.js";
 import {
   TIPOS_AGENDA,
   agParseHora,
@@ -37,6 +38,7 @@ export function criarRotasAgenda({
   listarClientes = clientesCarteira,
   registrarAuditoria = auditar,
   hojeFn = hojeLocal,
+  notificarParticipantes = publicarAvisoSistema,
 } = {}) {
   const garantirMigracaoAgendaLegada = criarMigradorAgendaLegada(db, listarUsuarios);
 
@@ -329,6 +331,41 @@ export function criarRotasAgenda({
     }
 
     await salvarParticipantesEvento(id, d.participantes);
+    const antesSet = new Set(
+      (atual?.participantes || [])
+        .map(p => String(p.usuario_login || p.usuarioLogin || "").trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const autorLogin = String(autor.login || "").trim().toLowerCase();
+    const adicionados = [...new Set(
+      (d.participantes || [])
+        .map(p => String(p.usuarioLogin || "").trim().toLowerCase())
+        .filter(login => login && login !== autorLogin && !antesSet.has(login))
+    )];
+    if (adicionados.length && typeof notificarParticipantes === "function") {
+      const hoje = hojeSP();
+      const dataInicio = hoje <= d.dataDia ? hoje : d.dataDia;
+      const dataFim = d.dataDia >= dataInicio ? d.dataDia : dataInicio;
+      try {
+        await notificarParticipantes(
+          {
+            titulo: `Convite de agenda: ${d.titulo}`.slice(0, 140),
+            texto: `${autor.nome || autor.login} adicionou você ao compromisso "${d.titulo}" em ${br(d.dataDia)} das ${d.horaInicio} às ${d.horaFim}${clienteNome ? ` (${clienteNome})` : ""}.`,
+            publicoTipo: "pessoa",
+            publicoAlvo: adicionados,
+            dataInicio,
+            dataFim,
+            exigePopup: true,
+            origem: "agenda",
+            acaoRotulo: "Abrir Agenda",
+            acaoUrl: "/app?m=atendimento#agenda",
+          },
+          { db, listarUsuarios: async () => usuarios, hojeFn: () => dataInicio, autor }
+        );
+      } catch {
+        // Falha na notificação não impede o salvamento do compromisso na Agenda.
+      }
+    }
     const conflitos = await buscarConflitosNoDia({
       id,
       dataDia: d.dataDia,

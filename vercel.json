@@ -23,6 +23,10 @@
     {
       "source": "/api/cron/relatorio",
       "destination": "/api/m?r=tar/relatorio.cron"
+    },
+    {
+      "source": "/api/cron/avisos",
+      "destination": "/api/m?r=avi/avisos.cron"
     }
   ],
   "crons": [
@@ -33,6 +37,10 @@
     {
       "path": "/api/cron/pecas",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/avisos",
+      "schedule": "0 12 * * *"
     },
     {
       "path": "/api/cron/relatorio",
