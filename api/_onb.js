@@ -10,6 +10,7 @@ import { tokenEnvioDireto, infoArquivo, lerArquivo, linkTemporario, enviar, nome
 import { lerArquivoDrive, googleConfigurado } from "./_google.js";
 import { perguntarJSON, ErroIA, MSG_IA } from "./_ia.js";
 import { contratoDoOnboarding } from "./_adm.js";
+import { inserirCarteiraAoAnexarContrato, enriquecerCarteiraComFicha } from "./_onb_automacao.js";
 import { hojeLocal } from "./_datas.js";
 import { corpo, exigirMetodo as so, quem, negado as negadoHttp } from "./_http.js";
 
@@ -56,8 +57,22 @@ async function contratoConfirmar(u, req, res) {
   const pdf = { chave, nome: txt(b.nome, 160) || chave.split("/").pop(), tamanho: info.tamanho, em, por: quem(u) };
   const patch = { contratoPdf: pdf, contratoArquivo: pdf.nome, contratoPdfAnteriores: o.contratoPdf ? [...(o.contratoPdfAnteriores || []), o.contratoPdf] : (o.contratoPdfAnteriores || []) };
   await mesclarOnb(o.id, patch);
-  const g = await enviarGerenciamento({ ...o, ...patch }, u);
-  return res.json({ ok: true, arquivo: { nome: pdf.nome, tamanho: pdf.tamanho, em }, gerenciamento: g });
+  const atualizado = { ...o, ...patch };
+  let cart = null;
+  try {
+    cart = await inserirCarteiraAoAnexarContrato(atualizado, u);
+  } catch (e) {
+    console.error("[onb] carteira:", String(e?.message || e).slice(0, 120));
+    cart = { ok: false, erro: "Não deu para inserir o cliente na Carteira agora. Você pode inserir na etapa Carteira." };
+  }
+  const pronto = (await lerOnb(o.id)) || atualizado;
+  const g = await enviarGerenciamento(pronto, u);
+  return res.json({
+    ok: true,
+    arquivo: { nome: pdf.nome, tamanho: pdf.tamanho, em },
+    gerenciamento: g,
+    carteira: cart ? { ok: !!cart.ok, criado: !!cart.criado, clienteId: cart.clienteId || "", meses: cart.meses || [], motivo: cart.motivo || "", erro: cart.erro || "" } : null,
+  });
 }
 async function enviarGerenciamento(o, u) {
   try {
@@ -174,6 +189,7 @@ async function contratoAplicar(u, req, res) {
   if (!o.etapas?.contrato?.ok) patch.etapas = { contrato: { ok: true, em } };
   await mesclarOnb(o.id, patch);
   const novo = await lerOnb(o.id);
+  await enriquecerCarteiraComFicha(novo).catch(() => {});
   const g = await enviarGerenciamento(novo, u);
   return res.json({ ok: true, aplicados: Object.keys(ficha).length, gerenciamento: g });
 }

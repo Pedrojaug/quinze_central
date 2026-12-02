@@ -404,10 +404,25 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-02-v1",
+      versao: "Edição #04",
+      data: "02/12/2026",
+      dataCurta: "Hoje · 02 dez",
+      tituloCurto: "Onboarding automático e Carteira ajustada",
+      titulo: "Proposta aceita abre o Onboarding sozinha e o contrato já coloca o cliente na Carteira!",
+      resumo: "Menos trabalho repetitivo ao fechar um cliente novo! Hoje automatizamos a passagem de Propostas para o Onboarding, Contratos e Carteira, além de corrigir a carteira de novembro.",
+      itens: [
+        { emoji: "🚀", destaque: true, area: "atendimento", abas: ["prop", "onb"], onde: "Atendimento › Propostas e Onboarding", titulo: "Proposta aceita abre o Onboarding sozinha", texto: "Ao marcar uma proposta de contrato como Aceita, a Central já cria o Onboarding do cliente com a primeira etapa concluída e libera um botão rápido para abrir o acompanhamento." },
+        { emoji: "📄", destaque: true, area: "atendimento", abas: ["onb", "cli"], onde: "Atendimento › Onboarding", titulo: "Contrato assinado já inclui o cliente na Carteira", texto: "Anexou o PDF do contrato assinado? O arquivo vai para Contratos, o cliente entra na Carteira do mês e o Onboarding continua aberto para você concluir boas-vindas, briefing e planejamento." },
+        { emoji: "🗂️", area: "atendimento", abas: ["cli"], onde: "Atendimento › Clientes", titulo: "Carteira de novembro corrigida e proteção de ano", texto: "Corrigimos a carteira de novembro (ajustada para 2026) e adicionamos uma confirmação extra ao abrir meses muito distantes, evitando cadastro no ano errado." },
+        { emoji: "🔗", area: "administrativo", abas: ["contratos"], onde: "Administrativo › Contratos", titulo: "Contratos do Onboarding já chegam ligados à Carteira", texto: "Quando o PDF assinado sobe pelo Onboarding, ele já entra em Contratos vinculado ao cliente na Carteira e atualiza na hora a lista de clientes sem contrato." }
+      ]
+    },
+    {
       id: "2026-12-01-v8",
       versao: "Edição #03",
       data: "01/12/2026",
-      dataCurta: "Hoje · 01 dez",
+      dataCurta: "01 dez 2026",
       tituloCurto: "Avisos, Agenda e Tarefas, Briefings e NPS",
       titulo: "Central mais organizada: novo módulo Agenda e Tarefas, Avisos, Briefings e NPS ligado à carteira!",
       resumo: "Muita coisa boa chegou hoje! Use o filtro abaixo para ver só o que faz parte da sua rotina ou explorar todas as novidades por setor.",

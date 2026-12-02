@@ -121,13 +121,22 @@ function criarResMock() {
   };
 }
 
-test("rotas de api/_propostas.js criam, atualizam status, excluem e bloqueiam perfil sem acesso", async () => {
+test("rotas de api/_propostas.js criam, atualizam status, abrem onboarding automático e bloqueiam perfil sem acesso", async () => {
   const mock = criarDbPropostasMock();
+  const aberturas = [];
   const rotas = criarRotasPropostas({
     db: mock.db,
     listarClientes: async () => [{ id: "c1", nome: "Cliente Alfa", atendimento: "ANA" }],
     registrarAuditoria: async () => {},
     hojeFn: () => "2026-12-01",
+    abrirOnboarding: async (p) => {
+      if (p.tipo !== "contrato" || p.status !== "aceita") return { criado: false, onboardingId: "" };
+      if (p.onboarding_id) return { criado: false, onboardingId: p.onboarding_id };
+      const oid = `onb-${p.id}`;
+      p.onboarding_id = oid;
+      aberturas.push(oid);
+      return { criado: true, onboardingId: oid };
+    },
   });
 
   const uAtend = { login: "ana", nome: "Ana", funcao: "atendimento", abas: ["prop"] };
@@ -145,18 +154,31 @@ test("rotas de api/_propostas.js criam, atualizam status, excluem e bloqueiam pe
   assert.equal(rCriar.statusCode, 200);
   const id = rCriar.body.proposta.id;
   assert.equal(rCriar.body.proposta.status, "enviada");
+  assert.equal(rCriar.body.onboardingCriado, false);
 
   const rStatus = criarResMock();
   await rotas.status(uAtend, { method: "POST", body: { id, status: "aceita" } }, rStatus);
   assert.equal(rStatus.statusCode, 200);
   assert.equal(rStatus.body.proposta.status, "aceita");
+  assert.equal(rStatus.body.onboardingCriado, true);
+  assert.equal(rStatus.body.proposta.onboardingId, `onb-${id}`);
   assert.ok(rStatus.body.proposta.decisaoEm);
+
+  // Job extra aceita NÃO abre onboarding automático
+  const rJob = criarResMock();
+  await rotas.salvar(uAtend, {
+    method: "POST",
+    body: { tipo: "job_extra", clienteNome: "Cliente Alfa", valor: 900, dataEnvio: "2026-12-01", status: "aceita" },
+  }, rJob);
+  assert.equal(rJob.statusCode, 200);
+  assert.equal(rJob.body.onboardingCriado, false);
+  assert.equal(aberturas.length, 1);
 
   const rIni = criarResMock();
   await rotas.inicio(uAtend, { method: "GET", query: {} }, rIni);
   assert.equal(rIni.statusCode, 200);
-  assert.equal(rIni.body.kpis.aceitas, 1);
-  assert.equal(rIni.body.kpis.valorAceitas, 3500);
+  assert.equal(rIni.body.kpis.aceitas, 2);
+  assert.equal(rIni.body.kpis.valorAceitas, 4400);
 
   const rExc = criarResMock();
   await rotas.excluir(uAtend, { method: "POST", body: { id } }, rExc);
