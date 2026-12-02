@@ -125,6 +125,7 @@
               <td>
                 <div class="pro-acts">
                   ${p.status === "enviada" ? `<button type="button" class="btn small" data-st="aceita" title="Marcar como aceita">Aceita</button><button type="button" class="btn small" data-st="recusada" title="Marcar como recusada">Recusada</button>` : ""}
+                  ${p.onboardingId ? `<button type="button" class="btn small primary" data-onb="${esc(p.onboardingId)}" title="Abrir cliente no Onboarding">Abrir Onboarding</button>` : ""}
                   <button type="button" class="btn small" data-ed="${esc(p.id)}">Editar</button>
                   <button type="button" class="btn small danger" data-del="${esc(p.id)}">Excluir</button>
                 </div>
@@ -161,7 +162,7 @@
           $("#pfSalvar").disabled = true;
           $("#pfMsg").textContent = "Salvando…";
           try {
-            await api.post("salvar", {
+            const resp = await api.post("salvar", {
               id: p.id || "",
               tipo: $("#pfTipo").value,
               clienteId: cli ? cli.id : (p.clienteId || ""),
@@ -171,7 +172,7 @@
               status: $("#pfSt").value,
               obs: $("#pfObs").value,
             });
-            ctx.toast(p.id ? "Proposta atualizada" : "Proposta registrada");
+            ctx.toast(resp?.onboardingCriado ? "Proposta aceita! Onboarding aberto automaticamente" : (p.id ? "Proposta atualizada" : "Proposta registrada"));
             $("#proFormBox").innerHTML = "";
             await carregar();
           } catch (e) {
@@ -210,11 +211,23 @@
         if (!tr) return;
         const id = tr.dataset.id;
 
+        const onbBtn = ev.target.closest("[data-onb]");
+        if (onbBtn) {
+          const onbId = onbBtn.dataset.onb;
+          try { localStorage.setItem("onb-sel", onbId); } catch {}
+          window.dispatchEvent(new CustomEvent("qz:abrir-onboarding", { detail: { id: onbId } }));
+          const tab = document.querySelector('nav.tabs button[data-tab="onb"]');
+          if (tab && !tab.hidden) { tab.click(); window.scrollTo({ top: 0 }); }
+          return;
+        }
+
         const stBtn = ev.target.closest("[data-st]");
         if (stBtn) {
           try {
-            await api.post("status", { id, status: stBtn.dataset.st });
-            ctx.toast(`Proposta marcada como ${rotuloStatus(stBtn.dataset.st).toLowerCase()}`);
+            const resp = await api.post("status", { id, status: stBtn.dataset.st });
+            ctx.toast(resp?.onboardingCriado
+              ? "Proposta aceita! Onboarding aberto automaticamente"
+              : `Proposta marcada como ${rotuloStatus(stBtn.dataset.st).toLowerCase()}`);
             await carregar();
           } catch (e) { ctx.toast(e.message); }
           return;

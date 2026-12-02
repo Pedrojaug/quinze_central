@@ -158,6 +158,7 @@ export async function contratoDoOnboarding(o, u, { origem = "onboarding" } = {})
   c.atualizadoEm = em; c.atualizadoPor = quem(u);
   await gravar(M, "contratos", id, c);
   await auditar(u, M, "contrato.onboarding." + acao, id, { onboarding: o.id, origem });
+  await atualizarAvisoContratosFaltantes({ db: sql, listarClientes: clientesCarteira, listarContratos: () => listar(M, "contratos") }).catch(() => {});
   return { id, acao, em };
 }
 // Gestão: importa os contratos dos onboardings que já têm contrato anexado (PDF guardado ou link), sem duplicar.

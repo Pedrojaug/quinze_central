@@ -102,7 +102,13 @@
       });
       const r = await onbApi("contrato.confirmar", {id: o.id, chave: t.chave, nome: file.name});
       obEnvio = null;
-      obPdfNote = r.gerenciamento?.erro ? {cls:"warn", t:"PDF guardado. " + r.gerenciamento.erro} : {cls:"ok", t:"PDF guardado e enviado ao Gerenciamento de contratos. Agora clique em \"Ler contrato e preencher\"."};
+      if (r.gerenciamento?.erro) {
+        obPdfNote = {cls:"warn", t:"PDF guardado. " + r.gerenciamento.erro + (r.carteira?.ok ? " Cliente incluído na Carteira." : "")};
+      } else if (r.carteira?.ok) {
+        obPdfNote = {cls:"ok", t:"PDF guardado, enviado para Contratos e cliente incluído na Carteira! Agora clique em \"Ler contrato e preencher\" para completar a ficha."};
+      } else {
+        obPdfNote = {cls:"ok", t:"PDF guardado e enviado ao Gerenciamento de contratos." + (r.carteira?.erro ? " " + r.carteira.erro : "") + " Agora clique em \"Ler contrato e preencher\"."};
+      }
       renderOnbDetail();
     } catch(e) { obEnvio = null; obPdfNote = {cls:"warn", t: e.message + " Os campos abaixo continuam editáveis à mão."}; renderOnbDetail(); }
   }

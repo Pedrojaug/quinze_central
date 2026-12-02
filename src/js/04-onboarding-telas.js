@@ -632,6 +632,17 @@
     finally { if (btn) btn.disabled = false; }
   }
 
+  window.addEventListener("qz:abrir-onboarding", ev => {
+    const id = ev?.detail?.id;
+    if (!id) return;
+    obSel = id;
+    const achado = obs.find(x => x.id === id);
+    obFilter = achado?.status === "concluido" ? "concluido" : "andamento";
+    obExcluirArm = null; obPdfNote = null; obLeitura = null;
+    try { localStorage.setItem("onb-sel", id); } catch {}
+    renderOnbList(); renderOnbDetail();
+  });
+
   // Novo onboarding
   function openObNew(){
     if (!db) { toast("Sem conexão com o banco de dados."); return; }

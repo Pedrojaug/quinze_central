@@ -12,6 +12,7 @@ import {
   calcularKpisPropostas,
   serializarProposta,
 } from "./_propostas_regras.js";
+import { garantirOnboardingDaProposta } from "./_onb_automacao.js";
 
 const podePropostas = u => ["mestre", "gestao", "atendimento"].includes(perfilDe(u)) || (u?.abas || []).includes("prop");
 
@@ -24,6 +25,7 @@ export function criarRotasPropostas({
   listarClientes = clientesCarteira,
   registrarAuditoria = auditar,
   hojeFn = hojeSP,
+  abrirOnboarding = (p, u) => garantirOnboardingDaProposta(p, u, { db, registrarAuditoria }),
 } = {}) {
   const comAcesso = (metodo, fn) => async (u, req, res) => {
     if (!exigirMetodo(req, res, metodo)) return;
@@ -144,13 +146,24 @@ export function criarRotasPropostas({
       salva = row;
     }
 
+    let onb = { criado: false, onboardingId: salva.onboarding_id || "" };
+    if (salva.status === "aceita") {
+      onb = await abrirOnboarding(salva, u);
+      if (onb?.onboardingId) salva = { ...salva, onboarding_id: onb.onboardingId };
+    }
+
     await registrarAuditoria(u, "atendimento", atual ? "proposta.alterar" : "proposta.criar", id, {
       cliente: d.clienteNome,
       tipo: d.tipo,
       status: d.status,
+      onboardingCriado: !!onb?.criado,
     });
 
-    return ok(res, { proposta: serializarProposta(salva) });
+    return ok(res, {
+      proposta: serializarProposta(salva),
+      onboardingCriado: !!onb?.criado,
+      onboardingId: onb?.onboardingId || "",
+    });
   }
 
   async function status(u, req, res) {
@@ -182,8 +195,22 @@ export function criarRotasPropostas({
     `;
     if (!rows.length) return erro(res, 404, "nao_encontrado", "Proposta não encontrada.");
 
-    await registrarAuditoria(u, "atendimento", "proposta.status", id, { status: novoStatus });
-    return ok(res, { proposta: serializarProposta(rows[0]) });
+    let salva = rows[0];
+    let onb = { criado: false, onboardingId: salva.onboarding_id || "" };
+    if (salva.status === "aceita") {
+      onb = await abrirOnboarding(salva, u);
+      if (onb?.onboardingId) salva = { ...salva, onboarding_id: onb.onboardingId };
+    }
+
+    await registrarAuditoria(u, "atendimento", "proposta.status", id, {
+      status: novoStatus,
+      onboardingCriado: !!onb?.criado,
+    });
+    return ok(res, {
+      proposta: serializarProposta(salva),
+      onboardingCriado: !!onb?.criado,
+      onboardingId: onb?.onboardingId || "",
+    });
   }
 
   async function excluir(u, req, res) {
