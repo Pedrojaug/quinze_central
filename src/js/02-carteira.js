@@ -134,6 +134,10 @@
     const ym = ($("#nm_month").value || "").trim();
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) { $("#nm_err").textContent = "Informe um mês válido no formato AAAA-MM (ex.: 2026-11)."; return; }
     if (months.includes(ym)) { $("#nm_err").textContent = `Já existe uma carteira de ${mLabel(ym).toLowerCase()}. Selecione no topo para editar.`; return; }
+    const now = new Date();
+    const [ySel, mSel] = ym.split("-").map(Number);
+    const diffMeses = (ySel - now.getFullYear()) * 12 + (mSel - (now.getMonth() + 1));
+    if (diffMeses > 3 && !confirm(`Você está criando a carteira de ${mLabel(ym).toLowerCase()}, que fica ${diffMeses} meses à frente do mês atual. Confirmar?`)) return;
     const copy = months.length > 0 && document.querySelector('input[name="nm_src"]:checked').value === "copy";
     const srcYm = copy ? (months.length > 1 ? $("#nm_copyFrom").value : (cur || months[0])) : "";
     const btn = $("#nmSave"), cancel = $("#nmCancel");

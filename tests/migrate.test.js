@@ -133,10 +133,10 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   assert.equal(rPulo.ok, true);
   assert.equal(rPulo.pulado, true);
 
-  // Com DATABASE_URL e versões 8, 9, 10, 11, 12 e 13 já aplicadas -> aplica somente 014_criar_propostas.sql
+  // Com DATABASE_URL e versões 8 a 14 já aplicadas -> aplica somente 015_corrigir_carteira_novembro_2027.sql
   const executadas = [];
   const criarSqlMock = () => {
-    const fn = async () => [{ versao: 7 }, { versao: 8 }, { versao: 9 }, { versao: 10 }, { versao: 11 }, { versao: 12 }, { versao: 13 }];
+    const fn = async () => [{ versao: 7 }, { versao: 8 }, { versao: 9 }, { versao: 10 }, { versao: 11 }, { versao: 12 }, { versao: 13 }, { versao: 14 }];
     fn.transaction = async cb => {
       const txn = { query: (sql, params) => ({ sql, params }) };
       const batch = cb(txn);
@@ -155,11 +155,26 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   });
   assert.equal(rOk.ok, true);
   assert.equal(rOk.pulado, false);
-  assert.deepEqual(rOk.aplicadas, ["014_criar_propostas.sql"]);
+  assert.deepEqual(rOk.aplicadas, ["015_corrigir_carteira_novembro_2027.sql"]);
   assert.equal(executadas.length, 1);
+  assert.equal(executadas[0].length, 6); // 5 comandos da 015 + INSERT em schema_migrations
   const ultimoCmd = executadas[0].at(-1);
   assert.match(ultimoCmd.sql, /INSERT INTO schema_migrations/i);
   assert.match(ultimoCmd.sql, /\$1::int/);
   assert.match(ultimoCmd.sql, /\$2::text/);
-  assert.deepEqual(ultimoCmd.params, [14, "criar_propostas"]);
+  assert.deepEqual(ultimoCmd.params, [15, "corrigir_carteira_novembro_2027"]);
+});
+
+test("migration 015 move meses/2027-11 para meses/2026-11 com tombstones e seq para /api/sync", () => {
+  const arq = path.join(process.cwd(), "migrations", "015_corrigir_carteira_novembro_2027.sql");
+  const sql = fs.readFileSync(arq, "utf8");
+  const cmds = dividirComandosSql(sql);
+  assert.equal(cmds.length, 5);
+  assert.match(cmds[0], /meses\/2026-11/i);
+  assert.match(cmds[0], /meses\/2027-11/i);
+  assert.match(cmds[1], /regexp_replace\(path,\s*'\^meses\/2027-11\/',\s*'meses\/2026-11\/'\)/i);
+  assert.match(cmds[2], /deleted\s*=\s*true/i);
+  assert.match(cmds[2], /nextval\('docs_seq'\)/i);
+  assert.match(cmds[3], /copiadoDe/i);
+  assert.match(cmds[4], /inseridoEmCarteira/i);
 });
