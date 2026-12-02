@@ -157,9 +157,24 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   assert.equal(rOk.pulado, false);
   assert.deepEqual(rOk.aplicadas, ["015_corrigir_carteira_novembro_2027.sql"]);
   assert.equal(executadas.length, 1);
+  assert.equal(executadas[0].length, 6); // 5 comandos da 015 + INSERT em schema_migrations
   const ultimoCmd = executadas[0].at(-1);
   assert.match(ultimoCmd.sql, /INSERT INTO schema_migrations/i);
   assert.match(ultimoCmd.sql, /\$1::int/);
   assert.match(ultimoCmd.sql, /\$2::text/);
   assert.deepEqual(ultimoCmd.params, [15, "corrigir_carteira_novembro_2027"]);
+});
+
+test("migration 015 move meses/2027-11 para meses/2026-11 com tombstones e seq para /api/sync", () => {
+  const arq = path.join(process.cwd(), "migrations", "015_corrigir_carteira_novembro_2027.sql");
+  const sql = fs.readFileSync(arq, "utf8");
+  const cmds = dividirComandosSql(sql);
+  assert.equal(cmds.length, 5);
+  assert.match(cmds[0], /meses\/2026-11/i);
+  assert.match(cmds[0], /meses\/2027-11/i);
+  assert.match(cmds[1], /regexp_replace\(path,\s*'\^meses\/2027-11\/',\s*'meses\/2026-11\/'\)/i);
+  assert.match(cmds[2], /deleted\s*=\s*true/i);
+  assert.match(cmds[2], /nextval\('docs_seq'\)/i);
+  assert.match(cmds[3], /copiadoDe/i);
+  assert.match(cmds[4], /inseridoEmCarteira/i);
 });
