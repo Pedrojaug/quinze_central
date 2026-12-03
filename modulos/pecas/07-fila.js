@@ -7,7 +7,7 @@
       <button class="btn" type="button" data-x="apagar-fila" style="color:var(--danger);border-color:rgba(192,39,26,.35)">🗑️ Apagar fila (Senha mestre)</button></div>
       <div data-box="notif-mencoes"></div>
       <div class="pc-filtros">
-        <label>Status<select data-x="st"><option value="pendente">Pendentes (inclui reenviadas)</option><option value="">Todas</option>
+        <label>Status<select data-x="st"><option value="" selected>Todas</option><option value="pendente">Pendentes (inclui reenviadas)</option>
           <option value="aprovada">Aprovadas</option><option value="alteracao_solicitada">Alteração solicitada</option><option value="reprovada">Reprovadas</option></select></label>
         <label>Menções<select data-x="f-mencao">
           <option value="">Todas as peças</option>
