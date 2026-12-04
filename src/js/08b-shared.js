@@ -90,12 +90,20 @@
       }
       return j;
     }
-    const criarApi = modulo => (acao, body, opt) => api(modulo, acao, body, opt);
+    const criarApi = modulo => {
+      const fn = (acao, body, opt) => api(modulo, acao, body, opt);
+      fn.get = (acao, query, opt = {}) => api(modulo, acao, undefined, { ...opt, method: "GET", query: query || opt.query });
+      fn.post = (acao, body = {}, opt = {}) => api(modulo, acao, body, { ...opt, method: "POST" });
+      return fn;
+    };
 
     const TONS_BADGE = new Set(["neutro", "info", "ok", "warn", "danger"]);
     const carregando = (msg = "Carregando…") => `<div class="qz-state">${esc(msg)}</div>`;
     const vazio = (msg = "Nenhum registro encontrado.", detalhe = "") => `<div class="qz-empty"><b>${esc(msg)}</b>${detalhe ? `<div>${esc(detalhe)}</div>` : ""}</div>`;
-    const erroBox = (msg = "Não foi possível carregar os dados.") => `<div class="note warn">${esc(msg)}</div>`;
+    const erroBox = (msg = "Não foi possível carregar os dados.") => {
+      const texto = msg && typeof msg === "object" && "message" in msg ? msg.message : msg;
+      return `<div class="note warn">${esc(texto || "Não foi possível carregar os dados.")}</div>`;
+    };
     const badge = (texto, tom = "neutro") => `<span class="qz-badge qz-badge-${TONS_BADGE.has(tom) ? tom : "neutro"}">${esc(texto)}</span>`;
     function armarConfirmacao(btn, { rotulo = "Confirmar?", timeoutMs = 4000 } = {}) {
       if (!btn) return false;
