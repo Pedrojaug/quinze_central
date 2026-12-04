@@ -71,6 +71,16 @@ test("QZ.api e QZ.criarApi montam query, enviam POST e padronizam erros HTTP", a
   assert.equal(chamadas[2].init.method, "POST");
   assert.equal(chamadas[2].init.body, '{"nome":"Teste"}');
 
+  // Atalhos .get() e .post() usados por Kanban, Propostas e Briefings
+  await csApi.get("inicio", { mes: "2026-12", vazio: "" });
+  assert.equal(chamadas[3].url, "/api/m?r=cs/inicio&mes=2026-12");
+  assert.equal(chamadas[3].init.method, "GET");
+
+  await csApi.post("mover", { id: "kb-1", coluna: "elaborando" });
+  assert.equal(chamadas[4].url, "/api/m?r=cs/mover");
+  assert.equal(chamadas[4].init.method, "POST");
+  assert.equal(chamadas[4].init.body, '{"id":"kb-1","coluna":"elaborando"}');
+
   await assert.rejects(() => csApi("erro400"), err => err.status === 400 && err.code === "dados_invalidos" && err.message === "Campo obrigatório");
   await assert.rejects(() => csApi("falha429"), err => err.status === 429 && /Muitas requisições/i.test(err.message));
   await assert.rejects(() => csApi("unauth"), err => err.status === 401 && err.code === "unauthenticated");
@@ -81,6 +91,7 @@ test("QZ.ui gera badges, estados, paginação e armarConfirmacao em dois cliques
   assert.equal(ui.carregando("Buscando…"), '<div class="qz-state">Buscando…</div>');
   assert.equal(ui.vazio("Nada aqui", "Tente filtrar"), '<div class="qz-empty"><b>Nada aqui</b><div>Tente filtrar</div></div>');
   assert.equal(ui.erroBox("<Falha>"), '<div class="note warn">&lt;Falha&gt;</div>');
+  assert.equal(ui.erroBox(new Error("Sem conexão")), '<div class="note warn">Sem conexão</div>');
   assert.equal(ui.badge("Pago", "ok"), '<span class="qz-badge qz-badge-ok">Pago</span>');
   assert.equal(ui.badge("Estranho", "hack\"onclick=1"), '<span class="qz-badge qz-badge-neutro">Estranho</span>');
 
