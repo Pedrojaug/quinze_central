@@ -1,0 +1,535 @@
+// Agenda e Tarefas > Kanban (Task #9): rotas /api/m?r=kan/<acao>.
+import crypto from "node:crypto";
+import { sql } from "./_lib.js";
+import { perfilDe, ehGestao, podeEnviarPecas } from "./_modules.js";
+import { novoId, clientesCarteiraComMes, usuariosAtivos, ler, gravar, auditar, txt } from "./_mdados.js";
+import { tokenEnvioDireto, guardar } from "./_arquivos.js";
+import { MAX_BYTES_DIRETO, MAX_BYTES_SERVIDOR, montarChavePeca, validarUploadBase64 } from "./_pecas_upload.js";
+import { guardarBlobNoBanco } from "./_pecas_blobs_db.js";
+import { hojeSP } from "./_datas.js";
+import { corpo, exigirMetodo, erro, negado, ok, quem } from "./_http.js";
+import {
+  COLUNAS_KANBAN,
+  FORMATOS_PADRAO,
+  INSTRUCOES_CAMPOS,
+  idKanbanValido,
+  mesIsoValido,
+  normalizarFormatos,
+  validarEntradaTarefa,
+  validarTransicaoColuna,
+  calcularEntregaKanbanMes,
+  serializarTarefaKanban,
+  serializarEventoKanban,
+} from "./_kanban_regras.js";
+import {
+  conferirArquivosKanban,
+  conferirLinksKanban,
+  enviarTarefaParaAprovacaoPecas,
+  aplicarDecisaoCliente,
+} from "./_kanban_pecas.js";
+import { obterBriefingCliente } from "./_briefings.js";
+import { SECOES_BRIEFING } from "./_briefings_regras.js";
+
+const TODOS_PERFIS = ["mestre", "gestao", "coordenador", "atendimento", "social", "diretor_arte"];
+const podeKanban = u => TODOS_PERFIS.includes(perfilDe(u)) || (u?.abas || []).includes("kanban");
+const podeDecidirCliente = u => ["mestre", "gestao", "coordenador", "atendimento", "social"].includes(perfilDe(u));
+const podeGerirCarteira = u => ["mestre", "gestao", "atendimento", "social"].includes(perfilDe(u)) || (u?.abas || []).includes("cli");
+
+function ehErroTabelaAusente(e) {
+  return e?.code === "42P01" || /relation ["']?kanban_(tarefas|eventos)["']? does not exist/i.test(String(e?.message || ""));
+}
+
+export function criarRotasKanban({
+  db = sql,
+  listarClientesComMes = mes => clientesCarteiraComMes(mes, db),
+  listarUsuarios = usuariosAtivos,
+  lerConfigFormatos = () => ler("kanban", "config", "formatos"),
+  gravarConfigFormatos = doc => gravar("kanban", "config", "formatos", doc),
+  enviarParaPecas = enviarTarefaParaAprovacaoPecas,
+  conferirArquivos = conferirArquivosKanban,
+  conferirLinks = conferirLinksKanban,
+  decidirCliente = aplicarDecisaoCliente,
+  registrarAuditoria = auditar,
+  hojeFn = hojeSP,
+} = {}) {
+  const comAcesso = (metodo, fn, checarPerm = podeKanban) => async (u, req, res) => {
+    if (!exigirMetodo(req, res, metodo)) return;
+    if (!checarPerm(u)) return negado(res, "Sem acesso ao Kanban de tarefas.");
+    try {
+      return await fn(u, req, res);
+    } catch (e) {
+      if (ehErroTabelaAusente(e)) {
+        return erro(res, 503, "migration_pendente", "O Kanban aguarda a aplicação da migration 016 no banco de dados.");
+      }
+      throw e;
+    }
+  };
+
+  async function obterFormatos() {
+    const cfg = (await lerConfigFormatos()) || {};
+    return normalizarFormatos(cfg.extras || []);
+  }
+
+  async function inicio(u, req, res) {
+    const hoje = hojeFn();
+    const mesParam = String(req.query?.mes || "");
+    const mes = mesIsoValido(mesParam) ? mesParam : hoje.slice(0, 7);
+
+    const [cartRes, todosUsers, formatos, rowsMes, rMeses] = await Promise.all([
+      listarClientesComMes(mes),
+      listarUsuarios(),
+      obterFormatos(),
+      db`
+        SELECT *
+        FROM kanban_tarefas
+        WHERE mes_producao = ${mes} AND NOT excluido
+        ORDER BY ordem ASC, criado_em DESC
+      `,
+      db`SELECT DISTINCT mes_producao FROM kanban_tarefas WHERE NOT excluido ORDER BY mes_producao DESC`,
+    ]);
+
+    const equipe = (todosUsers || [])
+      .filter(x => x.login && x.login !== "equipe.inteligentte")
+      .map(x => ({
+        login: x.login,
+        nome: x.nome || x.login,
+        funcao: perfilDe(x),
+        avatar: x.avatar || null,
+        ehDa: ["diretor_arte", "coordenador", "gestao", "mestre"].includes(perfilDe(x)),
+        podeDecidir: ["coordenador", "gestao", "mestre"].includes(perfilDe(x)),
+      }));
+
+    const tarefas = (rowsMes || []).map(serializarTarefaKanban);
+    const entrega = calcularEntregaKanbanMes(tarefas, cartRes.clientes || []);
+    const meses = [...new Set([hoje.slice(0, 7), mes, ...(rMeses || []).map(x => x.mes_producao).filter(mesIsoValido)])].sort().reverse();
+
+    return ok(res, {
+      mes,
+      meses,
+      hoje,
+      colunas: COLUNAS_KANBAN,
+      formatos,
+      formatosPadrao: FORMATOS_PADRAO,
+      instrucoes: INSTRUCOES_CAMPOS,
+      clientes: (cartRes.clientes || []).map(c => ({
+        id: c.id,
+        nome: c.nome,
+        atendimento: c.atendimento || "",
+        social: c.social || "",
+        conteudos: Number(c.conteudos) || 0,
+        motions: Number(c.motions) || 0,
+      })),
+      equipe,
+      diretoresArte: equipe.filter(x => x.funcao === "diretor_arte" || x.ehDa),
+      tarefas,
+      entrega,
+      permissoes: {
+        login: u.login,
+        nome: u.nome || u.login,
+        funcao: perfilDe(u),
+        ehGestao: ehGestao(u),
+        podeEnviarAprovacao: podeEnviarPecas(u),
+        podeDecidirCliente: podeDecidirCliente(u),
+      },
+    });
+  }
+
+  async function detalhe(u, req, res) {
+    const id = String(req.query?.id || "").trim();
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+    const rows = await db`SELECT * FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!rows.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const eventos = await db`
+      SELECT * FROM kanban_eventos
+      WHERE tarefa_id = ${id}
+      ORDER BY criado_em DESC
+      LIMIT 40
+    `;
+    return ok(res, {
+      tarefa: serializarTarefaKanban(rows[0]),
+      eventos: (eventos || []).map(serializarEventoKanban),
+    });
+  }
+
+  async function salvar(u, req, res) {
+    const b = corpo(req);
+    const idInf = b.id ? String(b.id).trim() : "";
+    if (idInf && !idKanbanValido(idInf)) return erro(res, 400, "id_invalido", "Identificador de tarefa inválido.");
+
+    const hoje = hojeFn();
+    const formatos = await obterFormatos();
+    const v = validarEntradaTarefa(b, { mesPadrao: hoje.slice(0, 7), formatosPermitidos: formatos });
+    if (!v.ok) return erro(res, 400, v.code, v.erro, { campo: v.campo });
+    const d = v.dados;
+
+    let atual = null;
+    if (idInf) {
+      const rAtual = await db`SELECT * FROM kanban_tarefas WHERE id = ${idInf} AND NOT excluido LIMIT 1`;
+      if (!rAtual.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+      atual = rAtual[0];
+    }
+
+    // Valida cliente ativo da Carteira (bloqueia clientes em onboarding fora da carteira e texto livre).
+    const [cartRes, todosUsers] = await Promise.all([listarClientesComMes(d.mesProducao), listarUsuarios()]);
+    const cli = (cartRes.clientes || []).find(c => c.id === d.clienteId);
+    if (!cli && !(atual && atual.cliente_id === d.clienteId)) {
+      return erro(res, 400, "cliente_fora_carteira", "Só é possível criar tarefas para clientes ativos da Carteira (clientes em onboarding entram após o contrato).");
+    }
+    const clienteNome = cli ? cli.nome : (atual?.cliente_nome || "");
+
+    // Valida responsável (usuário ativo do sistema).
+    const ativos = (todosUsers || []).filter(x => x.login && x.login !== "equipe.inteligentte");
+    const loginResp = d.responsavelLogin || atual?.responsavel_login || u.login;
+    const uResp = ativos.find(x => x.login === loginResp);
+    if (!uResp && !(atual && atual.responsavel_login === loginResp)) {
+      return erro(res, 400, "responsavel_invalido", "O responsável precisa ser um usuário ativo da Central.");
+    }
+    const respNome = uResp ? (uResp.nome || uResp.login) : (atual?.responsavel_nome || u.nome || u.login);
+
+    // Valida Diretor de Arte (quando informado).
+    let daLogin = d.diretorArteLogin;
+    let daNome = "";
+    if (daLogin) {
+      const uDa = ativos.find(x => x.login === daLogin);
+      if (!uDa && !(atual && atual.diretor_arte_login === daLogin)) {
+        return erro(res, 400, "da_invalido", "Diretor de arte não encontrado nos usuários ativos.");
+      }
+      daNome = uDa ? (uDa.nome || uDa.login) : (atual?.diretor_arte_nome || daLogin);
+    }
+
+    const autor = quem(u);
+    const id = idInf || `kb-${novoId()}`;
+    const dataPecaSql = d.dataPeca || null;
+    const prazoSql = d.prazo || null;
+    const colunaDesejada = b.coluna ? String(b.coluna).trim() : (atual ? atual.coluna : "a_fazer");
+
+    // Se pediu mudança de coluna junto com salvar, valida as travas antes de gravar!
+    if (atual && colunaDesejada !== atual.coluna) {
+      const candidato = {
+        ...atual,
+        tipo_midia: d.tipoMidia,
+        data_peca: d.dataPeca,
+        formato: d.formato,
+        titulo_resumo: d.tituloResumo,
+        diretor_arte_login: daLogin,
+        conteudo: d.conteudo,
+      };
+      const tr = validarTransicaoColuna(candidato, colunaDesejada);
+      if (!tr.ok) return erro(res, 400, tr.code, tr.erro, { faltantes: tr.faltantes });
+    } else if (!atual && !["a_fazer", "elaborando"].includes(colunaDesejada)) {
+      return erro(res, 400, "coluna_inicial", "Novas tarefas devem começar em A fazer ou Elaborando.");
+    }
+
+    let salva;
+    if (atual) {
+      const [row] = await db`
+        UPDATE kanban_tarefas
+        SET mes_producao = ${d.mesProducao},
+            cliente_id = ${d.clienteId},
+            cliente_nome = ${clienteNome},
+            coluna = ${colunaDesejada},
+            tipo_midia = ${d.tipoMidia},
+            data_peca = ${dataPecaSql}::date,
+            formato = ${d.formato},
+            titulo_resumo = ${d.tituloResumo},
+            titulo_card = ${d.tituloCard},
+            responsavel_login = ${loginResp},
+            responsavel_nome = ${respNome},
+            diretor_arte_login = ${daLogin},
+            diretor_arte_nome = ${daNome},
+            prazo = ${prazoSql}::date,
+            conteudo = ${JSON.stringify(d.conteudo)}::jsonb,
+            atualizado_por_login = ${autor.login},
+            atualizado_por_nome = ${autor.nome},
+            atualizado_em = now()
+        WHERE id = ${id} AND NOT excluido
+        RETURNING *
+      `;
+      salva = row;
+      if (colunaDesejada !== atual.coluna) {
+        await db`
+          INSERT INTO kanban_eventos (id, tarefa_id, tipo, de_coluna, para_coluna, autor_login, autor_nome)
+          VALUES (${`kev-${novoId()}`}, ${id}, 'mover', ${atual.coluna}, ${colunaDesejada}, ${autor.login}, ${autor.nome})
+        `;
+      }
+    } else {
+      const [row] = await db`
+        INSERT INTO kanban_tarefas (
+          id, mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
+          data_peca, formato, titulo_resumo, titulo_card,
+          responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
+          prazo, conteudo, criado_por_login, criado_por_nome, atualizado_por_login, atualizado_por_nome
+        )
+        VALUES (
+          ${id}, ${d.mesProducao}, ${d.clienteId}, ${clienteNome}, ${d.planejamentoId}, ${colunaDesejada}, ${d.tipoMidia},
+          ${dataPecaSql}::date, ${d.formato}, ${d.tituloResumo}, ${d.tituloCard},
+          ${loginResp}, ${respNome}, ${daLogin}, ${daNome},
+          ${prazoSql}::date, ${JSON.stringify(d.conteudo)}::jsonb, ${autor.login}, ${autor.nome}, ${autor.login}, ${autor.nome}
+        )
+        RETURNING *
+      `;
+      salva = row;
+      await db`
+        INSERT INTO kanban_eventos (id, tarefa_id, tipo, para_coluna, autor_login, autor_nome)
+        VALUES (${`kev-${novoId()}`}, ${id}, 'criar', ${colunaDesejada}, ${autor.login}, ${autor.nome})
+      `;
+    }
+
+    await registrarAuditoria(u, "operacao", atual ? "kanban.alterar" : "kanban.criar", id, {
+      cliente: clienteNome,
+      tipoMidia: d.tipoMidia,
+      coluna: colunaDesejada,
+    });
+
+    return ok(res, { tarefa: serializarTarefaKanban(salva) });
+  }
+
+  async function mover(u, req, res) {
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    const destino = String(b.coluna || "").trim();
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+
+    const rows = await db`SELECT * FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!rows.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const atual = rows[0];
+
+    const tr = validarTransicaoColuna(atual, destino, {
+      temAnexo: false,
+      motivo: txt(b.motivo, 1000),
+    });
+    if (!tr.ok) return erro(res, 400, tr.code, tr.erro, { faltantes: tr.faltantes });
+
+    if (atual.coluna === destino) {
+      return ok(res, { tarefa: serializarTarefaKanban(atual) });
+    }
+
+    const autor = quem(u);
+    const [salva] = await db`
+      UPDATE kanban_tarefas
+      SET coluna = ${destino},
+          atualizado_por_login = ${autor.login},
+          atualizado_por_nome = ${autor.nome},
+          atualizado_em = now()
+      WHERE id = ${id} AND NOT excluido
+      RETURNING *
+    `;
+    await db`
+      INSERT INTO kanban_eventos (id, tarefa_id, tipo, de_coluna, para_coluna, motivo, autor_login, autor_nome)
+      VALUES (${`kev-${novoId()}`}, ${id}, 'mover', ${atual.coluna}, ${destino}, ${txt(b.motivo, 1000)}, ${autor.login}, ${autor.nome})
+    `;
+    await registrarAuditoria(u, "operacao", "kanban.mover", id, { de: atual.coluna, para: destino });
+    return ok(res, { tarefa: serializarTarefaKanban(salva) });
+  }
+
+  async function enviarAprovacao(u, req, res) {
+    if (!podeEnviarPecas(u)) {
+      return negado(res, "Apenas Direção de arte, Coordenação, Gestão e Mestre podem anexar artes e enviar para Aprovação interna.");
+    }
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+
+    const rows = await db`SELECT * FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!rows.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const atual = rows[0];
+
+    const a = await conferirArquivos(u, b.arquivos);
+    if (a.erro) return erro(res, 400, "arquivos", a.erro);
+    const l = conferirLinks(b.links);
+    if (l.erro) return erro(res, 400, "links", l.erro);
+    const temAnexo = a.arquivos.length > 0 || l.links.length > 0;
+
+    const tr = validarTransicaoColuna(atual, "aprovacao_interna", { temAnexo });
+    if (!tr.ok) return erro(res, 400, tr.code, tr.erro, { faltantes: tr.faltantes });
+
+    const todosUsers = await listarUsuarios();
+    const loginsAprov = Array.isArray(b.aprovadores) ? b.aprovadores.map(x => String(x).trim()) : [];
+    const aprovadores = (todosUsers || [])
+      .filter(x => loginsAprov.includes(x.login) && ["coordenador", "gestao", "mestre"].includes(perfilDe(x)))
+      .map(quem);
+
+    const envio = await enviarParaPecas({
+      tarefa: atual,
+      u,
+      arquivos: a.arquivos,
+      links: l.links,
+      obsExtra: txt(b.obs, 1000),
+      aprovadores,
+    });
+
+    const autor = quem(u);
+    const [salva] = await db`
+      UPDATE kanban_tarefas
+      SET coluna = 'aprovacao_interna',
+          peca_id = ${envio.pecaId},
+          enviado_aprovacao_em = now(),
+          ultimo_motivo_recusa = '',
+          ultima_origem_recusa = '',
+          atualizado_por_login = ${autor.login},
+          atualizado_por_nome = ${autor.nome},
+          atualizado_em = now()
+      WHERE id = ${id} AND NOT excluido
+      RETURNING *
+    `;
+
+    await db`
+      INSERT INTO kanban_eventos (id, tarefa_id, tipo, de_coluna, para_coluna, motivo, peca_id, versao_peca, autor_login, autor_nome)
+      VALUES (${`kev-${novoId()}`}, ${id}, ${envio.reenvio ? "reenvio_aprovacao" : "envio_aprovacao"}, ${atual.coluna}, 'aprovacao_interna', ${txt(b.obs, 500)}, ${envio.pecaId}, ${envio.versao}, ${autor.login}, ${autor.nome})
+    `;
+
+    await registrarAuditoria(u, "operacao", "kanban.enviar_aprovacao", id, { pecaId: envio.pecaId, versao: envio.versao });
+    return ok(res, { tarefa: serializarTarefaKanban(salva), pecaId: envio.pecaId, versao: envio.versao });
+  }
+
+  async function decisaoCliente(u, req, res) {
+    if (!podeDecidirCliente(u)) {
+      return negado(res, "Apenas Atendimento, Social media, Coordenação e Gestão registram a decisão do cliente.");
+    }
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    const aprovado = b.decisao === "aprovada" || b.aprovado === true;
+    const recusado = b.decisao === "recusada" || b.aprovado === false;
+    if (!idKanbanValido(id) || (!aprovado && !recusado)) {
+      return erro(res, 400, "dados_invalidos", "Informe a tarefa e se o cliente aprovou ou recusou.");
+    }
+
+    const r = await decidirCliente({
+      tarefaId: id,
+      aprovado,
+      motivo: txt(b.motivo, 1000),
+      autor: quem(u),
+      db,
+    });
+    if (!r.ok) return erro(res, r.status || 400, r.code, r.erro);
+
+    await registrarAuditoria(u, "operacao", aprovado ? "kanban.cliente_aprovou" : "kanban.cliente_recusou", id, {
+      pecaId: r.tarefa?.peca_id || "",
+    });
+    return ok(res, { tarefa: serializarTarefaKanban(r.tarefa) });
+  }
+
+  async function excluir(u, req, res) {
+    const id = String(corpo(req).id || "").trim();
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+    const rows = await db`SELECT id, cliente_nome, criado_por_login FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!rows.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const p = perfilDe(u);
+    if (!["mestre", "gestao", "coordenador"].includes(p) && rows[0].criado_por_login !== u.login) {
+      return negado(res, "Só quem criou a tarefa, a Coordenação ou a Gestão pode excluí-la.");
+    }
+    const autor = quem(u);
+    await db`
+      UPDATE kanban_tarefas
+      SET excluido = true, atualizado_por_login = ${autor.login}, atualizado_por_nome = ${autor.nome}, atualizado_em = now()
+      WHERE id = ${id}
+    `;
+    await registrarAuditoria(u, "operacao", "kanban.excluir", id, { cliente: rows[0].cliente_nome });
+    return ok(res, { id });
+  }
+
+  async function formatosSalvar(u, req, res) {
+    if (!ehGestao(u)) return negado(res, "Apenas Gestão e Mestre podem acrescentar formatos de card.");
+    const b = corpo(req);
+    const extras = Array.isArray(b.extras) ? b.extras : [];
+    const todos = normalizarFormatos(extras);
+    const apenasExtras = todos.filter(f => !FORMATOS_PADRAO.some(p => p.toLowerCase() === f.toLowerCase()));
+    await gravarConfigFormatos({ extras: apenasExtras, atualizadoEm: new Date().toISOString(), atualizadoPor: quem(u) });
+    await registrarAuditoria(u, "operacao", "kanban.formatos", "formatos", { qtd: apenasExtras.length });
+    return ok(res, { formatos: todos, extras: apenasExtras });
+  }
+
+  async function clienteTarefasAbertas(u, req, res) {
+    const clienteId = txt(req.query?.clienteId, 120);
+    if (!clienteId) return ok(res, { total: 0, tarefas: [] });
+    const rows = await db`
+      SELECT id, titulo_card, coluna, mes_producao
+      FROM kanban_tarefas
+      WHERE cliente_id = ${clienteId} AND coluna <> 'aprovado_cliente' AND NOT excluido
+      ORDER BY mes_producao DESC, criado_em DESC
+    `;
+    return ok(res, {
+      total: (rows || []).length,
+      tarefas: (rows || []).map(r => ({ id: r.id, tituloCard: r.titulo_card, coluna: r.coluna, mesProducao: r.mes_producao })),
+    });
+  }
+
+  async function clienteAoRetirar(u, req, res) {
+    const b = corpo(req);
+    const clienteId = txt(b.clienteId, 120);
+    const acao = String(b.acao || "").trim(); // 'manter' | 'excluir'
+    if (!clienteId || !["manter", "excluir"].includes(acao)) {
+      return erro(res, 400, "dados_invalidos", "Informe o cliente e a decisão para as tarefas abertas.");
+    }
+    if (acao === "manter") {
+      await registrarAuditoria(u, "operacao", "kanban.cliente_retirado_manter", clienteId);
+      return ok(res, { acao: "manter", afetadas: 0 });
+    }
+    const autor = quem(u);
+    const rows = await db`
+      UPDATE kanban_tarefas
+      SET excluido = true, atualizado_por_login = ${autor.login}, atualizado_por_nome = ${autor.nome}, atualizado_em = now()
+      WHERE cliente_id = ${clienteId} AND coluna <> 'aprovado_cliente' AND NOT excluido
+      RETURNING id
+    `;
+    await registrarAuditoria(u, "operacao", "kanban.cliente_retirado_excluir", clienteId, { excluidas: (rows || []).length });
+    return ok(res, { acao: "excluir", afetadas: (rows || []).length });
+  }
+
+  async function briefing(u, req, res) {
+    const clienteId = txt(req.query?.clienteId, 120);
+    if (!clienteId) return erro(res, 400, "cliente", "Informe o cliente.");
+    let ficha = null;
+    try { ficha = await obterBriefingCliente(clienteId, { db }); } catch {}
+    return ok(res, { briefing: ficha, secoes: SECOES_BRIEFING });
+  }
+
+  async function uploadToken(u, req, res) {
+    if (!podeEnviarPecas(u)) return negado(res, "Seu usuário não envia peças.");
+    const b = corpo(req);
+    const tamanho = Number(b.tamanho);
+    const dia = hojeFn().replace(/-/g, "");
+    const montado = montarChavePeca({ login: u.login, nome: b.nome, dia, randHex: crypto.randomBytes(6).toString("hex") });
+    if (montado.erro) return erro(res, 400, montado.erro, montado.msg);
+    if (!(tamanho > 0)) return erro(res, 400, "arquivo_vazio", "O arquivo está vazio.");
+    if (tamanho > MAX_BYTES_DIRETO) return erro(res, 400, "arquivo_grande", `O arquivo passa de ${MAX_BYTES_DIRETO / 1048576} MB.`);
+    const envio = await tokenEnvioDireto(montado.chave, { tipos: [montado.tipo], maxBytes: MAX_BYTES_DIRETO });
+    return ok(res, { chave: montado.chave, tipo: montado.tipo, ...envio });
+  }
+
+  async function uploadArquivo(u, req, res) {
+    if (!podeEnviarPecas(u)) return negado(res, "Seu usuário não envia peças.");
+    const b = corpo(req);
+    const v = validarUploadBase64({ nome: b.nome, b64: b.b64, maxBytes: MAX_BYTES_SERVIDOR });
+    if (v.erro) return erro(res, 400, v.erro, v.msg);
+    const dia = hojeFn().replace(/-/g, "");
+    const montado = montarChavePeca({ login: u.login, nome: v.nomeLimpo, dia, randHex: crypto.randomBytes(6).toString("hex") });
+    if (montado.erro) return erro(res, 400, montado.erro, montado.msg);
+    try {
+      const g = await guardar(montado.chave, v.buf, montado.nomeLimpo, v.tipo);
+      return ok(res, { chave: g.chave, nome: montado.nomeLimpo, tipo: g.tipo, tamanho: g.tamanho, armazenamento: "blob" });
+    } catch {
+      const montadoDb = montarChavePeca({ login: u.login, nome: v.nomeLimpo, dia, randHex: crypto.randomBytes(6).toString("hex"), prefixoPasta: "db-" });
+      const gDb = await guardarBlobNoBanco({ chave: montadoDb.chave, buf: v.buf, nome: montadoDb.nomeLimpo, tipo: v.tipo });
+      return ok(res, { chave: gDb.chave, nome: montadoDb.nomeLimpo, tipo: gDb.tipo, tamanho: gDb.tamanho, armazenamento: "banco" });
+    }
+  }
+
+  return {
+    inicio: comAcesso("GET", inicio),
+    detalhe: comAcesso("GET", detalhe),
+    salvar: comAcesso("POST", salvar),
+    mover: comAcesso("POST", mover),
+    "enviar-aprovacao": comAcesso("POST", enviarAprovacao),
+    "decisao-cliente": comAcesso("POST", decisaoCliente),
+    excluir: comAcesso("POST", excluir),
+    "formatos.salvar": comAcesso("POST", formatosSalvar),
+    "cliente.tarefas-abertas": comAcesso("GET", clienteTarefasAbertas, podeGerirCarteira),
+    "cliente.ao-retirar": comAcesso("POST", clienteAoRetirar, podeGerirCarteira),
+    briefing: comAcesso("GET", briefing),
+    "upload.token": comAcesso("POST", uploadToken),
+    "upload.arquivo": comAcesso("POST", uploadArquivo),
+  };
+}
+
+export const rotas = criarRotasKanban();

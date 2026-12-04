@@ -119,10 +119,25 @@
             </div>
             <div class="pc-dec-msg" data-c="msg" role="alert"></div>
             </div>`;
-          } else if (podeEditarEsta && p.status === "aprovada") {
-            acoesHtml = `<div class="pc-bar" style="margin-top:10px">
-              <button class="btn" type="button" data-x="editar-peca" data-id="${esc(p.id)}" style="display:inline-flex;align-items:center;gap:6px">✏️ Editar material aprovado (Nova versão v${p.versao + 1})</button>
-            </div>`;
+          } else if (p.status === "aprovada") {
+            const podeRegCliente = ["mestre", "gestao", "coordenador", "atendimento", "social"].includes(base && base.funcao);
+            const blocoCliente = p.kanbanTarefaId && podeRegCliente && p.statusCliente !== "aprovada_cliente"
+              ? `<div class="pc-dec" style="margin-top:10px">
+                  <div class="pc-dec-head"><b>🤝 Retorno do cliente (Kanban)</b><span class="pc-sub">Aprovação online contabiliza como entregue no Dashboard mensal</span></div>
+                  <textarea data-cli-motivo placeholder="Motivo obrigatório se o cliente pedir ajuste ou recusar…"></textarea>
+                  <div class="pc-bar" style="margin-top:8px">
+                    <button class="btn small primary" type="button" data-cli-dec="aprovada">✅ Cliente aprovou</button>
+                    <button class="btn small danger" type="button" data-cli-dec="recusada">↩️ Cliente pediu ajuste (voltar p/ DA)</button>
+                  </div>
+                  <div class="pc-dec-msg" data-cli-msg role="alert"></div>
+                </div>`
+              : "";
+            const blocoEditar = podeEditarEsta
+              ? `<div class="pc-bar" style="margin-top:10px">
+                  <button class="btn" type="button" data-x="editar-peca" data-id="${esc(p.id)}" style="display:inline-flex;align-items:center;gap:6px">✏️ Editar material aprovado (Nova versão v${p.versao + 1})</button>
+                </div>`
+              : "";
+            acoesHtml = blocoCliente + blocoEditar;
           }
           return cartao(p, acoesHtml);
         },
@@ -260,6 +275,29 @@
         el.querySelector('[data-x="rem"]').value = "";
         limite = LIMITE_PAGINA_PECAS;
         render();
+        return;
+      }
+      const btnCli = ev.target.closest("[data-cli-dec]");
+      if (btnCli) {
+        const decisao = btnCli.dataset.cliDec;
+        const card = btnCli.closest("[data-id]");
+        const taMot = card.querySelector("[data-cli-motivo]");
+        const msgEl = card.querySelector("[data-cli-msg]");
+        const motivo = (taMot?.value || "").trim();
+        if (decisao === "recusada" && !motivo) {
+          if (msgEl) msgEl.textContent = "Escreva o motivo do ajuste pedido pelo cliente.";
+          taMot?.focus();
+          return;
+        }
+        card.querySelectorAll("[data-cli-dec]").forEach(b => { b.disabled = true; });
+        try {
+          await api("peca.decisao-cliente", { id: card.dataset.id, decisao, motivo });
+          ctx.toast(decisao === "aprovada" ? "Aprovado pelo cliente! Card movido no Kanban." : "Devolvido para Direção de arte no Kanban.");
+          carregar();
+        } catch (e) {
+          if (msgEl) msgEl.textContent = e.message;
+          card.querySelectorAll("[data-cli-dec]").forEach(b => { b.disabled = false; });
+        }
         return;
       }
       const btnDec = ev.target.closest("[data-d]"); if (!btnDec) return;

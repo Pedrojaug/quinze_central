@@ -221,6 +221,25 @@
         const temFiltroEscopo = !!(fCli || fTipo || fNivel || fAt);
         const recorteLabel = temFiltroEscopo ? " (recorte filtrado)" : "";
         const periodoCurto = !!(dados.de || dados.ate);
+        const usaRegraKanban = !!(dados.entregaKanban && dados.entregaKanban.disponivel && (dados.entregaKanban.temCardsNoMes || (dados.mes && dados.mes >= "2026-12")));
+        const kbOnEnt = clientesFiltrados.reduce((s, c) => s + (c.kanbanOnlineEntregues || 0), 0);
+        const kbOffEnt = clientesFiltrados.reduce((s, c) => s + (c.kanbanOfflineEntregues || 0), 0);
+        const kbAguard = clientesFiltrados.reduce((s, c) => s + (c.kanbanAguardandoCliente || 0), 0);
+        const pctKbEnt = calcPct(kbOnEnt, metaTotal);
+        const blocoKanbanHtml = usaRegraKanban && metaTotal > 0
+          ? `<div class="pc-meta-card" style="margin-bottom:12px;border-color:rgba(22,163,74,.35)">
+              <div class="pc-meta-head">
+                <div>
+                  <h3 style="margin:0;font-size:15px">✅ Entrega oficial da carteira (Kanban · Aprovado pelo cliente)${recorteLabel}</h3>
+                  <div class="pc-sub" style="margin-top:3px">${esc(carteiraLabel)} · Regra oficial: peças <b>online</b> vindas do Kanban aprovadas pelo cliente ÷ ${metaTotal} conteúdos contratados${kbOffEnt ? ` · 📦 ${kbOffEnt} offline concluída${kbOffEnt === 1 ? "" : "s"} (fora do %)` : ""}${kbAguard ? ` · ⏳ ${kbAguard} aguardando cliente` : ""}</div>
+                </div>
+                <div class="pc-meta-hero${(pctKbEnt || 0) >= 100 ? " ok" : ""}">
+                  <div class="pc-meta-hero-row"><b>${fmtPct(pctKbEnt)}</b><span class="pc-meta-hero-frac">${kbOnEnt} de ${metaTotal} online entregues</span></div>
+                </div>
+              </div>
+              <div class="pc-meta-track" title="Entrega oficial Kanban: ${fmtPct(pctKbEnt)} (${kbOnEnt}/${metaTotal})"><div class="pc-meta-seg online" style="width:${Math.min(100, Math.max(0, (kbOnEnt / metaTotal) * 100)).toFixed(2)}%;background:#16a34a"></div></div>
+            </div>`
+          : "";
         if (metaTotal > 0) {
           const pecasTot = t.pecas || 0, pecasOn = t.pecasOnline || 0, pecasOff = t.pecasOffline || 0;
           const aprovTot = t.aprovada || 0, aprovOn = t.aprovadasOnline || 0, aprovOff = t.aprovadasOffline || 0;
@@ -306,7 +325,7 @@
               </div>
               ${blocoRestante}`;
 
-          metaBox.innerHTML = `<div class="pc-meta-card">
+          metaBox.innerHTML = `${blocoKanbanHtml}<div class="pc-meta-card">
             <div class="pc-meta-head">
               <div>
                 <h3 style="margin:0;font-size:15px">🎯 Progresso em relação à carteira${recorteLabel}</h3>

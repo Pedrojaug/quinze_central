@@ -8,6 +8,7 @@ import { requireSession } from "./_lib.js";
 export const MODULOS_DEF = {
   pop: { area: null, carregar: () => import("./_pop.js") },
   tar: { area: "operacao", carregar: () => import("./_tarefas.js") },
+  kan: { area: "operacao", carregar: () => import("./_kanban.js") },
   age: { area: "operacao", carregar: () => import("./_agenda.js") },
   bri: { area: "atendimento", carregar: () => import("./_briefings.js") },
   onb: {

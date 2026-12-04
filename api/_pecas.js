@@ -18,6 +18,7 @@ import { extrairDriveFileId, inspecionarLinksDrive, baixarImagemDrive } from "./
 import { TIPOS_PECAS, MAX_BYTES_DIRETO, MAX_BYTES_SERVIDOR, extensaoPeca, montarChavePeca, validarUploadBase64 } from "./_pecas_upload.js";
 import { ehChaveBanco, guardarBlobNoBanco, infoBlobNoBanco, enviarBlobDoBanco, apagarBlobsDoBanco } from "./_pecas_blobs_db.js";
 import { CACHE_DRIVE_PROXY, CACHE_REDIRECT_ASSINADO_SEG, etagArquivo, aplicarHeadersMidia, responder304SeIgual, versaoAvatares } from "./_pecas_cache.js";
+import { sincronizarKanbanAposDecisaoInterna, aplicarDecisaoCliente, buscarEntregaKanbanMes } from "./_kanban_pecas.js";
 import { corpo, exigirMetodo as so, quem, negado } from "./_http.js";
 
 export { diaSP, horaSP, resumoDinamico, resumoPorIntervalo, resumoPorMes, calcularPicosHorario, RETENCAO_DIAS, processarRetencaoPeca, limparVencidos };
@@ -109,6 +110,7 @@ export async function sincronizarContadoresNoBanco(mes, dadosDinamicos) {
 function publica(p, u) {
   const expira = v => new Date(Date.parse(v.enviadaEm) + RETENCAO_DIAS * DIA).toISOString();
   return { id: p.id, titulo: p.titulo, clienteId: p.clienteId, clienteNome: p.clienteNome, remetente: p.remetente, aprovadores: p.aprovadores || [], status: p.status, versao: p.versao, tipoMidia: p.tipoMidia || "online",
+    kanbanTarefaId: p.kanbanTarefaId || "", mesProducao: p.mesProducao || "", statusCliente: p.statusCliente || "", aprovadoClienteEm: p.aprovadoClienteEm || null, motivoRecusaCliente: p.motivoRecusaCliente || "",
     criadoEm: p.criadoEm, atualizadoEm: p.atualizadoEm, minha: p.remetente?.login === u.login,
     versoes: p.versoes.map(v => ({ n: v.n, enviadaEm: v.enviadaEm, expiraEm: expira(v), obs: v.obs, links: v.links, linksMeta: v.linksMeta || {},
       arquivos: v.arquivos.map((a, i) => ({ i, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, expirado: !!a.expirado, temThumb: Boolean(a.thumbChave) })) })),
@@ -370,6 +372,7 @@ async function pecaDecidir(u, req, res) {
   p.historico.push({ id: novoId(), tipo: decisao, versao: p.versao, em, por: quem(u), comentario, mencoes: mencoesDec, vistoPor: [u.login] });
   Object.assign(p, { status: decisao, atualizadoEm: em, decididoEm: em, decididoPor: quem(u) });
   await gravar(M, "pecas", p.id, p);
+  await sincronizarKanbanAposDecisaoInterna({ peca: p, decisao, comentario, autor: quem(u) });
   const inc = { [decisao]: 1, [`dec:${u.login}:${decisao}`]: 1 };
   const nomesDec = { [u.login]: u.nome || u.login };
   if (decisao === "aprovada" && p.remetente?.login) {
@@ -394,6 +397,30 @@ async function pecaDecidir(u, req, res) {
   } catch {}
 
   return res.json({ ok: true, peca: publica(p, u) });
+}
+
+// Registro da aprovação ou recusa do cliente a partir da Fila de Aprovação de Peças (sincroniza o card no Kanban).
+async function pecaDecisaoCliente(u, req, res) {
+  if (!so(req, res, "POST")) return;
+  const perf = perfilDe(u);
+  if (!["mestre", "gestao", "coordenador", "atendimento", "social"].includes(perf)) {
+    return negado(res, "Apenas Atendimento, Social media, Coordenação e Gestão registram a decisão do cliente.");
+  }
+  const b = corpo(req);
+  const id = String(b.id || "").trim();
+  const aprovado = b.decisao === "aprovada" || b.aprovado === true;
+  const recusado = b.decisao === "recusada" || b.aprovado === false;
+  if (!id || (!aprovado && !recusado)) {
+    return res.status(400).json({ code: "dados_invalidos", msg: "Informe a peça e se o cliente aprovou ou pediu ajuste." });
+  }
+  const p = await ler(M, "pecas", id);
+  if (!p) return res.status(404).json({ code: "nao_encontrado", msg: "Peça não encontrada." });
+  if (p.status !== "aprovada") {
+    return res.status(409).json({ code: "nao_aprovada_interna", msg: "A peça precisa ser aprovada internamente antes do retorno do cliente." });
+  }
+  const r = await aplicarDecisaoCliente({ pecaId: id, aprovado, motivo: txt(b.motivo, 1000), autor: quem(u) });
+  if (!r.ok) return res.status(r.status || 400).json({ code: r.code, msg: r.erro });
+  return res.json({ ok: true, peca: publica(r.peca || p, u) });
 }
 
 // Comentário em material que não foi aprovado (pendente, alteração solicitada ou reprovada)
@@ -705,6 +732,7 @@ async function dashboard(u, req, res) {
   ]);
   const carteira = cartRes.clientes;
   const carteiraMes = cartRes.mes;
+  const entregaKanban = await buscarEntregaKanbanMes(mesCarteiraAlvo, carteira);
 
   const meses = rMeses.map(r => r.id);
   const mesesDasPecas = todasPecas
@@ -724,6 +752,13 @@ async function dashboard(u, req, res) {
   const dados = resumoDinamico(pecasParaDash, carteira, filtroData);
   for (const cl of dados.clientes || []) {
     cl.horas = horasPorCli[cl.id] || Array(24).fill(0);
+    const kCli = entregaKanban?.porCliente?.[cl.id];
+    if (kCli) {
+      cl.kanbanOnlineEntregues = kCli.onlineEntregues || 0;
+      cl.kanbanOfflineEntregues = kCli.offlineEntregues || 0;
+      cl.kanbanAguardandoCliente = kCli.aguardandoCliente || 0;
+      cl.kanbanTotalCards = kCli.totalCards || 0;
+    }
   }
 
   // Sincroniza em background o documento contadores no banco para o mês atual (apenas visão geral sem filtro de mídia)
@@ -731,7 +766,7 @@ async function dashboard(u, req, res) {
     sincronizarContadoresNoBanco(mes, dados).catch(() => {});
   }
 
-  return res.json({ mes, de, ate, tipoMidia, carteiraMes, meses: listaMeses, horas, ...dados });
+  return res.json({ mes, de, ate, tipoMidia, carteiraMes, meses: listaMeses, horas, entregaKanban, ...dados });
 }
 
 async function limpezaExecutar(u, req, res) {
@@ -750,7 +785,7 @@ async function pecasCron(req, res) {
 
 export const rotas = {
   inicio, "upload.token": uploadToken, "upload.arquivo": uploadArquivo, "peca.enviar": pecaEnviar, "peca.reenviar": pecaReenviar, "peca.decidir": pecaDecidir,
-  "peca.comentar": pecaComentar, "peca.excluir": pecaExcluir, "fila.apagar": filaApagar,
+  "peca.decisao-cliente": pecaDecisaoCliente, "peca.comentar": pecaComentar, "peca.excluir": pecaExcluir, "fila.apagar": filaApagar,
   pecas, "peca.arquivo": pecaArquivo, "drive.meta": driveMeta, "drive.arquivo": driveArquivo, dashboard, "limpeza.executar": limpezaExecutar,
   notificacoes, "mencao.ler": mencaoLer,
 };

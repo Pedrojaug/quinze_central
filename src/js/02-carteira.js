@@ -22,7 +22,25 @@
   document.addEventListener("click", async e => {
     const ed = e.target.closest("button[data-edit]"); if (ed) return openEdit(ed.dataset.edit);
     if (e.target.closest("[data-open-newmonth]")) return openNewMonth();
-    const o = e.target.closest("[data-out]"); if (o) { outId=o.dataset.out; const c=clients.find(x=>x.id===outId); $("#outTitle").textContent="Retirar "+(c?.nome||"cliente"); $("#o_motivo").value=""; $("#dlgOut").showModal(); return; }
+    const o = e.target.closest("[data-out]"); if (o) {
+      outId=o.dataset.out; const c=clients.find(x=>x.id===outId);
+      $("#outTitle").textContent="Retirar "+(c?.nome||"cliente"); $("#o_motivo").value="";
+      const kbBox=$("#outKanbanBox"), kbMsg=$("#outKanbanMsg"), kbErr=$("#outKanbanErr");
+      if (kbBox) { kbBox.hidden=true; kbBox.dataset.total="0"; document.querySelectorAll('input[name="o_kanban"]').forEach(r => { r.checked=false; }); }
+      if (kbErr) kbErr.textContent="";
+      $("#dlgOut").showModal();
+      if (c && kbBox && kbMsg) {
+        fetch("/api/m?r=kan/cliente.tarefas-abertas&clienteId=" + encodeURIComponent(c.id), { credentials:"same-origin" })
+          .then(r => r.ok ? r.json() : null)
+          .then(j => {
+            if (!j || !(j.total > 0) || outId !== c.id) return;
+            kbBox.dataset.total = String(j.total);
+            kbMsg.textContent = `${c.nome} possui ${j.total} tarefa${j.total === 1 ? "" : "s"} em aberto no Kanban. Escolha o que fazer com elas:`;
+            kbBox.hidden = false;
+          }).catch(() => {});
+      }
+      return;
+    }
     const b = e.target.closest("[data-back]"); if (b) {
       const c = clients.find(x=>x.id===b.dataset.back); if (!c) return;
       if (await save(c.id, {...strip(c), status:"ativo", motivo:""})) toast("Cliente reativado");
@@ -97,7 +115,25 @@
   $("#frmOut").addEventListener("submit", async e => {
     e.preventDefault();
     const c = clients.find(x=>x.id===outId); if (!c) return;
-    if (await save(c.id, {...strip(c), status:"retirado", motivo:$("#o_motivo").value.trim()})) { $("#dlgOut").close(); toast("Cliente retirado"); }
+    const kbBox = $("#outKanbanBox"), kbErr = $("#outKanbanErr");
+    let acaoKb = "";
+    if (kbBox && !kbBox.hidden && Number(kbBox.dataset.total || 0) > 0) {
+      const sel = document.querySelector('input[name="o_kanban"]:checked');
+      if (!sel) { if (kbErr) kbErr.textContent = "Escolha se as tarefas abertas seguem até o fim ou se serão excluídas."; return; }
+      acaoKb = sel.value;
+    }
+    if (await save(c.id, {...strip(c), status:"retirado", motivo:$("#o_motivo").value.trim()})) {
+      if (acaoKb) {
+        try {
+          await fetch("/api/m?r=kan/cliente.ao-retirar", {
+            method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ clienteId: c.id, acao: acaoKb }),
+          });
+        } catch {}
+      }
+      $("#dlgOut").close();
+      toast(acaoKb === "excluir" ? "Cliente retirado e tarefas abertas excluídas" : "Cliente retirado");
+    }
   });
 
   // ---------- Meses ----------
