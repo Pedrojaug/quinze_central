@@ -288,11 +288,19 @@
 <dialog id="dlgOut">
   <form method="dialog" id="frmOut">
     <div class="m-head"><h2 style="margin:0" id="outTitle">Retirar cliente</h2></div>
-    <div class="m-body"><div class="full">
-      <label class="f" for="o_motivo">Motivo (opcional)</label>
-      <input id="o_motivo" placeholder="Ex.: fim de contrato">
-      <div class="hint">O cliente sai do dashboard deste mês e não é levado para as próximas carteiras. Ele fica em “Retirados” e pode ser reativado.</div>
-    </div></div>
+    <div class="m-body">
+      <div class="full">
+        <label class="f" for="o_motivo">Motivo (opcional)</label>
+        <input id="o_motivo" placeholder="Ex.: fim de contrato">
+        <div class="hint">O cliente sai do dashboard deste mês e não é levado para as próximas carteiras. Ele fica em “Retirados” e pode ser reativado.</div>
+      </div>
+      <div class="full stack" id="outKanbanBox" hidden>
+        <div class="note warn" id="outKanbanMsg" style="margin:0"></div>
+        <label class="radio"><input type="radio" name="o_kanban" value="manter"><span><b>Seguir até o fim do fluxo</b><br><span class="hint">As tarefas abertas no Kanban continuam ativas até serem concluídas.</span></span></label>
+        <label class="radio"><input type="radio" name="o_kanban" value="excluir"><span><b>Excluir todas as tarefas abertas</b><br><span class="hint">Remove do Kanban todas as tarefas que ainda não foram aprovadas pelo cliente.</span></span></label>
+        <div class="hint" id="outKanbanErr" style="color:var(--danger)"></div>
+      </div>
+    </div>
     <div class="m-foot"><button type="button" class="btn" id="outCancel">Cancelar</button><button type="submit" class="btn primary">Retirar cliente</button></div>
   </form>
 </dialog>

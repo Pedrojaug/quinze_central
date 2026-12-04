@@ -52,7 +52,7 @@ export const AREAS = [
   { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "dash", funcoes: TODOS,
     descricao: "Carteira de clientes, briefings, onboarding, propostas, NPS e reclamações" },
   { id: "operacao", nome: "Agenda e Tarefas", ordem: 15, entrada: "tarefas", funcoes: TODOS,
-    descricao: "Meu to-do, pendências de clientes, agenda de reuniões e relatório das 20h" },
+    descricao: "Kanban de produção, Meu to-do, pendências de clientes, agenda e relatório das 20h" },
   { id: "pecas", nome: "Aprovação de Peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
     descricao: "Envio de peças, fila de aprovação, números do mês e dados consolidados" },
   { id: "administrativo", nome: "Administrativo", ordem: 30, funcoes: GESTAO, restrito: true,
@@ -76,6 +76,8 @@ export const MODULOS = [
   // Agenda e Tarefas (id: operacao): dados continuam em m/atendimento/... e tabelas SQL próprias, só pela /api/m.
   { id: "tarefas", modulo: "operacao", nome: "Meu to-do", ordem: 10, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/tarefas.js", colecoes: [],
     card: { titulo: "Meu to-do", texto: "Lista pessoal, não é tarefa de produção · relatório das 20h" } },
+  { id: "kanban", modulo: "operacao", nome: "Kanban", ordem: 15, funcoes: TODOS, arquivo: "/modulos/kanban.js", colecoes: [],
+    card: { titulo: "Tarefas · Kanban", texto: "Fluxo de produção em 6 colunas integrado à Aprovação de Peças" } },
   { id: "pendencias", modulo: "operacao", nome: "Pendências de clientes", ordem: 20, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/pendencias.js", colecoes: [],
     card: { titulo: "Pendências de clientes", texto: "Envios aguardando retorno do cliente" } },
   { id: "agenda", modulo: "operacao", nome: "Agenda", ordem: 30, funcoes: TODOS, arquivo: "/modulos/agenda.js", colecoes: [] },

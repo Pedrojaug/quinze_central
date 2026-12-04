@@ -86,8 +86,9 @@
       <div class="pc-top"><div class="t">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(p.titulo)}</b><span class="pc-cli">${esc(p.clienteNome)}</span>${tagTipo}</div>
         <div class="pc-sub" style="margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap"><span>Enviada por</span>${avatarHtml(remInfo, "sm")}<b>${esc(remInfo.nome)}</b><span>${p.versao > 1 ? `· <b>v${p.versao}</b> (reenviada)` : ""}${aprovTxt}</span></div></div>
-        <div style="display:flex;gap:6px;align-items:center">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="st ${p.status}">${ST[p.status]}</span>
+          ${p.kanbanTarefaId && p.status === "aprovada" ? (p.statusCliente === "aprovada_cliente" ? `<span class="st aprovada">✓ Aprovado pelo cliente</span>` : p.statusCliente === "recusada_cliente" ? `<span class="st reprovada">↩️ Ajuste do cliente</span>` : `<span class="st pendente">⏳ Aguardando cliente</span>`) : ""}
           ${podeEditarPeca ? `<button class="btn" type="button" data-x="editar-peca" data-id="${esc(p.id)}" title="Editar material e enviar nova versão" style="padding:3px 8px;min-height:0;font-size:12px;color:var(--blue);border-color:rgba(59,130,246,.35)">✏️ Editar</button>` : ""}
           ${podeApagarPeca ? `<button class="btn" type="button" data-del-peca="${esc(p.id)}" title="Apagar peça (exige senha mestre)" style="padding:3px 8px;min-height:0;font-size:12px;color:var(--danger)">🗑️ Apagar</button>` : ""}
         </div></div>
@@ -127,7 +128,7 @@
       return `${lg}:${info?.nome || ""}:${(info?.avatar || "").length}`;
     }).join(",");
     const histSig = (p?.historico || []).map(h => `${h.id || h.em}:${h.tipo}:${(h.mencoes || []).length}:${(h.vistoPor || []).join(",")}`).join(";");
-    return `${p?.id}|${p?.titulo}|${p?.clienteNome}|${p?.tipoMidia}|${p?.status}|${p?.versao}|${p?.atualizadoEm || ""}|${assinaturaMidiaPeca(p)}|${histSig}|${avSig}|${extraSig}`;
+    return `${p?.id}|${p?.titulo}|${p?.clienteNome}|${p?.tipoMidia}|${p?.status}|${p?.statusCliente || ""}|${p?.versao}|${p?.atualizadoEm || ""}|${assinaturaMidiaPeca(p)}|${histSig}|${avSig}|${extraSig}`;
   }
 
   function renderizarListaPecasIncremental(container, visiveis, { montarCard, extraSigFn, rodapeHtml = "", vazioHtml = "" }) {

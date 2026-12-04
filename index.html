@@ -404,10 +404,26 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-04-v1",
+      versao: "Edição #06",
+      data: "04/12/2026",
+      dataCurta: "Hoje · 04 dez",
+      tituloCurto: "Novo Kanban de produção integrado às Peças",
+      titulo: "Chegou o Kanban de Tarefas: produção em 6 etapas ligada à Carteira, Briefings e Aprovação de Peças!",
+      resumo: "Agora toda a criação das peças segue um fluxo visual único, com padrão guiado para Online e Offline, avanço automático após aprovação e contagem oficial de entrega do mês.",
+      itens: [
+        { emoji: "🗂️", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Novo quadro Kanban em 6 colunas", texto: "Acompanhe cada peça de A fazer até Aprovado pelo cliente, arrastando os cards ou usando os botões rápidos, com nome montado automaticamente no padrão DATA - FORMATO - TÍTULO." },
+        { emoji: "✨", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Padrão guiado para Online e Offline + Briefing no card", texto: "Peças online trazem campos por página para carrossel e CTA na legenda; peças offline trazem os 5 campos próprios. O botão “Ver briefing” abre a ficha do cliente sem sair do quadro." },
+        { emoji: "🚀", destaque: true, area: "pecas", abas: ["fila", "pecasdash"], onde: "Aprovação de Peças › Fila e Dashboard", titulo: "Integração automática com Aprovação de Peças", texto: "Ao anexar a arte na etapa Direção de arte, a peça vai sozinha para a Fila. Aprovou internamente? Vai para Aprovação do cliente. Voltou para ajuste? Retorna para Direção de arte com o motivo em destaque." },
+        { emoji: "📊", area: "pecas", abas: ["pecasdash"], onde: "Aprovação de Peças › Dashboard mensal", titulo: "Entrega oficial da carteira por aprovação do cliente", texto: "O Dashboard mensal passa a exibir a barra oficial de entregas online do Kanban aprovadas pelo cliente em relação aos conteúdos da carteira (peças offline ficam fora do percentual)." },
+        { emoji: "🛡️", area: "atendimento", abas: ["cli"], onde: "Atendimento › Clientes", titulo: "Cuidado extra ao retirar cliente da carteira", texto: "Ao retirar um cliente que ainda tenha tarefas abertas no Kanban, a Central pergunta na hora se elas devem seguir até o fim ou se serão excluídas." }
+      ]
+    },
+    {
       id: "2026-12-03-v1",
       versao: "Edição #05",
       data: "03/12/2026",
-      dataCurta: "Hoje · 03 dez",
+      dataCurta: "03 dez 2026",
       tituloCurto: "Fila de aprovação exibindo todas as peças",
       titulo: "Fila de aprovação agora abre mostrando todas as peças por padrão!",
       resumo: "Ajustamos o filtro inicial da Fila de aprovação para facilitar o acompanhamento completo das peças assim que você abre a tela.",
