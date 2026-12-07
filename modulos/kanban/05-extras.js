@@ -18,11 +18,11 @@ async function kbAbrirBriefingCliente(clienteId, clienteNome) {
     const secoes = r.secoes || [];
     const body = dlg.querySelector(".kb-dlg-b");
     if (!b) {
-      body.innerHTML = `<div class="note warn">Este cliente ainda não possui ficha de briefing preenchida. <a href="/app?m=atendimento#briefings" style="font-weight:700">Abrir Briefings →</a></div>`;
+      body.innerHTML = `<div class="note warn">Este cliente ainda não possui ficha de briefing preenchida. <a href="/app?m=atendimento#briefings?cli=${encodeURIComponent(clienteId)}&aba=briefing" style="font-weight:700">Abrir Cadastro / Briefing →</a></div>`;
       return;
     }
     body.innerHTML = `
-      <div class="kb-sub">Versão v${b.versaoAtual || 1} · ${b.completude?.preenchidas || 0} de ${b.completude?.total || secoes.length} seções preenchidas · <a href="/app?m=atendimento#briefings">Editar em Briefings ↗</a></div>
+      <div class="kb-sub">Versão v${b.versaoAtual || 1} · ${b.completude?.preenchidas || 0} de ${b.completude?.total || secoes.length} seções preenchidas · <a href="/app?m=atendimento#briefings?cli=${encodeURIComponent(clienteId)}&aba=briefing">Editar no Cadastro do Cliente ↗</a></div>
       ${secoes.map(s => {
         const val = String(b.secoes?.[s.id] || "").trim();
         return `<div class="kb-brief-sec"><b>${esc(s.rotulo)}</b><p>${val ? esc(val) : `<span class="kb-sub">Não preenchido</span>`}</p></div>`;

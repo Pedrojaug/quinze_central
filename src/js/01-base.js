@@ -246,6 +246,7 @@
         <td>${c.materialOff?'<span class="tag off">Tem direito</span>':'<span class="muted">Não</span>'}</td>
         <td>${c.cidade?esc(place(c)):'<span class="none">Sem cidade</span>'}</td>
         <td><div class="actions">
+          <button class="btn small" data-ficha="${esc(c.id)}" title="Abrir cadastro único e briefing">📋 Ficha</button>
           <button class="btn small" data-edit="${esc(c.id)}">Editar</button>
           ${out?`<button class="btn small" data-back="${esc(c.id)}">Reativar</button>`:`<button class="btn small danger" data-out="${esc(c.id)}">Retirar</button>`}
         </div></td></tr>`; }).join("") || `<tr><td colspan="12" class="empty">${clients.length?"Nenhum cliente com esses filtros.":"Nenhum cliente nesta carteira. Use “Adicionar cliente” para começar."}</td></tr>`;

@@ -50,13 +50,13 @@ const ATEND_SEM_DA = ["mestre", "gestao", "atendimento", "coordenador", "social"
 
 export const AREAS = [
   { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "dash", funcoes: TODOS,
-    descricao: "Carteira de clientes, briefings, onboarding, propostas, NPS e reclamações" },
+    descricao: "Carteira, cadastro de clientes e briefings, onboarding, propostas, NPS e reclamações" },
   { id: "operacao", nome: "Agenda e Tarefas", ordem: 15, entrada: "tarefas", funcoes: TODOS,
     descricao: "Kanban de produção, Meu to-do, pendências de clientes, agenda e relatório das 20h" },
   { id: "pecas", nome: "Aprovação de Peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
     descricao: "Envio de peças, fila de aprovação, números do mês e dados consolidados" },
   { id: "administrativo", nome: "Administrativo", ordem: 30, funcoes: GESTAO, restrito: true,
-    descricao: "Contratos, pessoal, férias, equipe, usuários, POP e avisos" },
+    descricao: "Clientes, contratos, pessoal, férias, equipe, usuários, POP e avisos" },
   { id: "financeiro", nome: "Financeiro", ordem: 60, funcoes: GESTAO, restrito: true,
     descricao: "Contas a receber e a pagar, fluxo de caixa e resultados" },
 ];
@@ -65,13 +65,13 @@ export const MODULOS = [
   { id: "dash", modulo: "atendimento", nome: "Dashboard", ordem: 10,
     colecoes: ["meses/"], leitura: ["producao/"],
     card: { titulo: "Carteira de clientes", texto: "Dashboard, clientes e equipe" } },
-  { id: "cli", modulo: "atendimento", nome: "Clientes", ordem: 20, funcoes: ["mestre", "gestao", "atendimento", "social"],
+  { id: "cli", modulo: "atendimento", nome: "Carteira", ordem: 20, funcoes: ["mestre", "gestao", "atendimento", "social"],
     colecoes: ["meses/", "config/geral"] },
   { id: "onb", modulo: "atendimento", nome: "Onboarding", ordem: 30,
     colecoes: ["onboarding/", "meses/", "config/geral"] },
   { id: "prop", modulo: "atendimento", nome: "Propostas", ordem: 40, arquivo: "/modulos/propostas.js",
     colecoes: ["propostas/"] },
-  { id: "briefings", modulo: "atendimento", nome: "Briefings", ordem: 25, funcoes: TODOS, arquivo: "/modulos/briefings.js", colecoes: [] },
+  { id: "briefings", modulo: "atendimento", nome: "Cadastro de clientes", ordem: 25, funcoes: TODOS, arquivo: "/modulos/clientes.js", colecoes: [] },
 
   // Agenda e Tarefas (id: operacao): dados continuam em m/atendimento/... e tabelas SQL próprias, só pela /api/m.
   { id: "tarefas", modulo: "operacao", nome: "Meu to-do", ordem: 10, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/tarefas.js", colecoes: [],
@@ -92,6 +92,7 @@ export const MODULOS = [
 
   // Administrativo: dados sensíveis em m/administrativo/..., só pela /api/m (com auditoria).
   // Assinatura de documentos foi arquivada: dados preservados sem expor aba no menu.
+  { id: "clientes_adm", modulo: "administrativo", nome: "Clientes", ordem: 5, funcoes: GESTAO, arquivo: "/modulos/clientes.js", colecoes: [] },
   { id: "contratos", modulo: "administrativo", nome: "Contratos", ordem: 10, funcoes: GESTAO, arquivo: "/modulos/administrativo.js", colecoes: [] },
   { id: "pessoal", modulo: "administrativo", nome: "Pessoal", ordem: 30, funcoes: GESTAO, arquivo: "/modulos/administrativo.js", colecoes: [] },
   { id: "ferias", modulo: "administrativo", nome: "Férias", ordem: 40, funcoes: GESTAO, arquivo: "/modulos/administrativo.js", colecoes: [] },

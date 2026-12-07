@@ -121,7 +121,7 @@
         <td>${br(c.inicio)}</td><td>${br(c.dataFinal)}${c.status === "renovado_automaticamente" ? `<div class="adm-sub">próx. ${br(c.proximoVencimento)}</div>` : c.dias != null && c.dias >= 0 && c.dias <= 60 ? `<div class="adm-sub">faltam ${c.dias} dias</div>` : ""}</td>
         <td>${c.renovacaoAutomatica ? "Sim" : "Não"}${c.naoRenovar ? `<div class="adm-sub">não renovar</div>` : ""}</td>
         <td><span class="st ${c.status}">${ST_C[c.status] || c.status}</span></td>
-        <td class="acts">${aConferir(c) ? `<button class="btn" data-a="conferir">Confirmar conferência</button>` : ""}${c.arquivo ? link(`contrato.arquivo&id=${encodeURIComponent(c.id)}`, "Arquivo") : ""}${c.linkContrato ? `<a class="btn" href="${esc(c.linkContrato)}" target="_blank" rel="noopener">Drive</a>` : ""}<button class="btn" data-a="reaj">Reajuste</button><button class="btn" data-a="editar">Editar</button></td></tr>`).join("")
+        <td class="acts">${c.clienteId ? `<button class="btn" data-a="cadastro" title="Abrir ficha única do cliente">Cadastro</button>` : ""}${aConferir(c) ? `<button class="btn" data-a="conferir">Confirmar conferência</button>` : ""}${c.arquivo ? link(`contrato.arquivo&id=${encodeURIComponent(c.id)}`, "Arquivo") : ""}${c.linkContrato ? `<a class="btn" href="${esc(c.linkContrato)}" target="_blank" rel="noopener">Drive</a>` : ""}<button class="btn" data-a="reaj">Reajuste</button><button class="btn" data-a="editar">Editar</button></td></tr>`).join("")
         : vazio(8, dados.contratos.length ? "Nenhum contrato com esse filtro." : "Nenhum contrato em controle. Clique em “Novo contrato” e anexe o arquivo.");
     }
     function form(c) {
@@ -144,7 +144,7 @@
           <div id="fIaStatus" style="margin-top:8px;font-size:13px;display:none"></div>
         </div>
         <div class="adm-grid">
-          <label class="full">Cliente ou contraparte (da Carteira ou texto livre)<input id="fCp" list="fCli" value="${esc(c.contraparte || "")}" required><datalist id="fCli">${opts}</datalist></label>
+          <label class="full">Cliente (Cadastro único / Carteira) ou contraparte<input id="fCp" list="fCli" value="${esc(c.contraparte || "")}" required><datalist id="fCli">${opts}</datalist></label>
           <label>Tipo<select id="fTipo">${dados.tipos.map(t => `<option${t === c.tipo ? " selected" : ""}>${t}</option>`).join("")}</select></label>
           <label>Valor mensal (R$)<input id="fValor" type="number" step="0.01" min="0" value="${c.valorMensal ?? ""}"></label>
           <label>Data de início<input id="fIni" type="date" value="${c.inicio || ""}"></label>
@@ -301,7 +301,8 @@
         ev.target.disabled = true; $("#fMsg").textContent = "Salvando…";
         try {
           const cp = $("#fCp").value.trim();
-          const cli = dados.clientes.find(x => x.nome === cp);
+          const cpUp = cp.toUpperCase();
+          const cli = dados.clientes.find(x => String(x.nome || "").toUpperCase() === cpUp || (x.razaoSocial && String(x.razaoSocial).toUpperCase() === cpUp));
           const clienteId = cli ? cli.id : (clienteIdSugerido || "");
           const arqManual = await lerArquivo($("#fArq")?.files?.[0]);
           const arqSalvar = arqManual || arquivoEmMemoria;
@@ -344,7 +345,7 @@
     el.addEventListener("click", ev => {
       const a = ev.target.dataset.a; if (!a || !dados) return;
       const c = dados.contratos.find(x => x.id === ev.target.closest("tr")?.dataset.id);
-      if (a === "novo") form(null); else if (a === "anexar") form({ contraparte: ev.target.dataset.cnome || "", clienteId: ev.target.dataset.cid || "" }); else if (a === "editar" && c) form(c); else if (a === "reaj" && c) reajuste(c);
+      if (a === "novo") form(null); else if (a === "anexar") form({ contraparte: ev.target.dataset.cnome || "", clienteId: ev.target.dataset.cid || "" }); else if (a === "cadastro" && c?.clienteId) { window.dispatchEvent(new CustomEvent("qz:abrir-cliente", { detail: { id: c.clienteId, aba: "comercial" } })); ctx.irPara("clientes_adm"); } else if (a === "editar" && c) form(c); else if (a === "reaj" && c) reajuste(c);
       else if (a === "conferir" && c) api("contrato.conferir", { id: c.id }).then(() => { ctx.toast("Contrato conferido"); carregar(); }).catch(e => { ctx.toast(e.message); if (e.code === "campos") form(c); });
       else if (a === "importar") { ev.target.disabled = true; api("contratos.importar", {}).then(r => { $("#cImp").innerHTML = `<div class="note" style="margin-bottom:12px">Importação: ${r.criados} contrato(s) criado(s) a conferir, ${r.existentes} já existiam, ${r.semContrato} onboarding(s) sem contrato anexado.</div>`; carregar(); }).catch(e => ctx.toast(e.message)).finally(() => { ev.target.disabled = false; }); }
     });

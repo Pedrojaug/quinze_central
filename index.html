@@ -404,10 +404,25 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-07-v1",
+      versao: "Edição #07",
+      data: "07/12/2026",
+      dataCurta: "Hoje · 07 dez",
+      tituloCurto: "Cadastro único de clientes com Briefing integrado",
+      titulo: "Chegou o Cadastro único de clientes: dados, contatos, links, Briefing e Contratos no mesmo lugar!",
+      resumo: "Chega de procurar dados de um cliente em vários lugares! Agora cada cliente tem uma ficha completa e única conectada à Carteira, ao Onboarding, aos Contratos e ao Kanban.",
+      itens: [
+        { emoji: "🏢", destaque: true, area: "atendimento", abas: ["briefings", "cli"], onde: "Atendimento › Cadastro de clientes", titulo: "Ficha única com dados cadastrais, contatos e links", texto: "Reunimos razão social, CNPJ/CPF, endereço, contatos separados (Decisor, Aprovação de peças e Financeiro), responsáveis e links (Instagram, Drive e apenas o link do documento de acessos, sem senhas). Os clientes atuais já foram trazidos automaticamente!" },
+        { emoji: "📝", destaque: true, area: "atendimento", abas: ["briefings"], onde: "Atendimento › Cadastro de clientes › Briefing", titulo: "Ficha de Briefing agora mora dentro do Cadastro do cliente", texto: "As 9 seções do Briefing, a organização por IA e o histórico de versões agora ficam na aba Briefing dentro da própria ficha do cliente — e a aba mensal passou a se chamar Carteira com atalho rápido para abrir a ficha." },
+        { emoji: "🔐", destaque: true, area: "administrativo", abas: ["clientes_adm", "contratos"], onde: "Administrativo › Clientes e Contratos", titulo: "Nova aba Clientes no Administrativo + Comercial exclusivo da Gestão", texto: "A Gestão agora acessa o cadastro completo direto no Administrativo, com dados comerciais, propostas e contratos vinculados (que continuam ocultos para os demais perfis)." },
+        { emoji: "🔗", area: "atendimento", abas: ["onb", "cli"], onde: "Onboarding, Carteira e Contratos", titulo: "Tudo apontando para o mesmo cliente", texto: "O Onboarding já preenche o Cadastro automaticamente ao anexar ou ler o contrato, e Contratos e Carteira agora apontam para o mesmo cliente com atalhos diretos entre si." }
+      ]
+    },
+    {
       id: "2026-12-04-v1",
       versao: "Edição #06",
       data: "04/12/2026",
-      dataCurta: "Hoje · 04 dez",
+      dataCurta: "04 dez 2026",
       tituloCurto: "Novo Kanban de produção integrado às Peças",
       titulo: "Chegou o Kanban de Tarefas: produção em 6 etapas ligada à Carteira, Briefings e Aprovação de Peças!",
       resumo: "Agora toda a criação das peças segue um fluxo visual único, com padrão guiado para Online e Offline, avanço automático após aprovação e contagem oficial de entrega do mês.",
