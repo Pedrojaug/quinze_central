@@ -292,11 +292,11 @@
         <div class="pc-step"><b>${nova ? "3. Material para aprovação (Arquivo ou Reels do Google Drive)" : "Material da nova versão"} <span class="pc-req">*</span></b><span class="pc-sub">Até ${base.maxArquivos} arquivos · JPG, PNG, WEBP, GIF, PDF ou Vídeo · até ${base.maxMB} MB</span></div>
         <div class="pc-drop" data-f="drop">
           <div class="ico">📤</div>
-          <div class="cta">Arraste os arquivos da peça aqui ou <u>clique para escolher no computador</u></div>
-          <div class="hint">Imagens (JPG, PNG, WEBP, GIF), PDF ou Vídeo (MP4, MOV) · Ou cole abaixo o link do Google Drive</div>
+          <div class="cta">Arraste os arquivos da peça aqui, <u>clique para escolher</u> ou cole com <b>Ctrl+V</b></div>
+          <div class="hint">Imagens (JPG, PNG, WEBP, GIF), PDF ou Vídeo (MP4, MOV) · Reordene as lâminas abaixo antes de enviar</div>
         </div>
         <input type="file" data-f="file" multiple accept=".jpg,.jpeg,.jfif,.png,.webp,.gif,.pdf,.mp4,.mov,.webm,image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/quicktime,video/webm" hidden>
-        <div class="pc-fs" data-f="lista"></div>
+        <div data-f="lista"></div>
         <div class="pc-reels-box">
           <b>🎬 Link de material no Google Drive (Imagem, Reels ou Vídeo)</b>
           <div class="pc-sub" style="margin-bottom:6px">Cole o link compartilhado do Google Drive (<code>https://drive.google.com/file/d/...</code>) com permissão <b>"Qualquer pessoa com o link"</b>. Imagens abrem com visualização ampliada (pop-up) e vídeos carregam como player!</div>
@@ -340,42 +340,43 @@
       r.onchange = atualizarCardsTipo;
     });
     atualizarCardsTipo();
-    const pintar = a => {
-      a.el.className = "pc-f" + (a.erro ? " erro" : a.chave ? " ok" : "");
-      const statusTexto = a.erro ? "erro" : a.chave ? "enviado" : (a.statusTxt || (Math.round(a.prog * 100) + "%"));
-      a.el.innerHTML = `<span class="n" title="${esc(a.file.name)}">${esc(a.file.name)}</span>
-        <span class="pc-sub">${mb(a.file.size)}</span>
-        <span class="pc-prog"><i style="width:${Math.round(a.prog * 100)}%"></i></span>
-        <span class="pc-sub" title="${esc(a.erro || statusTexto)}">${esc(statusTexto)}</span>
-        <div class="pc-f-act">
-          ${a.erro ? `<button class="btn small" type="button" data-f-act="retry" style="padding:2px 8px;min-height:0;font-size:12px" title="Tentar enviar novamente">↻ Tentar de novo</button>` : ""}
-          <button class="btn" type="button" data-f-act="rm" style="padding:2px 8px;min-height:0" title="Remover">✕</button>
-        </div>
-        ${a.erro ? `<div class="pc-f-err">${esc(a.erro)}</div>` : ""}`;
-      a.el.querySelector('[data-f-act="rm"]').onclick = () => { arquivos.splice(arquivos.indexOf(a), 1); a.el.remove(); };
-      const retryBtn = a.el.querySelector('[data-f-act="retry"]');
-      if (retryBtn) {
-        retryBtn.onclick = () => {
+    const repintarLista = () => {
+      renderListaUploadPreview($("lista"), arquivos, {
+        aoReordenar: (de, para) => {
+          if (para < 0 || para >= arquivos.length) return;
+          const [item] = arquivos.splice(de, 1);
+          arquivos.splice(para, 0, item);
+          repintarLista();
+        },
+        aoRemover: a => {
+          const i = arquivos.indexOf(a);
+          if (i >= 0) arquivos.splice(i, 1);
+          revogarPreviewArquivo(a);
+          a.el?.remove();
+          repintarLista();
+        },
+        aoRetry: a => {
           a.erro = null;
           a.prog = 0;
           a.statusTxt = "";
-          pintar(a);
+          repintarLista();
           iniciarEnvio(a);
-        };
-      }
+        },
+      });
     };
+    const limparPreviews = () => { arquivos.forEach(revogarPreviewArquivo); };
     const iniciarEnvio = a => {
       a.promessa = enviarArquivo(
         a.file,
-        p => { a.prog = p; pintar(a); },
-        s => { a.statusTxt = s; pintar(a); }
+        p => { a.prog = p; repintarLista(); },
+        s => { a.statusTxt = s; repintarLista(); }
       ).then(
         async r => {
           a.chave = r.chave;
           a.nomeFinal = r.nome || a.file.name;
           a.prog = 0.96;
           a.statusTxt = "miniatura…";
-          pintar(a);
+          repintarLista();
           try {
             const thumbFile = await gerarMiniaturaImagem(a.file);
             if (thumbFile) {
@@ -385,9 +386,9 @@
           } catch {}
           a.prog = 1;
           a.statusTxt = "";
-          pintar(a);
+          repintarLista();
         },
-        e => { a.erro = e?.message || "Falha no envio do arquivo."; a.statusTxt = ""; pintar(a); }
+        e => { a.erro = e?.message || "Falha no envio do arquivo."; a.statusTxt = ""; repintarLista(); }
       );
     };
     const atualizarTituloPadrao = () => {
@@ -406,10 +407,26 @@
         if (arquivos.length >= base.maxArquivos) { msg(`No máximo ${base.maxArquivos} arquivos.`); break; }
         if (!/\.(jpe?g|jfif|png|webp|gif|pdf|mp4|mov|webm)$/i.test(file.name)) { msg(`"${file.name}": envie JPG, PNG, WEBP, GIF, PDF ou Vídeo (MP4/MOV/WEBM).`); continue; }
         if (file.size > base.maxMB * 1048576) { msg(`"${file.name}" passa de ${base.maxMB} MB.`); continue; }
-        const a = { file, prog: 0, chave: null, nomeFinal: null, erro: null, statusTxt: "", el: document.createElement("div") };
-        arquivos.push(a); $("lista").appendChild(a.el); pintar(a);
+        const pv = criarPreviewLocalArquivo(file);
+        const a = { file, prog: 0, chave: null, nomeFinal: null, erro: null, statusTxt: "", previewTipo: pv.tipo, previewUrl: pv.url, el: document.createElement("div") };
+        arquivos.push(a);
+        repintarLista();
         iniciarEnvio(a);
       }
+    };
+    const onPaste = ev => {
+      if (!alvo.isConnected || !alvo.children.length) { document.removeEventListener("paste", onPaste); return; }
+      const imgs = extrairImagensDoPaste(ev);
+      if (!imgs.length) return;
+      ev.preventDefault();
+      adicionar(imgs);
+      msg(`${imgs.length} imagem(ns) colada(s) da área de transferência.`);
+    };
+    document.addEventListener("paste", onPaste);
+    const encerrarForm = () => {
+      document.removeEventListener("paste", onPaste);
+      limparPreviews();
+      alvo.innerHTML = "";
     };
     $("drop").onclick = () => $("file").click();
     $("file").onchange = () => { adicionar([...$("file").files]); $("file").value = ""; };
@@ -428,7 +445,7 @@
       };
       atualizarTituloPadrao();
     }
-    $("cancelar").onclick = () => { alvo.innerHTML = ""; aoCancelar && aoCancelar(); };
+    $("cancelar").onclick = () => { encerrarForm(); aoCancelar && aoCancelar(); };
     $("ok").onclick = async () => {
       const b = $("ok");
       if (nova && !$("cliente").value) {
@@ -470,7 +487,7 @@
       try {
         const j = await api(nova ? "peca.enviar" : "peca.reenviar", corpo);
         if (nova && j.seqCliente && base?.seqClientes && corpo.clienteId) base.seqClientes[corpo.clienteId] = j.seqCliente;
-        alvo.innerHTML = "";
+        encerrarForm();
         aoEnviar && aoEnviar(j.peca);
       } catch (e) { msg(e.message); b.disabled = false; }
     };

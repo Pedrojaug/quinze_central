@@ -71,7 +71,128 @@
   const arqUrl = (p, v, a, thumb = false) =>
     `/api/m?r=pec/peca.arquivo&id=${encodeURIComponent(p.id)}&v=${v.n}&i=${a.i}${thumb && a?.temThumb ? "&thumb=1" : ""}`;
   const ST = { pendente: "Pendente", aprovada: "Aprovada", reprovada: "Reprovada", alteracao_solicitada: "Alteração solicitada" };
-  const ACAO = { envio: "enviou", reenvio: "reenviou", edicao_aprovada: "editou material aprovado", edicao: "editou material", aprovada: "aprovou", reprovada: "reprovou", alteracao_solicitada: "pediu alteração", comentario: "comentou" };
+  const ACAO = {
+    envio: "enviou",
+    reenvio: "reenviou",
+    edicao_aprovada: "editou material aprovado",
+    edicao: "editou material",
+    aprovada: "aprovou",
+    reprovada: "reprovou",
+    alteracao_solicitada: "pediu alteração",
+    aprovada_cliente: "registrou aprovação do cliente em",
+    recusada_cliente: "registrou ajuste pedido pelo cliente em",
+    comentario: "comentou",
+  };
+
+  // Helpers puros de busca, triagem, ordenação e parse editorial de briefing/legenda
+  const normalizarBuscaPeca = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  function parsearObsPeca(obsBruta) {
+    const texto = String(obsBruta || "").trim();
+    if (!texto) return { estruturado: false, textoBruto: "", paginas: [], legenda: "" };
+    const linhas = texto.split(/\r?\n/);
+    const out = {
+      estruturado: false,
+      intro: [],
+      ideia: "",
+      objetivo: "",
+      aplicacao: "",
+      formatos: "",
+      paginas: [],
+      redacaoLivre: "",
+      legenda: "",
+      textoBruto: texto,
+    };
+    let campoAtual = "";
+    const rotulos = [
+      ["ideia", /^Ideia:\s*(.*)$/i],
+      ["objetivo", /^Objetivo:\s*(.*)$/i],
+      ["aplicacao", /^Aplica(?:ç|c)(?:ã|a)o:\s*(.*)$/i],
+      ["formatos", /^Formatos?:\s*(.*)$/i],
+      ["redacao", /^Reda(?:ç|c)(?:ã|a)o:\s*(.*)$/i],
+      ["legenda", /^Legenda:\s*(.*)$/i],
+    ];
+    let redacaoBruta = "";
+    for (const linha of linhas) {
+      let casou = false;
+      for (const [chave, re] of rotulos) {
+        const m = re.exec(linha);
+        if (m) {
+          out.estruturado = true;
+          campoAtual = chave;
+          const val = (m[1] || "").trim();
+          if (chave === "redacao") redacaoBruta = val;
+          else out[chave] = val;
+          casou = true;
+          break;
+        }
+      }
+      if (!casou) {
+        if (!campoAtual) {
+          if (linha.trim()) out.intro.push(linha.trim());
+        } else if (campoAtual === "redacao") {
+          redacaoBruta = redacaoBruta ? `${redacaoBruta}\n${linha}` : linha;
+        } else {
+          out[campoAtual] = out[campoAtual] ? `${out[campoAtual]}\n${linha}` : linha;
+        }
+      }
+    }
+    if (redacaoBruta) {
+      const partes = redacaoBruta.split(/\s*\|\s*(?=\[P(?:á|a)g\.?\s*\d+\])/i);
+      const pags = [];
+      for (const pt of partes) {
+        const mp = /^\[P(?:á|a)g\.?\s*(\d+)\]\s*([\s\S]*)$/i.exec(pt.trim());
+        if (mp) pags.push({ num: Number(mp[1]), texto: mp[2].trim() });
+      }
+      if (pags.length) out.paginas = pags;
+      else out.redacaoLivre = redacaoBruta.trim();
+    }
+    return out;
+  }
+
+  function pecaBateBusca(p, termoBruto) {
+    const termo = normalizarBuscaPeca(termoBruto);
+    if (!termo) return true;
+    const atual = p?.versoes?.[p.versoes.length - 1];
+    const alvo = normalizarBuscaPeca([
+      p?.titulo,
+      p?.clienteNome,
+      p?.remetente?.nome,
+      p?.remetente?.login,
+      p?.versao ? `v${p.versao}` : "",
+      atual?.obs || "",
+    ].join(" "));
+    return termo.split(/\s+/).every(tok => alvo.includes(tok));
+  }
+
+  function contarStatusPecas(lista) {
+    const c = { todas: 0, pendente: 0, aprovada: 0, alteracao_solicitada: 0, reprovada: 0 };
+    for (const p of lista || []) {
+      if (!p) continue;
+      c.todas++;
+      if (Object.prototype.hasOwnProperty.call(c, p.status)) c[p.status]++;
+    }
+    return c;
+  }
+
+  function ordenarPecasFila(lista, statusFiltro = "") {
+    const arr = (lista || []).slice();
+    if (statusFiltro === "pendente") {
+      return arr.sort((a, b) => String(a.atualizadoEm || "").localeCompare(String(b.atualizadoEm || "")));
+    }
+    if (!statusFiltro) {
+      return arr.sort((a, b) => {
+        const pa = a.status === "pendente" ? 0 : 1;
+        const pb = b.status === "pendente" ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        if (pa === 0) return String(a.atualizadoEm || "").localeCompare(String(b.atualizadoEm || ""));
+        return String(b.atualizadoEm || "").localeCompare(String(a.atualizadoEm || ""));
+      });
+    }
+    return arr.sort((a, b) => String(b.atualizadoEm || "").localeCompare(String(a.atualizadoEm || "")));
+  }
+
+  window.__qzPecHelpers = { normalizarBuscaPeca, parsearObsPeca, pecaBateBusca, contarStatusPecas, ordenarPecasFila, ACAO, ST };
 
   // Extrai o ID do arquivo em links do Google Drive (ignora pastas e valida tamanho)
   function extrairDriveFileId(urlBruta) {
@@ -217,7 +338,7 @@
   if (!window.__qzPecMidiaListener) {
     window.__qzPecMidiaListener = true;
     const urlEfetivaMidia = el => {
-      const card = el.closest(".pc-preview-single, .pc-th-card, .pc-th");
+      const card = el.closest(".pc-stage, .pc-preview-single, .pc-th-card, .pc-th");
       const imgRel = el.tagName === "IMG" ? el : (card ? card.querySelector("img") : el.querySelector("img"));
       if ((el.dataset.driveImgFallbackUsed === "1" || imgRel?.dataset?.driveImgFallbackUsed === "1") && el.dataset.driveImgFallback) {
         return el.dataset.driveImgFallback;
@@ -231,27 +352,45 @@
       let galeria = null, indice = 0;
       const btnUrl = urlEfetivaMidia(btn);
       if (btn.dataset.midiaTipo === "img") {
-        const scope = btn.closest(".pc-thumbs-grid, .pc-thumbs, .pc-media-pane");
-        if (scope) {
-          const vistos = new Set();
-          const itens = [];
-          scope.querySelectorAll('[data-midia-expandir][data-midia-tipo="img"]').forEach(el => {
-            const u = urlEfetivaMidia(el);
-            if (!u || vistos.has(u)) return;
-            vistos.add(u);
-            itens.push({
-              tipo: "img",
-              url: u,
-              titulo: el.dataset.midiaTitulo,
-              linkExterno: el.dataset.midiaExt,
-              labelExterno: el.dataset.midiaExtLabel,
-              fallbackImgUrl: el.dataset.driveImgFallback || "",
-              drivePreview: el.dataset.drivePreviewFallback || "",
+        const stage = btn.closest(".pc-stage");
+        if (stage && Array.isArray(stage._carItens) && stage._carItens.length > 1) {
+          galeria = stage._carItens.filter(x => x.img).map(x => ({
+            tipo: "img",
+            url: x.fullUrl,
+            titulo: x.nome,
+            linkExterno: x.extUrl,
+            labelExterno: x.extLabel,
+            fallbackImgUrl: x.fallbackImgUrl || "",
+            drivePreview: x.drivePreview || "",
+          }));
+          if (galeria.length > 1) {
+            indice = Math.max(0, galeria.findIndex(x => x.url === btnUrl));
+          } else {
+            galeria = null;
+          }
+        } else {
+          const scope = btn.closest(".pc-thumbs-grid, .pc-thumbs, .pc-media-pane");
+          if (scope) {
+            const vistos = new Set();
+            const itens = [];
+            scope.querySelectorAll('[data-midia-expandir][data-midia-tipo="img"]').forEach(el => {
+              const u = urlEfetivaMidia(el);
+              if (!u || vistos.has(u)) return;
+              vistos.add(u);
+              itens.push({
+                tipo: "img",
+                url: u,
+                titulo: el.dataset.midiaTitulo,
+                linkExterno: el.dataset.midiaExt,
+                labelExterno: el.dataset.midiaExtLabel,
+                fallbackImgUrl: el.dataset.driveImgFallback || "",
+                drivePreview: el.dataset.drivePreviewFallback || "",
+              });
             });
-          });
-          if (itens.length > 1) {
-            galeria = itens;
-            indice = Math.max(0, itens.findIndex(x => x.url === btnUrl));
+            if (itens.length > 1) {
+              galeria = itens;
+              indice = Math.max(0, itens.findIndex(x => x.url === btnUrl));
+            }
           }
         }
       }
@@ -273,7 +412,7 @@
       const fallbackImg = img.dataset.driveImgFallback;
       if (fallbackImg && !img.dataset.driveImgFallbackUsed) {
         img.dataset.driveImgFallbackUsed = "1";
-        const card = img.closest(".pc-preview-single, .pc-th-card, .pc-th");
+        const card = img.closest(".pc-stage-canvas, .pc-preview-single, .pc-th-card, .pc-th");
         if (card) {
           card.querySelectorAll("[data-midia-expandir]").forEach(el => { el.dataset.driveImgFallbackUsed = "1"; });
         }
@@ -296,7 +435,7 @@
       }
       const ext = img.dataset.midiaExt || previewUrl;
       const titulo = img.dataset.midiaTitulo || "Arquivo do Google Drive";
-      const single = img.closest(".pc-preview-single");
+      const single = img.closest(".pc-stage-canvas, .pc-preview-single");
       if (single && typeof renderCardDriveIframe === "function") {
         single.outerHTML = renderCardDriveIframe({ previewUrl, extUrl: ext, titulo, nome: titulo, tipo: "desconhecido", fid: "" });
         return;
