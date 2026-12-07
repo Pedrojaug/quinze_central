@@ -1,3 +1,35 @@
+  // ---------- Cartão Studio (Detalhado), Cartão Grade, Barra de Triagem e Polling Incremental ----------
+  function renderBarraTriagem({ contadores, statusAtual = "", busca = "", filtrosAtivos = 0, filtrosAbertos = false, modo = "detalhada" }) {
+    const c = contadores || { todas: 0, pendente: 0, aprovada: 0, alteracao_solicitada: 0, reprovada: 0 };
+    const tabs = [
+      ["", "Todas", c.todas],
+      ["pendente", "Pendentes", c.pendente],
+      ["aprovada", "Aprovadas", c.aprovada],
+      ["alteracao_solicitada", "Alteração", c.alteracao_solicitada],
+      ["reprovada", "Reprovadas", c.reprovada],
+    ];
+    return `<div class="pc-tb-row">
+      <div class="pc-seg" role="tablist" aria-label="Filtrar por status">
+        ${tabs.map(([val, lbl, qtd]) => `<button type="button" role="tab" aria-selected="${statusAtual === val ? "true" : "false"}" class="pc-seg-btn${statusAtual === val ? " on" : ""}" data-seg-st="${val}">
+          <span>${lbl}</span><span class="pc-seg-cnt">${qtd}</span>
+        </button>`).join("")}
+      </div>
+      <div class="pc-tb-controls">
+        <div class="pc-search-wrap">
+          <svg class="pc-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" data-x="busca" value="${esc(busca)}" placeholder="Buscar peça, cliente ou legenda…">
+        </div>
+        <button type="button" class="pc-flt-btn${filtrosAbertos || filtrosAtivos > 0 ? " on" : ""}" data-x="toggle-filtros" aria-expanded="${filtrosAbertos ? "true" : "false"}">
+          <span>Filtros</span>${filtrosAtivos > 0 ? `<span class="pc-flt-badge">${filtrosAtivos}</span>` : ""}<span>${filtrosAbertos ? "▴" : "▾"}</span>
+        </button>
+        <div class="pc-view-seg" role="group" aria-label="Modo de visualização">
+          <button type="button" class="pc-view-btn${modo === "detalhada" ? " on" : ""}" data-modo-visao="detalhada" title="Revisão detalhada">☷ Detalhada</button>
+          <button type="button" class="pc-view-btn${modo === "grade" ? " on" : ""}" data-modo-visao="grade" title="Visão em grade compacta">⊞ Grade</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function cartao(p, extra) {
     atualizarMapaPerfis();
     const atual = p.versoes[p.versoes.length - 1], anteriores = p.versoes.slice(0, -1).reverse();
@@ -6,7 +38,7 @@
     const hist = (p.historico || []).filter(h => h.tipo !== "envio" || h.comentario).map(h => {
       const ehCom = h.tipo === "comentario";
       const acao = ehCom ? "comentou" : (ACAO[h.tipo] || esc(h.tipo));
-      const det = ehCom ? "" : ` a versão ${h.versao}`;
+      const det = ehCom ? "" : ` a v${h.versao}`;
       const mencoesEv = Array.isArray(h.mencoes) ? h.mencoes : [];
       const mencionouEu = mencoesEv.some(m => (m.login || m) === meuLogin);
       const autorInfo = resolverInfoUsuario(h.por);
@@ -18,7 +50,7 @@
         })
         .map(m => `<span class="pc-tag-mencao${(m.login || m) === meuLogin ? " eu" : ""}">@${esc(resolverInfoUsuario(m).nome)}</span>`)
         .join(" ");
-      return `<li style="${mencionouEu ? "background:var(--amber-soft);padding:7px 9px;border-radius:6px;border-left:3px solid var(--amber-bd)" : ""}">
+      return `<li style="${mencionouEu ? "background:var(--amber-soft);padding:6px 9px;border-radius:8px;border-left:3px solid var(--amber-bd)" : ""}">
         <div class="pc-hist-item">
           ${avatarHtml(autorInfo, "md")}
           <div class="pc-hist-body">
@@ -28,48 +60,47 @@
         </div>
       </li>`;
     }).join("");
+
     const aprovTxt = (p.aprovadores && p.aprovadores.length)
-      ? ` · Aprovadores sugeridos: <b>${esc(p.aprovadores.map(a => resolverInfoUsuario(a).nome).join(", "))}</b>`
-      : " · Aprovador: <i>Qualquer coordenador</i>";
+      ? ` · Aprovador: <b>${esc(p.aprovadores.map(a => resolverInfoUsuario(a).nome).join(", "))}</b>`
+      : "";
     const podeApagarPeca = !!(base && (base.ehGestao || base.funcao === "mestre"));
     const ehBloqueado = ["social", "atendimento"].includes(base && base.funcao);
     const souRemetente = !!(p.minha || (base && p.remetente && p.remetente.login === base.login));
     const podeEditarPeca = !ehBloqueado && (souRemetente || (base && (base.podeDecidir || base.ehGestao || base.funcao === "mestre")));
     const podeComentar = p.status !== "aprovada";
     const mencoesNaoLidas = mencoesNaoLidasDaPecaNoCliente(p);
-    const temAlteracaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "alteracao_solicitada");
+    const temAlteracaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "alteracao_solicitada" || h.tipo === "recusada_cliente");
     const temReprovacaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "reprovada");
     const rotuloBannerCard = temAlteracaoNaoLida
       ? "🛠️ <b>Alteração solicitada neste material</b> por"
       : temReprovacaoNaoLida
         ? "❌ <b>Este material foi reprovado</b> por"
         : souRemetente
-          ? "💬 <b>Novo comentário / marcação no seu material</b> por"
+          ? "💬 <b>Novo comentário no seu material</b> por"
           : "🔔 <b>Você foi marcado neste material</b> por";
     const bannerMencao = mencoesNaoLidas.length ? `<div class="pc-card-mencao-banner">
       <span>${rotuloBannerCard} ${esc(mencoesNaoLidas.map(m => resolverInfoUsuario(m.por).nome).filter((v, i, a) => a.indexOf(v) === i).join(", "))}</span>
-      <button class="btn small" type="button" data-marcar-mencao-lida="${esc(p.id)}" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber);padding:2px 9px;min-height:0">✓ Marcar como visto</button>
+      <button class="btn small" type="button" data-marcar-mencao-lida="${esc(p.id)}" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber);padding:2px 9px;min-height:0">✓ Visto</button>
     </div>` : "";
-    const boxComentario = podeComentar ? `<div class="pc-coment-area" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line2)">
-      <details style="font-size:13px" data-coment-wrap="${esc(p.id)}"${mencoesNaoLidas.length ? " open" : ""}>
-        <summary style="cursor:pointer;color:var(--blue);font-weight:600;user-select:none;display:inline-flex;align-items:center;gap:5px">💬 Adicionar comentário / marcar aprovador</summary>
-        <div style="margin-top:8px">
-          <textarea data-inp-coment="${esc(p.id)}" placeholder="Escreva um comentário… Digite @ para mencionar alguém" style="width:100%;min-height:58px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>
-          <div class="pc-bar" style="margin-top:8px;justify-content:flex-end">
-            <button class="btn small primary" type="button" data-enviar-coment="${esc(p.id)}">Enviar comentário</button>
-          </div>
-        </div>
-      </details>
+
+    const boxComentario = podeComentar ? `<div class="pc-coment-area">
+      <div class="pc-chat-row">
+        <textarea rows="1" data-inp-coment="${esc(p.id)}" placeholder="Escrever comentário ou @mencionar…"></textarea>
+        <button class="btn small primary" type="button" data-enviar-coment="${esc(p.id)}">Enviar</button>
+      </div>
     </div>` : "";
+
     const ehOffline = (p.tipoMidia || "").toLowerCase() === "offline";
     const tagTipo = ehOffline
-      ? `<span class="pc-tag-offline" title="Material Offline (impressos, outdoors, brindes, eventos, etc.)">📦 Offline</span>`
-      : `<span class="pc-tag-online" title="Material Online (redes sociais, anúncios digitais, reels, etc.)">🌐 Online</span>`;
+      ? `<span class="pc-tag-offline">📦 Offline</span>`
+      : `<span class="pc-tag-online">Online</span>`;
+    const exp = atual.arquivos.length && !atual.arquivos.every(a => a.expirado) ? ` · até ${brDia(atual.expiraEm)}` : "";
 
     const infoCol = `${metaHtml}
-      ${anteriores.length ? `<details class="pc-ver"><summary>Versões anteriores (${anteriores.length})</summary>${anteriores.map(v => `<div style="margin-top:8px">${versaoHtml(p, v)}</div>`).join("")}</details>` : ""}
-      ${hist ? `<div class="pc-ver"><div class="pc-sub">Comentários e decisões</div><ul class="pc-hist">${hist}</ul></div>` : ""}
+      ${hist ? `<div class="pc-ver"><span class="pc-brief-lbl">Histórico</span><ul class="pc-hist">${hist}</ul></div>` : ""}
       ${boxComentario}
+      ${anteriores.length ? `<details class="pc-ver"><summary>Versões anteriores (${anteriores.length})</summary>${anteriores.map(v => `<div style="margin-top:8px">${versaoHtml(p, v)}</div>`).join("")}</details>` : ""}
       ${extra || ""}`;
 
     const corpoCard = temMidia
@@ -77,23 +108,76 @@
           <div class="pc-media-pane">${mediaHtml}</div>
           <div class="pc-info-pane">${infoCol}</div>
         </div>`
-      : `<div style="margin-top:8px">${infoCol}</div>`;
+      : `<div class="pc-info-pane" style="margin-top:10px">${infoCol}</div>`;
 
     const remInfo = resolverInfoUsuario(p.remetente);
+    const clsEstado = p.status === "pendente" ? " st-pendente" : (["aprovada", "reprovada"].includes(p.status) ? " decidida" : "");
+    const seloCliente = p.kanbanTarefaId && p.status === "aprovada"
+      ? (p.statusCliente === "aprovada_cliente" ? `<span class="st aprovada">✓ Aprovado pelo cliente</span>`
+        : p.statusCliente === "recusada_cliente" ? `<span class="st reprovada">↩ Ajuste do cliente</span>`
+          : `<span class="st pendente">Aguardando cliente</span>`)
+      : "";
 
-    return `<div class="pc-card${mencoesNaoLidas.length ? " mencionado-nao-lido" : ""}" id="peca-card-${esc(p.id)}" data-id="${esc(p.id)}">
+    return `<div class="pc-card${clsEstado}${mencoesNaoLidas.length ? " mencionado-nao-lido" : ""}" id="peca-card-${esc(p.id)}" data-id="${esc(p.id)}">
       ${bannerMencao}
-      <div class="pc-top"><div class="t">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(p.titulo)}</b><span class="pc-cli">${esc(p.clienteNome)}</span>${tagTipo}</div>
-        <div class="pc-sub" style="margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap"><span>Enviada por</span>${avatarHtml(remInfo, "sm")}<b>${esc(remInfo.nome)}</b><span>${p.versao > 1 ? `· <b>v${p.versao}</b> (reenviada)` : ""}${aprovTxt}</span></div></div>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <div class="pc-top">
+        <div class="t">
+          <div class="pc-top-title">
+            <span class="pc-cli">${esc(p.clienteNome)}</span>
+            <b>${esc(p.titulo)}</b>
+            ${tagTipo}
+          </div>
+          <div class="pc-top-meta">
+            ${avatarHtml(remInfo, "sm")}
+            <span><b>${esc(remInfo.nome)}</b> · ${brHora(atual.enviadaEm)}${p.versao > 1 ? ` · <b>v${p.versao}</b>` : ""}${exp}${aprovTxt}</span>
+          </div>
+        </div>
+        <div class="pc-top-acts">
           <span class="st ${p.status}">${ST[p.status]}</span>
-          ${p.kanbanTarefaId && p.status === "aprovada" ? (p.statusCliente === "aprovada_cliente" ? `<span class="st aprovada">✓ Aprovado pelo cliente</span>` : p.statusCliente === "recusada_cliente" ? `<span class="st reprovada">↩️ Ajuste do cliente</span>` : `<span class="st pendente">⏳ Aguardando cliente</span>`) : ""}
-          ${podeEditarPeca ? `<button class="btn" type="button" data-x="editar-peca" data-id="${esc(p.id)}" title="Editar material e enviar nova versão" style="padding:3px 8px;min-height:0;font-size:12px;color:var(--blue);border-color:rgba(59,130,246,.35)">✏️ Editar</button>` : ""}
-          ${podeApagarPeca ? `<button class="btn" type="button" data-del-peca="${esc(p.id)}" title="Apagar peça (exige senha mestre)" style="padding:3px 8px;min-height:0;font-size:12px;color:var(--danger)">🗑️ Apagar</button>` : ""}
-        </div></div>
+          ${seloCliente}
+          ${podeEditarPeca ? `<button class="pc-icon-act" type="button" data-x="editar-peca" data-id="${esc(p.id)}" title="Enviar nova versão">✏️ Editar</button>` : ""}
+          ${podeApagarPeca ? `<button class="pc-icon-act del" type="button" data-del-peca="${esc(p.id)}" title="Apagar peça (senha mestre)">🗑️</button>` : ""}
+        </div>
+      </div>
       ${corpoCard}
       <div data-box="edit-${esc(p.id)}"></div>
+    </div>`;
+  }
+
+  function cartaoGrade(p) {
+    atualizarMapaPerfis();
+    const atual = p.versoes[p.versoes.length - 1];
+    const { itens, drivePlayers, videos } = extrairMidiasVersao(p, atual);
+    const primImg = itens.find(x => x.img);
+    const totalMidias = itens.length + videos.length + drivePlayers.length;
+    let thumbInner = `<span class="pc-sub">Sem mídia</span>`;
+    if (primImg) {
+      const fbImg = primImg.fallbackImgUrl ? ` data-drive-img-fallback="${esc(primImg.fallbackImgUrl)}"` : "";
+      thumbInner = `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(primImg.thumbUrl)}" alt="${esc(p.titulo)}"${fbImg}>`;
+    } else if (videos.length || drivePlayers.length) {
+      thumbInner = `<span style="font-size:28px">🎬</span>`;
+    } else if (itens.some(x => x.pdf)) {
+      thumbInner = `<span style="font-size:28px">📄</span>`;
+    }
+    const remInfo = resolverInfoUsuario(p.remetente);
+    const mencoesNaoLidas = mencoesNaoLidasDaPecaNoCliente(p);
+    return `<div class="pc-card pc-gal-card${mencoesNaoLidas.length ? " mencionado-nao-lido" : ""}" id="peca-card-${esc(p.id)}" data-id="${esc(p.id)}" data-gal-abrir="${esc(p.id)}">
+      <div class="pc-gal-thumb">
+        ${thumbInner}
+        <span class="st ${p.status} pc-gal-st">${ST[p.status]}</span>
+        ${totalMidias > 1 ? `<span class="pc-gal-slides">❐ ${totalMidias}</span>` : ""}
+      </div>
+      <div class="pc-gal-body">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="pc-cli">${esc(p.clienteNome)}</span>
+          ${p.versao > 1 ? `<span class="pc-sub"><b>v${p.versao}</b></span>` : ""}
+        </div>
+        <div class="pc-gal-title" title="${esc(p.titulo)}">${esc(p.titulo)}</div>
+        <div class="pc-gal-foot">
+          <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden">${avatarHtml(remInfo, "xs")}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(remInfo.nome)}</span></span>
+          <span>${brDia(atual.enviadaEm)}</span>
+        </div>
+      </div>
     </div>`;
   }
 
@@ -131,8 +215,9 @@
     return `${p?.id}|${p?.titulo}|${p?.clienteNome}|${p?.tipoMidia}|${p?.status}|${p?.statusCliente || ""}|${p?.versao}|${p?.atualizadoEm || ""}|${assinaturaMidiaPeca(p)}|${histSig}|${avSig}|${extraSig}`;
   }
 
-  function renderizarListaPecasIncremental(container, visiveis, { montarCard, extraSigFn, rodapeHtml = "", vazioHtml = "" }) {
+  function renderizarListaPecasIncremental(container, visiveis, { montarCard, extraSigFn, rodapeHtml = "", vazioHtml = "", modoGrade = false }) {
     if (!container) return;
+    container.classList.toggle("pc-gallery", !!modoGrade);
     if (!Array.isArray(visiveis) || !visiveis.length) {
       container.innerHTML = vazioHtml;
       return;
@@ -144,11 +229,12 @@
     });
     const novosNos = [];
     for (const p of visiveis) {
-      const cardSig = assinaturaCardPeca(p, extraSigFn ? extraSigFn(p) : "");
+      const cardSig = assinaturaCardPeca(p, `${modoGrade ? "G" : "D"}:${extraSigFn ? extraSigFn(p) : ""}`);
       const mediaSig = assinaturaMidiaPeca(p);
       const existente = mapaExistentes.get(p.id);
       if (existente && existente.dataset.cardSig === cardSig) {
         existente._pecaRef = p;
+        vincularCarrosselCard(existente, p);
         mapaExistentes.delete(p.id);
         novosNos.push(existente);
         continue;
@@ -158,7 +244,7 @@
       const novoCard = tpl.content.firstElementChild;
       if (!novoCard) continue;
       if (existente) {
-        if (existente.dataset.mediaSig === mediaSig) {
+        if (!modoGrade && !existente.classList.contains("pc-gal-card") && existente.dataset.mediaSig === mediaSig) {
           const mediaAntiga = existente.querySelector(".pc-media-pane");
           const mediaNova = novoCard.querySelector(".pc-media-pane");
           if (mediaAntiga && mediaNova) mediaNova.replaceWith(mediaAntiga);
@@ -169,6 +255,7 @@
       novoCard.dataset.cardSig = cardSig;
       novoCard.dataset.mediaSig = mediaSig;
       novoCard._pecaRef = p;
+      vincularCarrosselCard(novoCard, p);
       novosNos.push(novoCard);
     }
     for (const sobrando of mapaExistentes.values()) sobrando.remove();
@@ -187,7 +274,7 @@
     }
   }
 
-  // ---------- Badge de notificação nas abas Fila de aprovação e Envio e sincronização em tempo real ----------
+  // ---------- Badges nas abas e Notificações de menções ----------
   function atualizarBadgeFila(pecasLista) {
     if (!Array.isArray(pecasLista)) return;
     const qtdPendentes = pecasLista.filter(p => p && p.status === "pendente").length;
@@ -208,10 +295,9 @@
         badge.hidden = true;
       }
     }
-    // Badge na aba Envio para o designer ver peças suas com alteração solicitada ou comentários não lidos
     const tabEnvio = document.querySelector('nav.tabs button[data-tab="envio"]');
     if (tabEnvio) {
-      const minhasComAlerta = pecasLista.filter(p => p && p.minha && (p.status === "alteracao_solicitada" || mencoesNaoLidasDaPecaNoCliente(p).length > 0)).length;
+      const minhasComAlerta = pecasLista.filter(p => p && p.minha && (p.status === "alteracao_solicitada" || p.statusCliente === "recusada_cliente" || mencoesNaoLidasDaPecaNoCliente(p).length > 0)).length;
       let badgeEnv = tabEnvio.querySelector(".pc-tab-badge");
       if (!badgeEnv) {
         badgeEnv = document.createElement("span");
@@ -233,11 +319,10 @@
     const pSig = Object.entries(mapaPerfisUsuarios || {}).map(([lg, u]) => `${lg}:${u.nome}:${(u.avatar || "").length}`).join(",");
     return pSig + "||" + (arr || []).map(p => {
       const hSig = (p.historico || []).map(h => `${h.id || h.em}:${(h.mencoes || []).length}:${(h.vistoPor || []).join(",")}`).join(";");
-      return `${p.id}:${p.status}:${p.versao}:${p.atualizadoEm || ""}:${hSig}`;
+      return `${p.id}:${p.status}:${p.statusCliente || ""}:${p.versao}:${p.atualizadoEm || ""}:${hSig}`;
     }).join("|");
   };
 
-  // Controle de notificações em tempo real de menções (@) para o usuário logado
   const mencoesJaNotificadas = new Set();
   let primeiraCargaNotifConcluida = false;
 
@@ -250,9 +335,7 @@
         const key = `${p.id}_${h.id || h.em}`;
         if (!mencoesJaNotificadas.has(key)) {
           mencoesJaNotificadas.add(key);
-          if (primeiraCargaNotifConcluida) {
-            novasParaNotificar.push({ peca: p, hist: h });
-          }
+          if (primeiraCargaNotifConcluida) novasParaNotificar.push({ peca: p, hist: h });
         }
       }
     }
@@ -281,42 +364,40 @@
     if (!base?.login || !Array.isArray(todasPecas)) return "";
     const itens = [];
     for (const p of todasPecas) {
-      for (const h of mencoesNaoLidasDaPecaNoCliente(p)) {
-        itens.push({ peca: p, hist: h });
-      }
+      for (const h of mencoesNaoLidasDaPecaNoCliente(p)) itens.push({ peca: p, hist: h });
     }
     if (!itens.length) return "";
     itens.sort((a, b) => (b.hist.em || "").localeCompare(a.hist.em || ""));
     const permNav = ("Notification" in window && Notification.permission === "default")
-      ? `<button class="btn small" type="button" data-x="ativar-notif-nav" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber)">🔔 Ativar alertas do navegador</button>`
+      ? `<button class="btn small" type="button" data-x="ativar-notif-nav" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber)">🔔 Ativar alertas</button>`
       : "";
     return `<div class="pc-notif-panel">
       <div class="pc-notif-head">
-        <b>🔔 Você tem ${itens.length} notificação${itens.length === 1 ? "" : "ões"} pendente${itens.length === 1 ? "" : "s"} (pedidos de alteração, comentários ou menções)</b>
+        <b>🔔 ${itens.length} notificação${itens.length === 1 ? "" : "ões"} pendente${itens.length === 1 ? "" : "s"}</b>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           ${permNav}
           <button class="btn small" type="button" data-x="ler-todas-mencoes" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber)">✓ Marcar todas como vistas</button>
         </div>
       </div>
       <div class="pc-notif-list">
-        ${itens.slice(0, 8).map(({ peca, hist }) => {
+        ${itens.slice(0, 6).map(({ peca, hist }) => {
           const autorInfo = resolverInfoUsuario(hist.por);
           const rot = rotuloEventoNotificacao(peca, hist);
           return `<div class="pc-notif-item">
-          <div style="display:flex;align-items:flex-start;gap:12px;flex:1;min-width:200px">
+          <div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:200px">
             ${avatarHtml(autorInfo, "md")}
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:${rot.bg};color:${rot.cor}">${rot.icone} ${esc(rot.badge)}</span>
+                <span style="font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:${rot.bg};color:${rot.cor}">${rot.icone} ${esc(rot.badge)}</span>
                 <span><b>${esc(autorInfo.nome)}</b> ${esc(rot.verbo)} <b>${esc(peca.titulo)}</b></span>
                 <span class="pc-cli">${esc(peca.clienteNome)}</span>
                 <span class="pc-sub">· ${brHora(hist.em)}</span>
               </div>
-              <div style="margin-top:4px;color:var(--ink)">${formatarTextoComMencoes(hist.comentario || "", hist.mencoes || [])}</div>
+              <div style="margin-top:3px;color:var(--ink)">${formatarTextoComMencoes(hist.comentario || "", hist.mencoes || [])}</div>
             </div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-            <button class="btn small primary" type="button" data-ir-peca="${esc(peca.id)}">Ver peça ↓</button>
+            <button class="btn small primary" type="button" data-ir-peca="${esc(peca.id)}">Ver peça</button>
             <button class="btn small" type="button" data-marcar-mencao-lida="${esc(peca.id)}">✓ Visto</button>
           </div>
         </div>`;
@@ -329,7 +410,8 @@
     if (!rootEl) return false;
     const dlgMidia = document.getElementById("qzDlgMidiaPecas");
     const dlgMestre = document.getElementById("qzDlgMestrePecas");
-    if ((dlgMidia && dlgMidia.open) || (dlgMestre && dlgMestre.open)) return true;
+    const dlgCmp = document.getElementById("qzDlgCmpPecas");
+    if ((dlgMidia && dlgMidia.open) || (dlgMestre && dlgMestre.open) || (dlgCmp && dlgCmp.open)) return true;
     const ae = document.activeElement;
     if (ae && rootEl.contains(ae) && ["TEXTAREA", "INPUT", "SELECT"].includes(ae.tagName)) {
       if (ae.closest(".pc-card, .pc-dec, .pc-coment-area")) return true;
