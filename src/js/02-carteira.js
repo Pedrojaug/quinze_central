@@ -20,6 +20,13 @@
   });
 
   document.addEventListener("click", async e => {
+    const fi = e.target.closest("button[data-ficha]");
+    if (fi) {
+      window.dispatchEvent(new CustomEvent("qz:abrir-cliente", { detail: { id: fi.dataset.ficha, aba: "dados" } }));
+      const tb = document.querySelector('nav.tabs button[data-tab="briefings"]');
+      if (tb && !tb.hidden) { tb.click(); window.scrollTo({ top: 0 }); }
+      return;
+    }
     const ed = e.target.closest("button[data-edit]"); if (ed) return openEdit(ed.dataset.edit);
     if (e.target.closest("[data-open-newmonth]")) return openNewMonth();
     const o = e.target.closest("[data-out]"); if (o) {

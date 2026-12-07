@@ -77,11 +77,22 @@ const semChave = a => (a ? { nome: a.nome, tamanho: a.tamanho, em: a.em || "", p
 // ---------- Contratos ----------
 async function contratos(u, req, res) {
   const hoje = hojeSP();
-  const [listaBruta, clientes] = await Promise.all([listar(M, "contratos"), clientesCarteira()]);
+  const [listaBruta, clientesCart, cadRows] = await Promise.all([
+    listar(M, "contratos"),
+    clientesCarteira(),
+    sql`SELECT id, nome, razao_social, status FROM clientes_cadastro WHERE NOT excluido ORDER BY nome`.catch(() => []),
+  ]);
+  const mapaCli = new Map((clientesCart || []).map(c => [c.id, { ...c }]));
+  for (const r of cadRows || []) {
+    const prev = mapaCli.get(r.id);
+    if (prev) prev.razaoSocial = r.razao_social || "";
+    else if (r.status !== "inativo") mapaCli.set(r.id, { id: r.id, nome: r.nome, razaoSocial: r.razao_social || "", atendimento: "" });
+  }
+  const clientesCadastro = [...mapaCli.values()].sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"));
   const lista = listaBruta.map(comStatus).sort((a, b) => (a.dataFinal || "9").localeCompare(b.dataFinal || "9"));
   const conta = s => lista.filter(c => c.status === s).length;
-  const { faltantes } = cruzarCarteiraComContratos(clientes, lista, hoje);
-  return res.json({ contratos: lista, tipos: TIPOS_CONTRATO, clientes, hoje,
+  const { faltantes } = cruzarCarteiraComContratos(clientesCart, lista, hoje);
+  return res.json({ contratos: lista, tipos: TIPOS_CONTRATO, clientes: clientesCadastro, hoje,
     ia: iaDisponivel(),
     faltantes: faltantes.length,
     clientesSemContrato: faltantes,

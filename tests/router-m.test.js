@@ -25,7 +25,7 @@ function criarResMock() {
 test("MODULOS_DEF e carregarModulo carregam módulos sob demanda com cache", async () => {
   assert.deepEqual(
     Object.keys(MODULOS_DEF).sort(),
-    ["adm", "age", "avi", "bri", "cs", "fin", "kan", "onb", "pec", "pen", "pop", "pro", "sup", "tar"]
+    ["adm", "age", "avi", "bri", "cli", "cs", "fin", "kan", "onb", "pec", "pen", "pop", "pro", "sup", "tar"]
   );
   assert.equal(MODULOS_DEF.avi.area, null);
   assert.equal(await carregarModulo("inexistente"), null);

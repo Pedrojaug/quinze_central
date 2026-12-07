@@ -133,10 +133,10 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   assert.equal(rPulo.ok, true);
   assert.equal(rPulo.pulado, true);
 
-  // Com DATABASE_URL e versões 8 a 15 já aplicadas -> aplica somente 016_criar_kanban.sql
+  // Com DATABASE_URL e versões 8 a 16 já aplicadas -> aplica somente 017_criar_cadastro_clientes.sql
   const executadas = [];
   const criarSqlMock = () => {
-    const fn = async () => [{ versao: 7 }, { versao: 8 }, { versao: 9 }, { versao: 10 }, { versao: 11 }, { versao: 12 }, { versao: 13 }, { versao: 14 }, { versao: 15 }];
+    const fn = async () => [{ versao: 7 }, { versao: 8 }, { versao: 9 }, { versao: 10 }, { versao: 11 }, { versao: 12 }, { versao: 13 }, { versao: 14 }, { versao: 15 }, { versao: 16 }];
     fn.transaction = async cb => {
       const txn = { query: (sql, params) => ({ sql, params }) };
       const batch = cb(txn);
@@ -155,14 +155,14 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   });
   assert.equal(rOk.ok, true);
   assert.equal(rOk.pulado, false);
-  assert.deepEqual(rOk.aplicadas, ["016_criar_kanban.sql"]);
+  assert.deepEqual(rOk.aplicadas, ["017_criar_cadastro_clientes.sql"]);
   assert.equal(executadas.length, 1);
-  assert.equal(executadas[0].length, 8); // 7 comandos da 016 + INSERT em schema_migrations
+  assert.equal(executadas[0].length, 5); // 4 comandos da 017 + INSERT em schema_migrations
   const ultimoCmd = executadas[0].at(-1);
   assert.match(ultimoCmd.sql, /INSERT INTO schema_migrations/i);
   assert.match(ultimoCmd.sql, /\$1::int/);
   assert.match(ultimoCmd.sql, /\$2::text/);
-  assert.deepEqual(ultimoCmd.params, [16, "criar_kanban"]);
+  assert.deepEqual(ultimoCmd.params, [17, "criar_cadastro_clientes"]);
 });
 
 test("migration 015 move meses/2027-11 para meses/2026-11 com tombstones e seq para /api/sync", () => {

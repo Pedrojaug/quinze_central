@@ -10,6 +10,7 @@ export const MODULOS_DEF = {
   tar: { area: "operacao", carregar: () => import("./_tarefas.js") },
   kan: { area: "operacao", carregar: () => import("./_kanban.js") },
   age: { area: "operacao", carregar: () => import("./_agenda.js") },
+  cli: { area: null, carregar: () => import("./_clientes.js") },
   bri: { area: "atendimento", carregar: () => import("./_briefings.js") },
   onb: {
     area: "atendimento",
