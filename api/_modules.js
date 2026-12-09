@@ -58,7 +58,7 @@ export const AREAS = [
   { id: "administrativo", nome: "Administrativo", ordem: 30, funcoes: GESTAO, restrito: true,
     descricao: "Clientes, contratos, pessoal, férias, equipe, usuários, POP e avisos" },
   { id: "financeiro", nome: "Financeiro", ordem: 60, funcoes: GESTAO, restrito: true,
-    descricao: "Contas a receber e a pagar, fluxo de caixa e resultados" },
+    descricao: "Contas a receber e a pagar, fluxo de caixa, resultados e relatórios" },
 ];
 
 export const MODULOS = [
@@ -115,6 +115,7 @@ export const MODULOS = [
   { id: "pagar", modulo: "financeiro", nome: "Contas a pagar", ordem: 20, funcoes: GESTAO, arquivo: "/modulos/financeiro.js", colecoes: [] },
   { id: "fluxo", modulo: "financeiro", nome: "Fluxo de caixa", ordem: 30, funcoes: GESTAO, arquivo: "/modulos/financeiro.js", colecoes: [] },
   { id: "findash", modulo: "financeiro", nome: "Dashboard financeiro", ordem: 40, funcoes: GESTAO, arquivo: "/modulos/financeiro.js", colecoes: [] },
+  { id: "relatorios", modulo: "financeiro", nome: "Relatórios", ordem: 50, funcoes: GESTAO, arquivo: "/modulos/fin_relatorios.js", colecoes: [] },
 
   // Novas abas entram aqui.
 ];

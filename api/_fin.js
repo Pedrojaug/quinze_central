@@ -7,6 +7,8 @@ import { listar, ler, gravar, apagar, auditar, novoId, clientesCarteira, txt, da
 import { hojeSP, somarMeses } from "./_datas.js";
 import { corpo, exigirMetodo as so, quem } from "./_http.js";
 import { pdfDashboard, pdfFluxo } from "./_finpdf.js";
+import { calcularRelatorioConsolidado, auditarRelatorio } from "./_fin_relatorios.js";
+import { pdfRelatorioConsolidado } from "./_finpdf_relatorios.js";
 
 const M = "financeiro";
 const CATEGORIAS = {
@@ -240,11 +242,25 @@ export async function calcularDashboard(q) {
 }
 async function dashboard(u, req, res) { return res.json(await calcularDashboard(req.query)); }
 
+async function relatorios(u, req, res) {
+  const dados = await calcularRelatorioConsolidado(req.query, { calcularDashboard, calcularFluxo });
+  await auditarRelatorio(u, "relatorios.consultar", { de: dados.periodo.de, ate: dados.periodo.ate, papel: dados.pessoal.filtroPapel });
+  return res.json(dados);
+}
+
 // ---------- PDF ----------
 async function pdf(u, req, res) {
-  const qual = req.query.qual === "fluxo" ? "fluxo" : "dashboard";
-  const dados = qual === "fluxo" ? await calcularFluxo(req.query) : await calcularDashboard(req.query);
-  const buf = qual === "fluxo" ? await pdfFluxo(dados, u) : await pdfDashboard(dados, u);
+  const qual = req.query.qual === "fluxo" ? "fluxo" : req.query.qual === "relatorios" ? "relatorios" : "dashboard";
+  const dados = qual === "fluxo"
+    ? await calcularFluxo(req.query)
+    : qual === "relatorios"
+      ? await calcularRelatorioConsolidado(req.query, { calcularDashboard, calcularFluxo })
+      : await calcularDashboard(req.query);
+  const buf = qual === "fluxo"
+    ? await pdfFluxo(dados, u)
+    : qual === "relatorios"
+      ? await pdfRelatorioConsolidado(dados, u)
+      : await pdfDashboard(dados, u);
   await auditar(u, M, "relatorio.pdf", qual);
   res.setHeader("content-type", "application/pdf");
   res.setHeader("content-disposition", `attachment; filename="financeiro-${qual}-${hojeSP()}.pdf"`);
@@ -257,6 +273,6 @@ const gestao = fn => (u, req, res) => (ehGestao(u) ? fn(u, req, res) : res.statu
 export const rotas = Object.fromEntries(Object.entries({
   lancamentos, "lancamento.salvar": salvar, "lancamento.pagar": (u, q, r) => mudarStatus(u, q, r, "pagar"),
   "lancamento.reabrir": (u, q, r) => mudarStatus(u, q, r, "reabrir"), "lancamento.cancelar": (u, q, r) => mudarStatus(u, q, r, "cancelar"),
-  "lancamento.excluir": excluir, categorias, "saldo.inicial": saldoInicial, auditoria, fluxo, dashboard, pdf,
+  "lancamento.excluir": excluir, categorias, "saldo.inicial": saldoInicial, auditoria, fluxo, dashboard, relatorios, pdf,
   config: async (u, req, res) => res.json(await config()),
 }).map(([k, f]) => [k, gestao(f)]));

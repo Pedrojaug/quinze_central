@@ -116,10 +116,14 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
 
   const pers = {
     funcao: "personalizado",
-    abas: ["receber", "contratos", "pessoal", "fila", "prod"],
+    abas: ["receber", "relatorios", "contratos", "pessoal", "fila", "prod"],
   };
   const abasPers = abasDe(pers);
   assert.equal(abasPers.includes("receber"), false);
+  assert.equal(abasPers.includes("relatorios"), false);
+  assert.equal(abasDe({ funcao: "mestre" }).includes("relatorios"), true);
+  assert.equal(abasDe({ funcao: "gestao" }).includes("relatorios"), true);
+  assert.equal(abasDe({ funcao: "coordenador" }).includes("relatorios"), false);
   assert.equal(abasPers.includes("contratos"), false);
   assert.equal(abasPers.includes("pessoal"), false);
   assert.equal(abasPers.includes("fila"), true);
