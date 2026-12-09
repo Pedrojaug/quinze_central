@@ -14,16 +14,19 @@ const bytes = s => [...String(s ?? "")].map(codigo);
 const largura = (s, tam, negrito) => bytes(s).reduce((t, c) => t + ((negrito ? W_BOLD : W_REG)[c - 32] || 556), 0) * tam / 1000;
 const literal = s => "(" + bytes(s).map(c => (c === 40 || c === 41 || c === 92 ? "\\" + String.fromCharCode(c) : c < 128 ? String.fromCharCode(c) : "\\" + c.toString(8).padStart(3, "0"))).join("") + ")";
 
-const AZUL = [6 / 255, 96 / 255, 255 / 255], TINTA = [0.08, 0.11, 0.17], CINZA = [0.35, 0.38, 0.45], LINHA = [0.85, 0.88, 0.92], FUNDO = [0.94, 0.96, 1];
+export const AZUL = [6 / 255, 96 / 255, 255 / 255];
+export const TINTA = [0.08, 0.11, 0.17];
+export const CINZA = [0.35, 0.38, 0.45];
+const LINHA = [0.85, 0.88, 0.92], FUNDO = [0.94, 0.96, 1];
 const A4 = { w: 595.28, h: 841.89 }, MARGEM = 40;
 
 export const brl = v => { const n = Math.round((Number(v) || 0) * 100); const neg = n < 0; const a = Math.abs(n); const int = String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); return `${neg ? "-" : ""}R$ ${int},${String(a % 100).padStart(2, "0")}`; };
-const pct = v => (v == null ? "—" : `${v > 0 ? "+" : ""}${String(v.toFixed(1)).replace(".", ",")}%`);
-const br = iso => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
-const mesBr = m => (m ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][+m.slice(5, 7) - 1]}/${m.slice(0, 4)}` : "");
-const agoraBr = () => new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+export const pct = v => (v == null ? "—" : `${v > 0 ? "+" : ""}${String(v.toFixed(1)).replace(".", ",")}%`);
+export const br = iso => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
+export const mesBr = m => (m ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][+m.slice(5, 7) - 1]}/${m.slice(0, 4)}` : "");
+export const agoraBr = () => new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-class Documento {
+export class Documento {
   constructor(titulo) { this.titulo = titulo; this.paginas = []; this.novaPagina(); }
   novaPagina() { this.c = []; this.paginas.push(this.c); this.y = A4.h - MARGEM; if (this.paginas.length > 1) this.cabecalhoCurto(); }
   cor(rgb, fill = true) { this.c.push(`${rgb.map(x => x.toFixed(3)).join(" ")} ${fill ? "rg" : "RG"}`); }
