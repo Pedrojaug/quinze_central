@@ -65,6 +65,7 @@ const html = fs.readFileSync("src/app.html", "utf8")
   .replace('href="/app.css"', `href="/app.css?v=${buildHash}"`)
   .replace('src="/store.js"', `src="/store.js?v=${buildHash}"`)
   .replace('src="/modulos/notificacoes.js"', `src="/modulos/notificacoes.js?v=${buildHash}"`)
+  .replace('src="/modulos/natal.js"', `src="/modulos/natal.js?v=${buildHash}"`)
   .replace("<!--APP_JS-->", `<script>\n(function(){\nwindow.__QZ_BUILD = "${buildHash}";\n${js}\n})();\n</script>`);
 fs.writeFileSync(path.join(OUT, "app.html"), html);
 
@@ -73,6 +74,7 @@ for (const page of ["index.html", "pop.html", "suporte.html", "dev.html"]) {
   const pageHtml = fs.readFileSync(page, "utf8")
     .replace('href="/app.css"', `href="/app.css?v=${buildHash}"`)
     .replace('src="/modulos/notificacoes.js"', `src="/modulos/notificacoes.js?v=${buildHash}"`)
+    .replace('src="/modulos/natal.js"', `src="/modulos/natal.js?v=${buildHash}"`)
     .replace('src="/modulos/pop.js"', `src="/modulos/pop.js?v=${buildHash}"`)
     .replace('src="/modulos/suporte.js"', `src="/modulos/suporte.js?v=${buildHash}"`)
     .replace('src="/modulos/dev.js"', `src="/modulos/dev.js?v=${buildHash}"`);

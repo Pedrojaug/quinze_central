@@ -366,6 +366,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
 </dialog>
 
 <script src="/modulos/notificacoes.js"></script>
+<script defer src="/modulos/natal.js"></script>
 <script>
 (function(){
   const $ = s => document.querySelector(s);
@@ -404,10 +405,24 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-14-v2",
+      versao: "Edição #11",
+      data: "14/12/2026",
+      dataCurta: "Hoje · 14 dez",
+      tituloCurto: "Clima de Natal na Central Quinze",
+      titulo: "A Central Quinze entrou no clima de Natal — com visual festivo leve e controle para reduzir ou desativar!",
+      resumo: "Preparamos uma ambientação natalina sutil e leve para o fim de ano, sem interferir nas cores nem no ritmo do seu trabalho — e com opção em 1 clique para escolher o nível dos efeitos.",
+      itens: [
+        { emoji: "🎄", destaque: true, area: "geral", abas: [], onde: "Login, Módulos e Cabeçalho", titulo: "Luzinhas natalinas, gorrinho no logo e neve suave", texto: "O topo das telas ganhou um fio delicado de luzinhas coloridas, o logo da Quinze e o avatar da tela inicial receberam um gorrinho de Papai Noel e flocos leves caem suavemente tanto na tela inicial quanto dentro dos módulos." },
+        { emoji: "🌲", destaque: true, area: "geral", abas: [], onde: "Tela de Login e Módulos", titulo: "Cenário natalino no painel da Quinze", texto: "O painel azul da tela inicial recebeu uma silhueta discreta de pinheirinhos e colinas nevadas, harmonizando com o visual da Central nos temas claro e escuro." },
+        { emoji: "❄️", destaque: true, area: "geral", abas: [], onde: "Topo da Home e Menu do Perfil", titulo: "Botão para reduzir ou desativar os efeitos", texto: "Prefere a tela mais calma ou sem enfeites? Clique no botão 🎄 na tela inicial (junto a Novidades, Notificações e Tema) ou abra o menu do seu avatar dentro dos módulos para alternar entre Completo, Reduzido (sem animações) e Desativado." }
+      ]
+    },
+    {
       id: "2026-12-14-v1",
       versao: "Edição #10",
       data: "14/12/2026",
-      dataCurta: "Hoje · 14 dez",
+      dataCurta: "14 dez 2026",
       tituloCurto: "Repasse no Meu to-do e destaque em Peças",
       titulo: "Meu to-do agora permite repassar atividades com aceite e Peças destaca materiais com alteração solicitada!",
       resumo: "Atendemos duas melhorias pedidas pela equipe: repasse de tarefas entre colegas com notificação de aceite/recusa e contorno amarelo nos materiais aguardando ajuste.",
