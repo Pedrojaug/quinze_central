@@ -111,14 +111,14 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
 
   const nov = dom.win.__qzNovidades;
   assert.ok(nov, "helpers de novidades devem estar disponíveis");
-  assert.equal(nov.NOVIDADES.length, 10, "deve conter as edições #10 (14/12) até #01 (27/11)");
+  assert.equal(nov.NOVIDADES.length, 11, "deve conter as edições #11 (14/12) até #01 (27/11)");
 
   const atual = nov.NOVIDADES[0];
-  assert.equal(atual.id, "2026-12-14-v1");
-  assert.equal(atual.versao, "Edição #10");
+  assert.equal(atual.id, "2026-12-14-v2");
+  assert.equal(atual.versao, "Edição #11");
   assert.equal(atual.data, "14/12/2026");
   assert.ok(atual.tituloCurto);
-  assert.match(atual.titulo, /Meu to-do.*repassar atividades/i);
+  assert.match(atual.titulo, /Natal/i);
   assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 3);
   for (const ed of nov.NOVIDADES) {
     for (const item of ed.itens) {
@@ -128,7 +128,7 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
     const textoEd = [ed.titulo, ed.resumo, ...ed.itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
     assert.doesNotMatch(textoEd, /\b(PR|commit|API|JSONB|SO_API|endpoint)\b/);
   }
-  const textoEd1 = [nov.NOVIDADES[9].titulo, nov.NOVIDADES[9].resumo, ...nov.NOVIDADES[9].itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
+  const textoEd1 = [nov.NOVIDADES[10].titulo, nov.NOVIDADES[10].resumo, ...nov.NOVIDADES[10].itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
   assert.match(textoEd1, /Meu to-do/);
   assert.match(textoEd1, /Suporte/);
   assert.match(textoEd1, /Aprovação de Peças/);
@@ -143,7 +143,8 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   assert.equal(nov.temNovidadeNaoLida(), false);
   assert.equal(dom.mapa["#homeNovDot"].hidden, true);
   assert.equal(dom.mapa["#novDlg"].open, true);
-  assert.equal(dom.mapa["#novCount"].textContent, "10 edições");
+  assert.equal(dom.mapa["#novCount"].textContent, "11 edições");
+  assert.match(dom.mapa["#novList"].innerHTML, /Edição #11/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #10/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #09/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #08/);
@@ -161,8 +162,7 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   assert.match(dom.mapa["#novBody"].innerHTML, /nov-destaques/);
   assert.match(dom.mapa["#novBody"].innerHTML, /nov-onde/);
   assert.match(dom.mapa["#novBody"].innerHTML, /nov-item/);
-  assert.match(dom.mapa["#novBody"].innerHTML, /📅/);
-  assert.match(dom.mapa["#novBody"].innerHTML, /🚀/);
+  assert.match(dom.mapa["#novBody"].innerHTML, /🌟/);
 
   // Filtra por área específica na Edição #04 e volta para Para mim
   nov.selecionarNovidade("2026-12-02-v1");
