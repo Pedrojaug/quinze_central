@@ -192,7 +192,14 @@
     return arr.sort((a, b) => String(b.atualizadoEm || "").localeCompare(String(a.atualizadoEm || "")));
   }
 
-  window.__qzPecHelpers = { normalizarBuscaPeca, parsearObsPeca, pecaBateBusca, contarStatusPecas, ordenarPecasFila, ACAO, ST };
+  function classeEstadoCardPeca(status, { grade = false } = {}) {
+    if (status === "pendente") return "st-pendente";
+    if (status === "alteracao_solicitada") return "st-alteracao";
+    if (!grade && (status === "aprovada" || status === "reprovada")) return "decidida";
+    return "";
+  }
+
+  window.__qzPecHelpers = { normalizarBuscaPeca, parsearObsPeca, pecaBateBusca, contarStatusPecas, ordenarPecasFila, classeEstadoCardPeca, ACAO, ST };
 
   // Extrai o ID do arquivo em links do Google Drive (ignora pastas e valida tamanho)
   function extrairDriveFileId(urlBruta) {

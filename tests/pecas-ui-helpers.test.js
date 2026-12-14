@@ -106,3 +106,14 @@ test("contarStatusPecas, ordenarPecasFila e dicionário ACAO cobrem os status re
   assert.equal(code.includes("renderListaUploadPreview"), true);
   assert.equal(code.includes("extrairImagensDoPaste"), true);
 });
+
+test("classeEstadoCardPeca aplica destaque amarelo para pendente e alteracao_solicitada", () => {
+  assert.equal(helpers.classeEstadoCardPeca("pendente"), "st-pendente");
+  assert.equal(helpers.classeEstadoCardPeca("alteracao_solicitada"), "st-alteracao");
+  assert.equal(helpers.classeEstadoCardPeca("aprovada"), "decidida");
+  assert.equal(helpers.classeEstadoCardPeca("reprovada"), "decidida");
+  assert.equal(helpers.classeEstadoCardPeca("pendente", { grade: true }), "st-pendente");
+  assert.equal(helpers.classeEstadoCardPeca("alteracao_solicitada", { grade: true }), "st-alteracao");
+  assert.equal(helpers.classeEstadoCardPeca("aprovada", { grade: true }), "");
+  assert.equal(code.includes(".pc-card.st-pendente,.pc-card.st-alteracao{border-left:3px solid var(--amber-bd)}"), true);
+});
