@@ -204,6 +204,10 @@ test("modulos/natal.js injeta decorações e botão na Home/Login e alterna Comp
   assert.ok(doc.getElementById("qzNatalSkyline"), "deve montar silhueta no painel azul");
   assert.ok(doc.getElementById("qzNatalHatAv"), "deve montar gorrinho no avatar da home");
   assert.ok(doc.getElementById("qzNatalSnow"), "deve montar canvas de neve");
+  assert.ok(doc.getElementById("qzNatalSnowBrand"), "deve montar canvas de neve no painel azul da home");
+  assert.match(doc.getElementById("qzNatalCss").textContent, /\.qz-nat-snow\{[^}]*z-index:0/, "neve deve ficar no background (z-index:0)");
+  assert.match(doc.getElementById("qzNatalCss").textContent, /main\.wrap[^}]*z-index:1/, "conteúdo principal deve ficar acima da neve");
+  assert.match(doc.getElementById("qzNatalLights").innerHTML, /height="28"/, "luzinhas devem renderizar em 1:1 com altura 28px sem cortar");
   assert.ok(env.getRafCount() >= 1, "neve deve iniciar no modo Completo");
 
   const btn = doc.getElementById("qzNatalBtn");
