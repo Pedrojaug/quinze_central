@@ -404,10 +404,24 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-14-v1",
+      versao: "Edição #10",
+      data: "14/12/2026",
+      dataCurta: "Hoje · 14 dez",
+      tituloCurto: "Repasse no Meu to-do e destaque em Peças",
+      titulo: "Meu to-do agora permite repassar atividades com aceite e Peças destaca materiais com alteração solicitada!",
+      resumo: "Atendemos duas melhorias pedidas pela equipe: repasse de tarefas entre colegas com notificação de aceite/recusa e contorno amarelo nos materiais aguardando ajuste.",
+      itens: [
+        { emoji: "🤝", destaque: true, area: "operacao", abas: ["tarefas"], onde: "Agenda e Tarefas › Meu to-do", titulo: "Repasse de atividades para outro responsável com confirmação", texto: "Ao editar (ou criar) uma atividade no Meu to-do, agora você pode escolher outro colega como responsável. A pessoa convidada recebe uma notificação no sininho, em pop-up e no topo do Meu to-do para aceitar ou recusar." },
+        { emoji: "🔔", destaque: true, area: "operacao", abas: ["tarefas"], onde: "Sininho › Notificações e Meu to-do", titulo: "Retorno automático de aceite, recusa ou cancelamento", texto: "Enquanto o colega não responde, a atividade segue visível com você sinalizada como aguardando aceite (e pode ser cancelada). Ao aceitar, ela migra para o Meu to-do dele e você recebe confirmação; se recusar, ela permanece com você junto do motivo informado." },
+        { emoji: "🟡", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Contorno amarelo também para materiais com alteração solicitada", texto: "Peças com alteração solicitada agora exibem o mesmo contorno esquerdo amarelo dos materiais pendentes — tanto na revisão detalhada quanto na visão em grade — para sinalizar rapidamente o que pede atenção." }
+      ]
+    },
+    {
       id: "2026-12-09-v1",
       versao: "Edição #09",
       data: "09/12/2026",
-      dataCurta: "Hoje · 09 dez",
+      dataCurta: "09 dez 2026",
       tituloCurto: "Nova aba Relatórios no Financeiro",
       titulo: "Chegou a aba Relatórios no Financeiro: números do período e desempenho da equipe no Kanban juntos!",
       resumo: "A gestão agora acompanha, no mesmo lugar e no mesmo período, os resultados financeiros da agência e o desempenho de cada pessoa nas tarefas do Kanban.",
