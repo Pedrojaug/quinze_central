@@ -17,6 +17,15 @@ import { listar, ler, gravar, apagar, novoId, idValido, criarSeNovo, clientesCar
 import { hojeLocal, horaLocal, dataLocal, diaSemana, diasEntre, proximoDiaUtil, somarDias, somarMeses, br, brCurta } from "./_datas.js";
 import { enviarTexto, whatsappConfigurado, numeros, mascarar, dividir } from "./_whatsapp.js";
 import { corpo, exigirMetodo as so, quem, negado } from "./_http.js";
+import {
+  loginIgual,
+  filtrarPessoasRepasse,
+  resolverRepasseAoSalvar,
+  validarRespostaRepasse,
+  validarCancelamentoRepasse,
+  serializarRepasseNotificacao,
+  montarAvisoRespostaRepasse,
+} from "./_tarefas_regras.js";
 
 const M = "atendimento";
 const PRIORIDADES = ["baixa", "normal", "alta", "urgente"];
@@ -48,11 +57,62 @@ export function proximaData(t, hoje = hojeLocal()) {
 }
 const publica = (t, hoje) => ({ ...t, ...situacao(t, hoje) });
 
-async function lerTarefaPermitida(u, id, res) {
-  const t = await ler(M, "tarefas", String(id || ""));
+async function lerTarefaPermitida(u, id, res, lerFn = ler) {
+  const t = await lerFn(M, "tarefas", String(id || ""));
   if (!t) { res.status(404).json({ code: "nao_encontrado", msg: "Tarefa não encontrada." }); return null; }
-  if (!veTodas(u) && t.dono?.login !== u.login) { negado(res, "Esta tarefa é de outra pessoa."); return null; }
+  if (!veTodas(u) && !loginIgual(t.dono?.login, u.login)) { negado(res, "Esta tarefa é de outra pessoa."); return null; }
   return t;
+}
+
+// Helpers reutilizados pelo feed unificado de notificações (api/_avisos.js)
+export async function obterVersaoNotificacoesTarefas(u, db = sql) {
+  if (!usaTarefas(u)) return "";
+  const login = String(u?.login || "").trim().toLowerCase();
+  if (!login) return "";
+  const r = await db`
+    SELECT coalesce(max(seq), 0)::text AS max_seq,
+           count(*) FILTER (
+             WHERE NOT deleted
+               AND coalesce(data->>'status', 'pendente') = 'pendente'
+               AND data->'repasse'->>'status' = 'pendente'
+               AND lower(coalesce(data->'repasse'->'para'->>'login', '')) = ${login}
+           )::text AS pend_cnt
+    FROM docs
+    WHERE parent = 'm/atendimento/tarefas'
+  `;
+  const row = r[0] || {};
+  return `${row.max_seq || "0"}:${row.pend_cnt || "0"}`;
+}
+
+export async function obterNotificacoesTarefas(u, db = sql) {
+  if (!usaTarefas(u)) return { acesso: false, repassesPendentes: [] };
+  const login = String(u?.login || "").trim().toLowerCase();
+  if (!login) return { acesso: false, repassesPendentes: [] };
+  const rows = await db`
+    SELECT id, data
+    FROM docs
+    WHERE parent = 'm/atendimento/tarefas'
+      AND NOT deleted
+      AND coalesce(data->>'status', 'pendente') = 'pendente'
+      AND data->'repasse'->>'status' = 'pendente'
+      AND lower(coalesce(data->'repasse'->'para'->>'login', '')) = ${login}
+    ORDER BY updated_at DESC
+  `;
+  const repassesPendentes = (rows || [])
+    .map(r => serializarRepasseNotificacao({ ...r.data, id: r.id }))
+    .filter(Boolean)
+    .sort((a, b) => String(b.solicitadoEm || "").localeCompare(String(a.solicitadoEm || "")));
+  return { acesso: true, repassesPendentes };
+}
+
+async function notificarRespostaPadrao(payload, { usuarios, hoje, autor }) {
+  const { publicarAvisoSistema } = await import("./_avisos.js");
+  return publicarAvisoSistema(payload, {
+    db: sql,
+    listarUsuarios: async () => usuarios,
+    hojeFn: () => hoje,
+    autor,
+  });
 }
 
 // ---------- Ganchos para outras funcionalidades (ex.: pendências de clientes) ----------
@@ -91,125 +151,237 @@ export const registrarSincronizador = fn => { if (!SINCRONIZADORES.includes(fn))
 async function sincronizar() { for (const fn of SINCRONIZADORES) { try { await fn(); } catch (e) { console.error("[tarefas] sincronizador:", String(e?.message || e).slice(0, 120)); } } }
 
 // ---------- Rotas: tarefas ----------
-async function inicio(u, req, res) {
-  if (!usaTarefas(u)) return negado(res, "Meu to-do é do Atendimento, da Coordenação, do Mestre e da gestão.");
-  const pessoas = veTodas(u) ? await pessoasTarefas() : [quem(u)];
-  return res.json({ login: u.login, nome: u.nome || u.login, veTodas: veTodas(u), pessoas,
-    clientes: await clientesCarteira(), hoje: hojeLocal(), prioridades: PRIORIDADES });
-}
-
-async function tarefas(u, req, res) {
-  if (!usaTarefas(u)) return negado(res);
-  await sincronizar();
-  const hoje = hojeLocal(), visao = String(req.query.visao || "hoje"), pessoa = String(req.query.pessoa || "");
-  let lista = await listar(M, "tarefas");
-  if (!veTodas(u)) lista = lista.filter(t => t.dono?.login === u.login);
-  else if (pessoa) lista = lista.filter(t => t.dono?.login === pessoa);
-  const limite30 = somarDias(hoje, -30);
-  if (visao === "hoje") lista = lista.filter(t => naListaDeHoje(t, hoje));
-  else if (visao === "concluidas") lista = lista.filter(t => t.status === "concluida" && dataLocal(t.concluidaEm) >= limite30);
-  const peso = { urgente: 0, alta: 1, normal: 2, baixa: 3 };
-  lista.sort((a, b) => {
-    if (visao === "concluidas") return (b.concluidaEm || "").localeCompare(a.concluidaEm || "");
-    if (a.status !== b.status) return a.status === "pendente" ? -1 : 1;
-    // Tarefas sem data são consideradas para o dia de hoje, não sendo jogadas para o final da fila
-    const dataA = a.prazo || hoje;
-    const dataB = b.prazo || hoje;
-    if (dataA !== dataB) return dataA.localeCompare(dataB);
-    const diffPeso = (peso[a.prioridade] ?? 2) - (peso[b.prioridade] ?? 2);
-    if (diffPeso !== 0) return diffPeso;
-    return (b.criadoEm || "").localeCompare(a.criadoEm || "");
-  });
-  return res.json({ hoje, tarefas: lista.map(t => publica(t, hoje)) });
-}
-
-async function salvar(u, req, res) {
-  if (!so(req, res, "POST")) return;
-  if (!usaTarefas(u)) return negado(res);
-  const b = corpo(req);
-
-  const t = b.id ? await lerTarefaPermitida(u, b.id, res) : null;
-  if (b.id && !t) return;
-  const titulo = txt(b.titulo, 200);
-  if (!titulo) return res.status(400).json({ code: "titulo", msg: "Escreva o título da tarefa." });
-  const prioridade = PRIORIDADES.includes(b.prioridade) ? b.prioridade : "normal";
-  const repetir = REPETICOES.includes(b.repetir || "") ? b.repetir || "" : "";
-  const prazo = b.prazo === "" || b.prazo === null ? "" : dataIso(b.prazo) || hojeLocal();
-  let cliente = { id: "", nome: "" };
-  if (b.clienteId) {
-    const c = (await clientesCarteira()).find(x => x.id === b.clienteId);
-    if (c) cliente = c;
-    else if (t && t.clienteId === b.clienteId) cliente = { id: t.clienteId, nome: t.clienteNome || "" };
-    else return res.status(400).json({ code: "cliente", msg: "Cliente não está na Carteira." });
+export function criarRotasTarefas({
+  listarFn = listar,
+  lerFn = ler,
+  gravarFn = gravar,
+  apagarFn = apagar,
+  listarPessoasFn = pessoasTarefas,
+  listarClientesFn = clientesCarteira,
+  sincronizarFn = sincronizar,
+  hojeFn = hojeLocal,
+  agoraFn = agora,
+  novoIdFn = novoId,
+  notificarRespostaFn = notificarRespostaPadrao,
+} = {}) {
+  async function inicio(u, req, res) {
+    if (!usaTarefas(u)) return negado(res, "Meu to-do é do Atendimento, da Coordenação, do Mestre e da gestão.");
+    const pessoas = filtrarPessoasRepasse(await listarPessoasFn(), usaTarefas);
+    return res.json({ login: u.login, nome: u.nome || u.login, veTodas: veTodas(u), pessoas,
+      clientes: await listarClientesFn(), hoje: hojeFn(), prioridades: PRIORIDADES });
   }
-  
-  // Dono: se não informado ou se for o próprio usuário, o dono é quem está criando;
-  // se gestão/coordenação escolher outra pessoa, valida na lista de usuários ativos.
-  let dono = quem(u);
-  if (veTodas(u) && b.dono && b.dono !== u.login) {
-    const pessoas = await pessoasTarefas();
-    const alvo = pessoas.find(p => p.login === b.dono);
-    if (alvo) dono = { login: alvo.login, nome: alvo.nome };
-    else if (t && t.dono?.login === b.dono) dono = t.dono;
-    else return res.status(400).json({ code: "dono", msg: "Pessoa responsável não encontrada." });
 
-  } else if (!veTodas(u) && b.dono && b.dono !== u.login) {
-    return negado(res, "Você só cria tarefas para você.");
+  async function tarefas(u, req, res) {
+    if (!usaTarefas(u)) return negado(res);
+    await sincronizarFn();
+    const hoje = hojeFn(), visao = String(req.query.visao || "hoje"), pessoa = String(req.query.pessoa || "");
+    const todas = await listarFn(M, "tarefas");
+    const repassesRecebidos = todas
+      .filter(t => t.status === "pendente" && t.repasse?.status === "pendente" && loginIgual(t.repasse.para?.login, u.login))
+      .map(t => serializarRepasseNotificacao(t))
+      .filter(Boolean)
+      .sort((a, b) => String(b.solicitadoEm || "").localeCompare(String(a.solicitadoEm || "")));
+
+    let lista = todas.slice();
+    if (!veTodas(u)) lista = lista.filter(t => loginIgual(t.dono?.login, u.login));
+    else if (pessoa) lista = lista.filter(t => loginIgual(t.dono?.login, pessoa));
+    const limite30 = somarDias(hoje, -30);
+    if (visao === "hoje") lista = lista.filter(t => naListaDeHoje(t, hoje));
+    else if (visao === "concluidas") lista = lista.filter(t => t.status === "concluida" && dataLocal(t.concluidaEm) >= limite30);
+    const peso = { urgente: 0, alta: 1, normal: 2, baixa: 3 };
+    lista.sort((a, b) => {
+      if (visao === "concluidas") return (b.concluidaEm || "").localeCompare(a.concluidaEm || "");
+      if (a.status !== b.status) return a.status === "pendente" ? -1 : 1;
+      // Tarefas sem data são consideradas para o dia de hoje, não sendo jogadas para o final da fila
+      const dataA = a.prazo || hoje;
+      const dataB = b.prazo || hoje;
+      if (dataA !== dataB) return dataA.localeCompare(dataB);
+      const diffPeso = (peso[a.prioridade] ?? 2) - (peso[b.prioridade] ?? 2);
+      if (diffPeso !== 0) return diffPeso;
+      return (b.criadoEm || "").localeCompare(a.criadoEm || "");
+    });
+    return res.json({ hoje, tarefas: lista.map(t => publica(t, hoje)), repassesRecebidos });
   }
-  const em = agora();
-  if (b.id) {
-    if (t.origem?.startsWith("pendencia:") && prazo && prazo !== t.prazo) {
-      const penId = t.origem.slice("pendencia:".length);
-      const pen = await ler(M, "pendencias", penId);
-      if (pen && pen.status === "aguardando_retorno") await gravar(M, "pendencias", penId, { ...pen, prazo, atualizadoEm: em });
+
+  async function salvar(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const b = corpo(req);
+
+    const t = b.id ? await lerTarefaPermitida(u, b.id, res, lerFn) : null;
+    if (b.id && !t) return;
+    const titulo = txt(b.titulo, 200);
+    if (!titulo) return res.status(400).json({ code: "titulo", msg: "Escreva o título da tarefa." });
+    const prioridade = PRIORIDADES.includes(b.prioridade) ? b.prioridade : "normal";
+    const repetir = REPETICOES.includes(b.repetir || "") ? b.repetir || "" : "";
+    const prazo = b.prazo === "" || b.prazo === null ? "" : dataIso(b.prazo) || hojeFn();
+    let cliente = { id: "", nome: "" };
+    if (b.clienteId) {
+      const c = (await listarClientesFn()).find(x => x.id === b.clienteId);
+      if (c) cliente = c;
+      else if (t && t.clienteId === b.clienteId) cliente = { id: t.clienteId, nome: t.clienteNome || "" };
+      else return res.status(400).json({ code: "cliente", msg: "Cliente não está na Carteira." });
     }
-    const novo = { ...t, titulo, descricao: txt(b.descricao, 2000), clienteId: cliente.id, clienteNome: cliente.nome, prazo, prioridade, repetir,
-      dono: veTodas(u) ? dono : t.dono, editadaManualmente: true, atualizadoEm: em };
-    return res.json({ ok: true, tarefa: publica(await gravar(M, "tarefas", t.id, novo)) });
+
+    const em = agoraFn();
+    const pessoas = b.dono ? filtrarPessoasRepasse(await listarPessoasFn(), usaTarefas) : [];
+    const rep = resolverRepasseAoSalvar({
+      tarefaAtual: t,
+      donoSolicitado: b.dono || "",
+      usuario: quem(u),
+      ehGestor: veTodas(u),
+      pessoas,
+      novoIdFn,
+      em,
+    });
+    if (!rep.ok) return res.status(rep.statusHttp || 400).json({ code: rep.code, msg: rep.msg });
+
+    if (b.id) {
+      if (t.origem?.startsWith("pendencia:") && prazo && prazo !== t.prazo) {
+        const penId = t.origem.slice("pendencia:".length);
+        const pen = await lerFn(M, "pendencias", penId);
+        if (pen && pen.status === "aguardando_retorno") await gravarFn(M, "pendencias", penId, { ...pen, prazo, atualizadoEm: em });
+      }
+      const novo = {
+        ...t,
+        titulo,
+        descricao: txt(b.descricao, 2000),
+        clienteId: cliente.id,
+        clienteNome: cliente.nome,
+        prazo,
+        prioridade,
+        repetir,
+        dono: rep.dono,
+        repasse: rep.repasse,
+        editadaManualmente: true,
+        atualizadoEm: em,
+      };
+      return res.json({ ok: true, acaoRepasse: rep.acaoRepasse, tarefa: publica(await gravarFn(M, "tarefas", t.id, novo), hojeFn()) });
+    }
+    const nova = {
+      titulo,
+      descricao: txt(b.descricao, 2000),
+      clienteId: cliente.id,
+      clienteNome: cliente.nome,
+      prazo,
+      prioridade,
+      repetir,
+      status: "pendente",
+      dono: rep.dono,
+      repasse: rep.repasse,
+      origem: "manual",
+      criadoPor: quem(u),
+      criadoEm: em,
+      atualizadoEm: em,
+    };
+    return res.json({ ok: true, acaoRepasse: rep.acaoRepasse, tarefa: publica(await gravarFn(M, "tarefas", novoIdFn(), nova), hojeFn()) });
   }
-  const nova = { titulo, descricao: txt(b.descricao, 2000), clienteId: cliente.id, clienteNome: cliente.nome, prazo, prioridade, repetir,
-    status: "pendente", dono, origem: "manual", criadoPor: quem(u), criadoEm: em, atualizadoEm: em };
-  return res.json({ ok: true, tarefa: publica(await gravar(M, "tarefas", novoId(), nova)) });
-}
 
-async function concluir(u, req, res) {
-  if (!so(req, res, "POST")) return;
-  if (!usaTarefas(u)) return negado(res);
-  const t = await lerTarefaPermitida(u, corpo(req).id, res); if (!t) return;
-  if (t.status === "concluida") return res.status(409).json({ code: "status", msg: "A tarefa já está concluída." });
-  const em = agora(), hoje = hojeLocal();
-  const feita = { ...t, status: "concluida", concluidaEm: em, concluidaPor: quem(u), atualizadoEm: em };
-  let proxima = null;
-  // Recorrente: cria a próxima ocorrência uma única vez (mesmo que a tarefa seja reaberta e concluída de novo).
-  if (t.repetir && !t.proximaId) {
-    const id = novoId();
-    proxima = { titulo: t.titulo, descricao: t.descricao, clienteId: t.clienteId, clienteNome: t.clienteNome, prazo: proximaData(t, hoje),
-      prioridade: t.prioridade, repetir: t.repetir, status: "pendente", dono: t.dono, origem: t.origem || "manual", anteriorId: t.id,
-      criadoPor: quem(u), criadoEm: em, atualizadoEm: em };
-    await gravar(M, "tarefas", id, proxima);
-    proxima.id = id; feita.proximaId = id;
+  async function concluir(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const t = await lerTarefaPermitida(u, corpo(req).id, res, lerFn); if (!t) return;
+    if (t.status === "concluida") return res.status(409).json({ code: "status", msg: "A tarefa já está concluída." });
+    const em = agoraFn(), hoje = hojeFn();
+    const repasseFinal = t.repasse?.status === "pendente" ? null : (t.repasse || null);
+    const feita = { ...t, status: "concluida", repasse: repasseFinal, concluidaEm: em, concluidaPor: quem(u), atualizadoEm: em };
+    let proxima = null;
+    // Recorrente: cria a próxima ocorrência uma única vez (mesmo que a tarefa seja reaberta e concluída de novo).
+    if (t.repetir && !t.proximaId) {
+      const id = novoIdFn();
+      proxima = { titulo: t.titulo, descricao: t.descricao, clienteId: t.clienteId, clienteNome: t.clienteNome, prazo: proximaData(t, hoje),
+        prioridade: t.prioridade, repetir: t.repetir, status: "pendente", dono: t.dono, origem: t.origem || "manual", anteriorId: t.id,
+        criadoPor: quem(u), criadoEm: em, atualizadoEm: em };
+      await gravarFn(M, "tarefas", id, proxima);
+      proxima.id = id; feita.proximaId = id;
+    }
+    await gravarFn(M, "tarefas", t.id, feita);
+    return res.json({ ok: true, tarefa: publica(feita, hoje), proxima: proxima && publica(proxima, hoje) });
   }
-  await gravar(M, "tarefas", t.id, feita);
-  return res.json({ ok: true, tarefa: publica(feita, hoje), proxima: proxima && publica(proxima, hoje) });
-}
 
-async function reabrir(u, req, res) {
-  if (!so(req, res, "POST")) return;
-  if (!usaTarefas(u)) return negado(res);
-  const t = await lerTarefaPermitida(u, corpo(req).id, res); if (!t) return;
-  if (t.status !== "concluida") return res.status(409).json({ code: "status", msg: "A tarefa já está pendente." });
-  const { concluidaEm, concluidaPor, conclusaoAutomatica, ...resto } = t;
-  const novo = { ...resto, status: "pendente", atualizadoEm: agora() };
-  await gravar(M, "tarefas", t.id, novo);
-  return res.json({ ok: true, tarefa: publica(novo) });
-}
+  async function reabrir(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const t = await lerTarefaPermitida(u, corpo(req).id, res, lerFn); if (!t) return;
+    if (t.status !== "concluida") return res.status(409).json({ code: "status", msg: "A tarefa já está pendente." });
+    const { concluidaEm, concluidaPor, conclusaoAutomatica, ...resto } = t;
+    const novo = { ...resto, status: "pendente", atualizadoEm: agoraFn() };
+    await gravarFn(M, "tarefas", t.id, novo);
+    return res.json({ ok: true, tarefa: publica(novo, hojeFn()) });
+  }
 
-async function excluir(u, req, res) {
-  if (!so(req, res, "POST")) return;
-  if (!usaTarefas(u)) return negado(res);
-  const t = await lerTarefaPermitida(u, corpo(req).id, res); if (!t) return;
-  await apagar(M, "tarefas", t.id);
-  return res.json({ ok: true });
+  async function excluir(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const t = await lerTarefaPermitida(u, corpo(req).id, res, lerFn); if (!t) return;
+    await apagarFn(M, "tarefas", t.id);
+    return res.json({ ok: true });
+  }
+
+  async function repasseResponder(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    if (!id) return res.status(400).json({ code: "id", msg: "Tarefa inválida." });
+    const t = await lerFn(M, "tarefas", id);
+    const em = agoraFn();
+    const v = validarRespostaRepasse(t, { decisao: b.decisao, motivo: b.motivo }, quem(u), em);
+    if (!v.ok) return res.status(v.statusHttp || 400).json({ code: v.code, msg: v.msg });
+
+    const salva = await gravarFn(M, "tarefas", t.id, v.tarefaAtualizada);
+    const hoje = hojeFn();
+    const avisoPayload = montarAvisoRespostaRepasse({
+      tarefa: t,
+      decisao: v.decisao,
+      respondente: quem(u),
+      motivo: v.motivo,
+      hoje,
+    });
+    if (avisoPayload && typeof notificarRespostaFn === "function") {
+      try {
+        const usuarios = await listarPessoasFn();
+        await notificarRespostaFn(avisoPayload, { usuarios, hoje, autor: quem(u) });
+      } catch {
+        // Falha ao publicar notificação de retorno não impede a resposta do repasse.
+      }
+    }
+    return res.json({ ok: true, decisao: v.decisao, tarefa: publica(salva, hoje) });
+  }
+
+  async function repasseCancelar(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    if (!id) return res.status(400).json({ code: "id", msg: "Tarefa inválida." });
+    const t = await lerFn(M, "tarefas", id);
+    const v = validarCancelamentoRepasse(t, quem(u), veTodas(u), agoraFn());
+    if (!v.ok) return res.status(v.statusHttp || 400).json({ code: v.code, msg: v.msg });
+    const salva = await gravarFn(M, "tarefas", t.id, v.tarefaAtualizada);
+    return res.json({ ok: true, tarefa: publica(salva, hojeFn()) });
+  }
+
+  async function repasseDispensar(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const t = await lerTarefaPermitida(u, corpo(req).id, res, lerFn); if (!t) return;
+    if (!t.repasse || t.repasse.status === "pendente") return res.json({ ok: true, tarefa: publica(t, hojeFn()) });
+    const salva = await gravarFn(M, "tarefas", t.id, { ...t, repasse: null, atualizadoEm: agoraFn() });
+    return res.json({ ok: true, tarefa: publica(salva, hojeFn()) });
+  }
+
+  return {
+    inicio,
+    tarefas,
+    "tarefa.salvar": salvar,
+    "tarefa.concluir": concluir,
+    "tarefa.reabrir": reabrir,
+    "tarefa.excluir": excluir,
+    "tarefa.repasse.responder": repasseResponder,
+    "tarefa.repasse.cancelar": repasseCancelar,
+    "tarefa.repasse.dispensar": repasseDispensar,
+  };
 }
 
 // ---------- Relatório das 20h ----------
@@ -243,7 +415,10 @@ export async function montarRelatorio(hoje = hojeLocal()) {
       feitas.slice(0, MAX_ITENS).forEach(t => linhas.push(linhaTarefa(t)));
       if (feitas.length > MAX_ITENS) linhas.push(`• … e mais ${feitas.length - MAX_ITENS}`);
       linhas.push(`⏳ Pendente: ${pend.length}`);
-      pend.slice(0, MAX_ITENS).forEach(t => linhas.push(linhaTarefa(t) + (t.atrasada ? ` _(atrasada há ${t.diasAtraso} dia${t.diasAtraso > 1 ? "s" : ""})_` : "")));
+      pend.slice(0, MAX_ITENS).forEach(t => {
+        const repTxt = t.repasse?.status === "pendente" && t.repasse.para?.nome ? ` _(aguardando aceite de ${t.repasse.para.nome})_` : "";
+        linhas.push(linhaTarefa(t) + (t.atrasada ? ` _(atrasada há ${t.diasAtraso} dia${t.diasAtraso > 1 ? "s" : ""})_` : "") + repTxt);
+      });
       if (pend.length > MAX_ITENS) linhas.push(`• … e mais ${pend.length - MAX_ITENS}`);
     }
     for (const b of BLOCOS) {
@@ -403,7 +578,7 @@ async function relVer(u, req, res) {
 }
 
 export const rotas = {
-  inicio, tarefas, "tarefa.salvar": salvar, "tarefa.concluir": concluir, "tarefa.reabrir": reabrir, "tarefa.excluir": excluir,
+  ...criarRotasTarefas(),
   "relatorio.config": relConfig, "relatorio.config.salvar": relConfigSalvar, "relatorio.previa": relPrevia,
   "relatorio.teste": relTeste, "relatorio.enviar": relEnviar, "relatorio.historico": relHistorico, "relatorio.ver": relVer,
 };

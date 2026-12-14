@@ -111,14 +111,14 @@
       : `<div class="pc-info-pane" style="margin-top:10px">${infoCol}</div>`;
 
     const remInfo = resolverInfoUsuario(p.remetente);
-    const clsEstado = p.status === "pendente" ? " st-pendente" : (["aprovada", "reprovada"].includes(p.status) ? " decidida" : "");
+    const clsEstado = classeEstadoCardPeca(p.status);
     const seloCliente = p.kanbanTarefaId && p.status === "aprovada"
       ? (p.statusCliente === "aprovada_cliente" ? `<span class="st aprovada">✓ Aprovado pelo cliente</span>`
         : p.statusCliente === "recusada_cliente" ? `<span class="st reprovada">↩ Ajuste do cliente</span>`
           : `<span class="st pendente">Aguardando cliente</span>`)
       : "";
 
-    return `<div class="pc-card${clsEstado}${mencoesNaoLidas.length ? " mencionado-nao-lido" : ""}" id="peca-card-${esc(p.id)}" data-id="${esc(p.id)}">
+    return `<div class="pc-card${clsEstado ? ` ${clsEstado}` : ""}${mencoesNaoLidas.length ? " mencionado-nao-lido" : ""}" id="peca-card-${esc(p.id)}" data-id="${esc(p.id)}">
       ${bannerMencao}
       <div class="pc-top">
         <div class="t">
@@ -161,7 +161,8 @@
     }
     const remInfo = resolverInfoUsuario(p.remetente);
     const mencoesNaoLidas = mencoesNaoLidasDaPecaNoCliente(p);
-    return `<div class="pc-card pc-gal-card${mencoesNaoLidas.length ? " mencionado-nao-lido" : ""}" id="peca-card-${esc(p.id)}" data-id="${esc(p.id)}" data-gal-abrir="${esc(p.id)}">
+    const clsEstado = classeEstadoCardPeca(p.status, { grade: true });
+    return `<div class="pc-card pc-gal-card${clsEstado ? ` ${clsEstado}` : ""}${mencoesNaoLidas.length ? " mencionado-nao-lido" : ""}" id="peca-card-${esc(p.id)}" data-id="${esc(p.id)}" data-gal-abrir="${esc(p.id)}">
       <div class="pc-gal-thumb">
         ${thumbInner}
         <span class="st ${p.status} pc-gal-st">${ST[p.status]}</span>

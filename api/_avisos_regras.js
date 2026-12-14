@@ -3,7 +3,7 @@ import { PERFIS, perfilDe } from "./_modules.js";
 
 export const PUBLICO_TIPOS = ["todos", "perfil", "pessoa"];
 export const PERFIS_AVISO = Object.keys(PERFIS);
-export const ORIGENS_AVISO = ["manual", "carteira", "contratos", "agenda", "reclamacoes", "pendencias"];
+export const ORIGENS_AVISO = ["manual", "carteira", "contratos", "agenda", "reclamacoes", "pendencias", "tarefas"];
 
 const ID_AVISO_RE = /^[A-Za-z0-9_.-]{1,120}$/;
 const DATA_RE = /^(\d{4})-(\d{2})-(\d{2})$/;

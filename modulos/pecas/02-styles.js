@@ -32,7 +32,7 @@
       .pc-flt-drawer select,.pc-flt-drawer input{min-height:34px;padding:5px 9px;font-size:13px;border-radius:8px}
       /* Cartão Studio */
       .pc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;transition:border-color .15s,box-shadow .15s}
-      .pc-card.st-pendente{border-left:3px solid var(--amber-bd)}
+      .pc-card.st-pendente,.pc-card.st-alteracao{border-left:3px solid var(--amber-bd)}
       .pc-card.decidida{padding:14px 18px}
       .pc-card.form{border-color:var(--blue);padding:18px 20px}
       .pc-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line2)}
@@ -128,6 +128,7 @@
       .pc-gallery > .pc-paginacao-rodape,.pc-gallery > .pc-vazio{grid-column:1/-1}
       .pc-gal-card{padding:0;margin-bottom:0;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
       .pc-gal-card:hover{border-color:var(--blue-bd);box-shadow:0 6px 18px rgba(15,23,42,.08)}
+      .pc-gal-card.st-pendente:hover,.pc-gal-card.st-alteracao:hover{border-left-color:var(--amber-bd)}
       .pc-gal-thumb{position:relative;aspect-ratio:4/3;background:var(--surface-2);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:13px}
       .pc-gal-thumb img{width:100%;height:100%;object-fit:cover;display:block}
       .pc-gal-slides{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:999px;background:rgba(15,23,42,.76);color:#fff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}

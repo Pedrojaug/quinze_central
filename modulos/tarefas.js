@@ -52,6 +52,21 @@
       .tr-tag{font-size:11.5px;padding:1px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
       .tr-tag.atr{background:var(--danger-soft);color:var(--danger)}.tr-tag.urgente{background:var(--purple-soft);color:var(--purple);border:1px solid rgba(139,92,246,.32)}.tr-tag.alta{background:var(--amber-soft);color:var(--amber)}.tr-tag.baixa{background:var(--muted-bg);color:var(--ink2)}
       .tr-tag.rep{background:var(--blue-soft);color:var(--blue-dk)}.tr-tag.dono{background:var(--purple-soft);color:var(--purple)}.tr-tag.auto{background:var(--green-soft);color:var(--green)}
+      .tr-tag.rep-pend{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-bd)}
+      .tr-tag.rep-rec{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger-bd,rgba(239,68,68,.35))}
+      .tr-tag.rep-ok{background:var(--green-soft);color:var(--green)}
+      .tr-rep-box{background:var(--amber-soft);border:1px solid var(--amber-bd);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+      .tr-rep-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700;color:var(--amber)}
+      .tr-rep-item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+      .tr-rep-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .tr-rep-info{flex:1;min-width:220px}
+      .tr-rep-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+      .tr-rep-motivo-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--line2)}
+      .tr-rep-motivo-form input{flex:1;min-width:200px;min-height:34px;padding:5px 10px;font-size:13px}
+      .tr-rep-note{margin-top:4px;font-size:12px;color:var(--danger);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .tr-rep-hint{font-size:12px;color:var(--amber);background:var(--amber-soft);border:1px solid var(--amber-bd);border-radius:8px;padding:7px 10px}
+      .tr-link-btn{background:none;border:0;padding:0;color:var(--blue-dk);font:600 12px var(--body);cursor:pointer}
+      .tr-link-btn:hover{text-decoration:underline}
       .tr-act{display:flex;gap:6px}.tr-act .btn{padding:3px 10px;min-height:0;font-size:13px}
       .tr-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:12px 12px 12px 38px;border-top:1px dashed var(--line2);background:var(--surface);border-radius:0 0 8px 8px}
       .tr-edit label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}.tr-edit .full{grid-column:1/-1}
@@ -75,7 +90,7 @@
   // ======================================================================
   function minhas(ctx) {
     const el = ctx.el;
-    let visao = "hoje", lista = [], aberta = null, focoCampo = "titulo", apagar = null;
+    let visao = "hoje", lista = [], repassesRecebidos = [], aberta = null, focoCampo = "titulo", apagar = null, recusandoId = null;
     const opClientes = (sel, nomeAtual) => {
       const tem = !sel || base.clientes.some(c => c.id === sel);
       const extra = !tem ? `<option value="${esc(sel)}" selected>${esc(nomeAtual || sel)}</option>` : "";
@@ -91,12 +106,14 @@
     async function montar() {
       try { await carregarBase(true); } catch (e) { el.innerHTML = `<div class="note warn">${esc(e.message)}</div>`; return; }
       const g = base.veTodas;
-      el.innerHTML = `<div class="tr-h"><div><h2>Meu to-do</h2><div class="tr-sub">${g ? "Lista pessoal, não é tarefa de produção. Filtre por pessoa ou crie um item para alguém." : "Lista pessoal, não é tarefa de produção. Itens atrasados continuam aqui até serem concluídos."}</div></div><span class="sp"></span>
+      const temEquipe = Array.isArray(base.pessoas) && base.pessoas.length > 1;
+      el.innerHTML = `<div class="tr-h"><div><h2>Meu to-do</h2><div class="tr-sub">${g ? "Lista pessoal, não é tarefa de produção. Filtre por pessoa, crie ou repasse atividades." : "Lista pessoal, não é tarefa de produção. Você pode repassar atividades para outro colega com confirmação de aceite."}</div></div><span class="sp"></span>
         ${g ? `<label class="tr-sub">Pessoa <select data-x="pessoa">${opPessoas("", "Todas as pessoas")}</select></label>` : ""}
         <div class="tr-seg" role="group"><button type="button" data-v="hoje" aria-pressed="true">Hoje</button><button type="button" data-v="todas" aria-pressed="false">Todas</button><button type="button" data-v="concluidas" aria-pressed="false">Concluídas</button></div></div>
-        <form class="tr-card" data-x="add"><div class="tr-add${g ? " gestao" : ""}">
+        <div data-box="repasses"></div>
+        <form class="tr-card" data-x="add"><div class="tr-add${temEquipe ? " gestao" : ""}">
           <input data-a="titulo" maxlength="200" placeholder="Nova tarefa… (Enter para adicionar)" aria-label="Título da tarefa">
-          ${g ? `<select data-a="dono" aria-label="Responsável">${opPessoas("", "Para quem? (padrão: você)")}</select>` : ""}
+          ${temEquipe ? `<select data-a="dono" aria-label="Responsável">${opPessoas("", g ? "Para quem? (padrão: você)" : "Responsável (padrão: você)")}</select>` : ""}
           <select data-a="cliente" aria-label="Cliente">${opClientes("")}</select>
           <input type="date" data-a="prazo" value="${base.hoje}" aria-label="Prazo">
           <select data-a="prioridade" aria-label="Prioridade">${opObj(PRI, "normal")}</select>
@@ -108,13 +125,18 @@
         const f = n => el.querySelector(`[data-a="${n}"]`);
         if (!f("titulo").value.trim()) { f("titulo").focus(); return; }
         const b = { titulo: f("titulo").value, clienteId: f("cliente").value, prazo: f("prazo").value, prioridade: f("prioridade").value, repetir: f("repetir").value };
-        if (g) b.dono = f("dono").value || fv("pessoa") || base.login;
+        if (temEquipe) b.dono = f("dono")?.value || (g ? fv("pessoa") : "") || base.login;
         try {
-          await api("tarefa.salvar", b);
-          f("titulo").value = ""; f("msg").textContent = ""; f("titulo").focus();
-          const msg = visao === "hoje" && b.prazo && b.prazo > base.hoje ? `Tarefa agendada para ${br(b.prazo)} (visível na aba Todas)` : "Tarefa adicionada";
+          const r = await api("tarefa.salvar", b);
+          f("titulo").value = ""; f("msg").textContent = "";
+          if (f("dono") && !g) f("dono").value = "";
+          f("titulo").focus();
+          let msg = "Tarefa adicionada";
+          if (r.acaoRepasse === "solicitado") msg = `Tarefa criada e enviada para aceite de ${r.tarefa?.repasse?.para?.nome || "colega"}`;
+          else if (visao === "hoje" && b.prazo && b.prazo > base.hoje) msg = `Tarefa agendada para ${br(b.prazo)} (visível na aba Todas)`;
           ctx.toast(msg);
           carregar();
+          if (window.QZ_atualizarNotificacoesGlobais) window.QZ_atualizarNotificacoesGlobais();
         } catch (e) { f("msg").textContent = e.message; ctx.toast(e.message); }
       });
       carregar();
@@ -125,9 +147,66 @@
       try {
         const r = await api(`tarefas&visao=${visao}${fv("pessoa") ? "&pessoa=" + encodeURIComponent(fv("pessoa")) : ""}`);
         if (r.hoje) base.hoje = r.hoje;
-        lista = r.tarefas;
+        lista = r.tarefas || [];
+        repassesRecebidos = Array.isArray(r.repassesRecebidos) ? r.repassesRecebidos : [];
       } catch (e) { el.querySelector('[data-box="lista"]').innerHTML = `<div class="note warn">${esc(e.message)}</div>`; return; }
       render();
+    }
+    function renderRepassesRecebidos() {
+      const box = el.querySelector('[data-box="repasses"]');
+      if (!box) return;
+      if (!repassesRecebidos.length) { box.innerHTML = ""; return; }
+      box.innerHTML = `<div class="tr-rep-box">
+        <div class="tr-rep-head">
+          <span>🤝 ${repassesRecebidos.length} atividade${repassesRecebidos.length === 1 ? "" : "s"} repassada${repassesRecebidos.length === 1 ? "" : "s"} aguardando seu aceite</span>
+        </div>
+        ${repassesRecebidos.map(r => {
+          const meta = [
+            `Repassada por <b>${esc(r.de?.nome || "Alguém")}</b>`,
+            r.clienteNome ? esc(r.clienteNome) : "",
+            r.prazo ? `Prazo ${br(r.prazo)}` : "Sem prazo",
+            r.solicitadoEm ? dataHora(r.solicitadoEm) : "",
+          ].filter(Boolean).join(" · ");
+          const recAberto = recusandoId === r.tarefaId;
+          return `<div class="tr-rep-item" data-rep-card="${esc(r.tarefaId)}">
+            <div class="tr-rep-row">
+              <div class="tr-rep-info">
+                <div style="font-weight:700;color:var(--ink)">${esc(r.titulo)} ${r.prioridade && r.prioridade !== "normal" ? `<span class="tr-tag ${esc(r.prioridade)}">${PRI[r.prioridade] || esc(r.prioridade)}</span>` : ""}</div>
+                <div class="tr-sub" style="margin-top:2px">${meta}</div>
+                ${r.descricao ? `<div class="tr-sub" style="margin-top:4px;white-space:pre-wrap;color:var(--ink)">${esc(r.descricao)}</div>` : ""}
+              </div>
+              <div class="tr-rep-acts">
+                <button class="btn small primary" type="button" data-rep-aceitar="${esc(r.tarefaId)}">✓ Aceitar</button>
+                <button class="btn small" type="button" data-rep-recusar-abrir="${esc(r.tarefaId)}" style="color:var(--danger);border-color:var(--danger-bd,var(--line))">✕ Recusar</button>
+              </div>
+            </div>
+            ${recAberto ? `<form class="tr-rep-motivo-form" data-rep-recusar-form="${esc(r.tarefaId)}">
+              <input type="text" data-rep-motivo maxlength="300" placeholder="Motivo da recusa (opcional)…">
+              <button class="btn small" type="submit" style="background:var(--danger);border-color:var(--danger);color:#fff">Confirmar recusa</button>
+              <button class="btn small" type="button" data-rep-recusar-fechar>Cancelar</button>
+            </form>` : ""}
+          </div>`;
+        }).join("")}
+      </div>`;
+      const fRec = box.querySelector("[data-rep-recusar-form]");
+      if (fRec) {
+        const inp = fRec.querySelector("[data-rep-motivo]");
+        if (inp) setTimeout(() => inp.focus(), 10);
+        fRec.addEventListener("submit", async ev => {
+          ev.preventDefault();
+          const tid = fRec.dataset.repRecusarForm;
+          const motivo = inp ? inp.value.trim() : "";
+          const btnSub = fRec.querySelector('button[type="submit"]');
+          if (btnSub) btnSub.disabled = true;
+          try {
+            await api("tarefa.repasse.responder", { id: tid, decisao: "recusar", motivo });
+            recusandoId = null;
+            ctx.toast("Repasse recusado. Quem enviou foi notificado.");
+            carregar();
+            if (window.QZ_atualizarNotificacoesGlobais) window.QZ_atualizarNotificacoesGlobais();
+          } catch (e) { ctx.toast(e.message); if (btnSub) btnSub.disabled = false; }
+        });
+      }
     }
     function atalhosPrazoHtml() {
       const h = base.hoje;
@@ -147,33 +226,49 @@
     }
     function linha(t) {
       const feita = t.status === "concluida";
+      const rep = t.repasse || null;
+      const repPend = rep?.status === "pendente" && rep.para?.nome;
+      const repRec = rep?.status === "recusado" && rep.para?.nome;
+      const repAceito = rep?.status === "aceito" && rep.de?.nome;
       const tags = [
         t.atrasada ? `<span class="tr-tag atr">Atrasada há ${t.diasAtraso} dia${t.diasAtraso > 1 ? "s" : ""}</span>` : "",
         t.prioridade !== "normal" ? `<span class="tr-tag ${t.prioridade}">${PRI[t.prioridade]}</span>` : "",
         t.repetir ? `<span class="tr-tag rep">↻ ${REP[t.repetir]}</span>` : "",
         t.origem && t.origem !== "manual" ? `<span class="tr-tag auto">Automática</span>` : "",
         base.veTodas ? `<span class="tr-tag dono">${esc(t.dono?.nome || "")}</span>` : "",
+        repPend ? `<span class="tr-tag rep-pend">⏳ Aguardando aceite de ${esc(rep.para.nome)}</span>` : "",
+        repRec ? `<span class="tr-tag rep-rec">✕ Recusada por ${esc(rep.para.nome)}</span>` : "",
+        repAceito ? `<span class="tr-tag rep-ok">🤝 Repassada por ${esc(rep.de.nome)}</span>` : "",
       ].join("");
       const prazoBtn = `<button type="button" class="tr-prazo-btn" data-t="reprogramar" title="Clique para reprogramar a data">${t.prazo ? `Prazo ${br(t.prazo)}` : "Sem prazo"} ✎</button>`;
       const meta = [t.clienteNome ? `<span>${esc(t.clienteNome)}</span>` : "", prazoBtn, feita ? `<span>Concluída em ${dataHora(t.concluidaEm)}</span>` : ""].filter(Boolean).join("<span>·</span>");
+      const notaRecusa = repRec
+        ? `<div class="tr-rep-note"><span><b>${esc(rep.para.nome)}</b> recusou o repasse${rep.motivoRecusa ? `: "${esc(rep.motivoRecusa)}"` : ""}.</span><button type="button" class="tr-link-btn" data-t="dispensar-repasse">Dispensar aviso</button></div>`
+        : "";
+      const donoSelect = repPend && rep.para?.login ? rep.para.login : t.dono?.login;
+      const donoSelectNome = repPend && rep.para?.nome ? rep.para.nome : t.dono?.nome;
+      const temEquipe = Array.isArray(base.pessoas) && base.pessoas.length > 1;
       return `<div class="tr-row${feita ? " feita" : ""}${t.atrasada ? " atrasada" : ""}${t.prioridade === "urgente" ? " urgente" : ""}" data-id="${esc(t.id)}">
         <button class="tr-chk" type="button" data-t="${feita ? "reabrir" : "concluir"}" title="${feita ? "Reabrir" : "Concluir"}" aria-label="${feita ? "Reabrir" : "Concluir"} ${esc(t.titulo)}">${feita ? "✓" : ""}</button>
-        <div><div class="tt">${esc(t.titulo)}</div><div class="tr-meta">${meta}${tags}</div>${t.descricao ? `<div class="tr-sub" style="margin-top:3px;white-space:pre-wrap">${esc(t.descricao)}</div>` : ""}</div>
+        <div><div class="tt">${esc(t.titulo)}</div><div class="tr-meta">${meta}${tags}</div>${t.descricao ? `<div class="tr-sub" style="margin-top:3px;white-space:pre-wrap">${esc(t.descricao)}</div>` : ""}${notaRecusa}</div>
         <div class="tr-act">${apagar === t.id ? `<button class="btn" type="button" data-t="excluir-sim" style="color:var(--danger)">Excluir mesmo</button><button class="btn" type="button" data-t="excluir-nao">Não</button>`
-          : `<button class="btn" type="button" data-t="editar">${aberta === t.id ? "Fechar" : "Editar"}</button><button class="btn" type="button" data-t="excluir" title="Excluir">✕</button>`}</div></div>
+          : `${repPend ? `<button class="btn" type="button" data-t="cancelar-repasse" title="Cancelar pedido de repasse">Cancelar repasse</button>` : ""}<button class="btn" type="button" data-t="editar">${aberta === t.id ? "Fechar" : "Editar"}</button><button class="btn" type="button" data-t="excluir" title="Excluir">✕</button>`}</div></div>
         ${aberta === t.id ? `<form class="tr-edit" data-edit-tar="${esc(t.id)}">
           <label class="full">Título<input data-e="titulo" maxlength="200" value="${esc(t.titulo)}"></label>
           <label class="full">Descrição (opcional)<textarea data-e="descricao" rows="2">${esc(t.descricao || "")}</textarea></label>
-          ${base.veTodas ? `<label>Responsável<select data-e="dono">${opPessoas(t.dono?.login, "", t.dono?.nome)}</select></label>` : ""}
+          ${temEquipe || base.veTodas ? `<label>Responsável (repassar)<select data-e="dono">${opPessoas(donoSelect, "", donoSelectNome)}</select></label>` : ""}
           <label>Cliente<select data-e="cliente">${opClientes(t.clienteId, t.clienteNome)}</select></label>
           <label>Prazo (data)<input type="date" data-e="prazo" value="${esc(t.prazo || "")}"></label>
           <label>Prioridade<select data-e="prioridade">${opObj(PRI, t.prioridade)}</select></label>
           <label>Repetir<select data-e="repetir">${opObj(REP, t.repetir || "")}</select></label>
+          ${repPend ? `<div class="full tr-rep-hint">⏳ Aguardando aceite de <b>${esc(rep.para.nome)}</b>. Para cancelar o repasse, volte para <b>${esc(t.dono?.nome || "você")}</b> ou escolha outra pessoa para redirecionar.</div>`
+            : (temEquipe && !feita ? `<div class="full tr-sub">Dica: ao trocar o responsável, a pessoa escolhida recebe uma notificação para aceitar ou recusar a atividade.</div>` : "")}
           <div class="full">${atalhosPrazoHtml()}</div>
           <div class="full" style="display:flex;gap:8px;align-items:center;margin-top:2px"><button class="btn primary" type="submit" data-e="salvar">Salvar alterações</button><button class="btn" type="button" data-t="cancelar">Cancelar</button><span class="tr-sub" data-e="msg" style="color:var(--danger)"></span></div></form>` : ""}`;
     }
     function render() {
       el.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === visao));
+      renderRepassesRecebidos();
       const box = el.querySelector('[data-box="lista"]');
       const vazio = { hoje: "Nada para hoje. Tarefas com prazo hoje, atrasadas ou sem prazo aparecem aqui.", todas: "Nenhuma tarefa ainda.", concluidas: "Nenhuma tarefa concluída nos últimos 30 dias." }[visao];
       box.innerHTML = lista.length ? lista.map(linha).join("") : `<div class="tr-vazio">${vazio}</div>`;
@@ -187,19 +282,22 @@
           const id = f.dataset.editTar;
           const tAntiga = lista.find(x => x.id === id);
           const b = { id, titulo: e("titulo").value, descricao: e("descricao").value, clienteId: e("cliente").value, prazo: e("prazo").value, prioridade: e("prioridade").value, repetir: e("repetir").value };
-          if (base.veTodas) b.dono = e("dono").value;
+          if (e("dono")) b.dono = e("dono").value;
           const btnSalvar = e("salvar");
           if (btnSalvar) btnSalvar.disabled = true;
           try {
-            await api("tarefa.salvar", b);
+            const r = await api("tarefa.salvar", b);
             aberta = null;
             const mudouPrazo = b.prazo !== (tAntiga?.prazo || "");
             let msg = "Tarefa salva";
-            if (visao === "hoje" && b.prazo && b.prazo > base.hoje) msg = `Tarefa reprogramada para ${br(b.prazo)} (visível na aba Todas)`;
+            if (r.acaoRepasse === "solicitado") msg = `Alterações salvas. Repasse enviado para aceite de ${r.tarefa?.repasse?.para?.nome || "colega"}!`;
+            else if (r.acaoRepasse === "cancelado") msg = "Repasse cancelado e tarefa salva";
+            else if (visao === "hoje" && b.prazo && b.prazo > base.hoje) msg = `Tarefa reprogramada para ${br(b.prazo)} (visível na aba Todas)`;
             else if (mudouPrazo && b.prazo) msg = `Tarefa reprogramada para ${br(b.prazo)}`;
             else if (mudouPrazo && !b.prazo) msg = "Tarefa salva sem prazo";
             ctx.toast(msg);
             carregar();
+            if (window.QZ_atualizarNotificacoesGlobais) window.QZ_atualizarNotificacoesGlobais();
           } catch (er) {
             if (btnSalvar) btnSalvar.disabled = false;
             e("msg").textContent = er.message;
@@ -211,6 +309,31 @@
     el.addEventListener("click", async ev => {
       const v = ev.target.closest("[data-v]")?.dataset.v;
       if (v) { visao = v; aberta = null; carregar(); return; }
+      const btnAcRep = ev.target.closest("[data-rep-aceitar]");
+      if (btnAcRep) {
+        const tid = btnAcRep.dataset.repAceitar;
+        btnAcRep.disabled = true;
+        try {
+          await api("tarefa.repasse.responder", { id: tid, decisao: "aceitar" });
+          recusandoId = null;
+          ctx.toast("Atividade aceita e adicionada ao seu Meu to-do!");
+          carregar();
+          if (window.QZ_atualizarNotificacoesGlobais) window.QZ_atualizarNotificacoesGlobais();
+        } catch (e) { ctx.toast(e.message); btnAcRep.disabled = false; }
+        return;
+      }
+      const btnRecAbr = ev.target.closest("[data-rep-recusar-abrir]");
+      if (btnRecAbr) {
+        const tid = btnRecAbr.dataset.repRecusarAbrir;
+        recusandoId = recusandoId === tid ? null : tid;
+        renderRepassesRecebidos();
+        return;
+      }
+      if (ev.target.closest("[data-rep-recusar-fechar]")) {
+        recusandoId = null;
+        renderRepassesRecebidos();
+        return;
+      }
       const atalho = ev.target.closest("[data-prazo-set]");
       if (atalho) {
         const form = atalho.closest("[data-edit-tar]");
@@ -230,10 +353,17 @@
         if (t === "concluir") { const r = await api("tarefa.concluir", { id }); ctx.toast(r.proxima ? `Concluída. Próxima em ${br(r.proxima.prazo)}` : "Tarefa concluída"); }
         if (t === "reabrir") { await api("tarefa.reabrir", { id }); ctx.toast("Tarefa reaberta"); }
         if (t === "excluir-sim") { await api("tarefa.excluir", { id }); apagar = null; ctx.toast("Tarefa excluída"); }
+        if (t === "cancelar-repasse") { await api("tarefa.repasse.cancelar", { id }); ctx.toast("Repasse cancelado"); }
+        if (t === "dispensar-repasse") { await api("tarefa.repasse.dispensar", { id }); }
         carregar();
+        if (window.QZ_atualizarNotificacoesGlobais) window.QZ_atualizarNotificacoesGlobais();
       } catch (e) { ctx.toast(e.message); ev.target.disabled = false; }
     });
     el.addEventListener("change", ev => { if (ev.target.dataset.x === "pessoa") carregar(); });
+    if (!window._qzTarAtualizadasBound) {
+      window._qzTarAtualizadasBound = true;
+      window.addEventListener("qz:tarefas-atualizadas", () => { if (base && !el.hidden) carregar(); });
+    }
     return async () => {
       if (!base) return montar();
       try { await carregarBase(true); } catch {}
