@@ -33,11 +33,13 @@
       .qz-notif-row:hover{background:var(--surface-hover,var(--surface))}
       .qz-notif-row:last-child{border-bottom:0}
       .qz-notif-row.aviso-pend{border-left:3px solid var(--blue);background:var(--blue-soft)}
+      .qz-notif-row.repasse-pend{border-left:3px solid var(--amber-bd);background:var(--amber-soft)}
       .qz-notif-row .meta{display:flex;justify-content:space-between;gap:6px;color:var(--ink2);font-size:11.5px}
       .qz-notif-row .txt{color:var(--ink);font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
       .qz-notif-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:4px;flex-wrap:wrap}
       .qz-notif-pill{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
       .qz-notif-pill.aviso{background:var(--blue);color:#fff}
+      .qz-notif-pill.repasse{background:var(--amber);color:#fff}
       .qz-notif-pill.alt{background:var(--blue-soft);color:var(--blue-dk)}
       .qz-notif-pill.rep{background:var(--danger-soft);color:var(--danger)}
       .qz-notif-pill.men{background:var(--amber-soft);color:var(--amber)}
@@ -52,6 +54,10 @@
       .qz-nbtn:hover{border-color:var(--blue);color:var(--blue-dk)}
       .qz-nbtn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
       .qz-nbtn.pri:hover{background:var(--blue-dk);border-color:var(--blue-dk);color:#fff}
+      .qz-nbtn.ok{background:#16A34A;border-color:#15803D;color:#fff}
+      .qz-nbtn.ok:hover{background:#15803D;border-color:#166534;color:#fff}
+      .qz-nbtn.danger{border-color:var(--danger-bd,var(--danger));color:var(--danger)}
+      .qz-nbtn.danger:hover{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
       .qz-nlink{background:none;border:0;padding:0;color:var(--blue-dk);font:600 12px var(--body);cursor:pointer}
       .qz-nlink:hover{text-decoration:underline}
 
@@ -71,6 +77,11 @@
       .qz-aviso-btn:hover{border-color:var(--blue);color:var(--blue-dk)}
       .qz-aviso-btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
       .qz-aviso-btn.pri:hover{background:var(--blue-dk);border-color:var(--blue-dk);color:#fff}
+      .qz-aviso-btn.ok{background:#16A34A;border-color:#15803D;color:#fff}
+      .qz-aviso-btn.ok:hover{background:#15803D;border-color:#166534;color:#fff}
+      .qz-aviso-btn.danger{border-color:var(--danger-bd,var(--danger));color:var(--danger)}
+      .qz-aviso-btn.danger:hover{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+      .qz-rep-motivo-inp{width:100%;margin-top:14px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--input-bg,var(--card));color:var(--ink);font:inherit;font-size:13.5px}
       .qz-aviso-btn:disabled{opacity:.6;cursor:default}
     `;
     document.head.appendChild(st);
@@ -83,10 +94,13 @@
     avisosPendentes: [],
     avisosLidosVigentes: [],
     pecas: { acesso: false, mencoes: [], pendentes: 0 },
+    tarefas: { acesso: false, repassesPendentes: [] },
   };
   let mencoesVistasToast = new Set();
+  let repassesVistosToast = new Set();
   let primeiraCarga = false;
   let modalAvisoAtual = null;
+  let modalRepasseAtual = null;
   let modalModoManual = false;
   let escutadoresGlobais = false;
 
@@ -130,7 +144,7 @@
       document.body.appendChild(dlg);
 
       dlg.addEventListener("cancel", ev => {
-        if (modalAvisoAtual && !modalAvisoAtual.lido) {
+        if ((modalAvisoAtual && !modalAvisoAtual.lido) || modalRepasseAtual) {
           ev.preventDefault();
           adiarAvisoAtual();
         }
@@ -139,6 +153,15 @@
       dlg.addEventListener("click", ev => {
         const bOk = ev.target.closest("[data-av-confirmar]");
         if (bOk) { confirmarAviso(bOk.dataset.avConfirmar, bOk); return; }
+        const bRep = ev.target.closest("[data-rep-responder]");
+        if (bRep) {
+          const tid = bRep.dataset.repTid;
+          const dec = bRep.dataset.repResponder;
+          const inpMot = dlg.querySelector ? dlg.querySelector("[data-rep-motivo]") : null;
+          const mot = inpMot && typeof inpMot.value === "string" ? inpMot.value.trim() : "";
+          responderRepasseTarefa(tid, dec, mot, bRep);
+          return;
+        }
         const bAdiar = ev.target.closest("[data-av-adiar]");
         if (bAdiar) { adiarAvisoAtual(); return; }
         const bFechar = ev.target.closest("[data-av-fechar]");
@@ -151,6 +174,7 @@
   function fecharDialogo() {
     const dlg = document.getElementById("qzAvisoDlg");
     modalAvisoAtual = null;
+    modalRepasseAtual = null;
     modalModoManual = false;
     if (dlg && dlg.open) {
       if (typeof dlg.close === "function") dlg.close();
@@ -160,11 +184,67 @@
 
   function filaPopupAutomatico() {
     const adiados = lerAdiados();
-    return estado.avisosPendentes.filter(a => a.exigePopup !== false && !adiados.has(a.id));
+    const reps = (estado.tarefas?.repassesPendentes || [])
+      .filter(r => !adiados.has(`rep:${r.repasseId || r.tarefaId}`))
+      .map(r => ({ tipo: "repasse", item: r }));
+    const avs = (estado.avisosPendentes || [])
+      .filter(a => a.exigePopup !== false && !adiados.has(a.id))
+      .map(a => ({ tipo: "aviso", item: a }));
+    return [...reps, ...avs];
+  }
+
+  function abrirItemFilaPopup(entrada, { indice = 0, total = 1 } = {}) {
+    if (!entrada) return;
+    if (entrada.tipo === "repasse") renderDialogoRepasse(entrada.item, { indice, total });
+    else renderDialogo(entrada.item, { indice, total });
+  }
+
+  function renderDialogoRepasse(rep, { indice = 0, total = 1, focoRecusa = false } = {}) {
+    const dlg = garantirDialogo();
+    modalAvisoAtual = null;
+    modalRepasseAtual = rep;
+    const autor = rep.de?.nome || rep.de?.login || "Alguém";
+    const meta = [
+      `Repassada por <b>${esc(autor)}</b>`,
+      rep.clienteNome ? esc(rep.clienteNome) : "",
+      rep.prazo ? `Prazo ${brData(rep.prazo)}` : "Sem prazo",
+    ].filter(Boolean).join(" · ");
+
+    dlg.innerHTML = `
+      <div class="qz-aviso-head" style="background:linear-gradient(135deg,var(--amber-soft) 0%,var(--surface) 90%)">
+        <div class="qz-aviso-top">
+          <span class="qz-aviso-badge" style="background:var(--amber)">🤝 Atividade repassada</span>
+          ${total > 1 ? `<span class="qz-aviso-count">Item ${indice + 1} de ${total}</span>` : ""}
+        </div>
+        <h3 id="qzAvisoDlgTit">${esc(rep.titulo)}</h3>
+        <div class="qz-aviso-meta">${meta}</div>
+      </div>
+      <div class="qz-aviso-body">
+        <div>${rep.descricao ? esc(rep.descricao) : "Você recebeu um convite para assumir esta atividade no seu Meu to-do. Ao aceitar, ela entra na sua lista e quem enviou recebe a confirmação."}</div>
+        <input type="text" class="qz-rep-motivo-inp" data-rep-motivo maxlength="300" placeholder="Motivo (opcional, caso recuse)…">
+      </div>
+      <div class="qz-aviso-foot">
+        <button class="qz-aviso-btn" type="button" data-av-adiar>Decidir depois</button>
+        <div class="qz-aviso-foot-r">
+          <button class="qz-aviso-btn danger" type="button" data-rep-responder="recusar" data-rep-tid="${esc(rep.tarefaId)}">✕ Recusar</button>
+          <button class="qz-aviso-btn ok" type="button" data-rep-responder="aceitar" data-rep-tid="${esc(rep.tarefaId)}">✓ Aceitar atividade</button>
+        </div>
+      </div>
+    `;
+
+    if (!dlg.open) {
+      if (typeof dlg.showModal === "function") dlg.showModal();
+      else dlg.setAttribute("open", "");
+    }
+    if (focoRecusa && dlg.querySelector) {
+      const inp = dlg.querySelector("[data-rep-motivo]");
+      if (inp && typeof inp.focus === "function") setTimeout(() => inp.focus(), 20);
+    }
   }
 
   function renderDialogo(aviso, { indice = 0, total = 1 } = {}) {
     const dlg = garantirDialogo();
+    modalRepasseAtual = null;
     modalAvisoAtual = aviso;
     const periodo = aviso.dataFim ? `${brData(aviso.dataInicio)} a ${brData(aviso.dataFim)}` : `A partir de ${brData(aviso.dataInicio)}`;
     const autor = aviso.criadoPor?.nome || aviso.criadoPor?.login || "Gestão";
@@ -207,18 +287,65 @@
 
     const fila = filaPopupAutomatico();
     if (!fila.length) return;
-    renderDialogo(fila[0], { indice: 0, total: fila.length });
+    abrirItemFilaPopup(fila[0], { indice: 0, total: fila.length });
   }
 
   function adiarAvisoAtual() {
-    if (modalAvisoAtual && !modalAvisoAtual.lido) {
+    if (modalRepasseAtual) {
+      salvarAdiado(`rep:${modalRepasseAtual.repasseId || modalRepasseAtual.tarefaId}`);
+    } else if (modalAvisoAtual && !modalAvisoAtual.lido) {
       salvarAdiado(modalAvisoAtual.id);
     }
     const eraManual = modalModoManual;
     fecharDialogo();
     if (!eraManual) {
       const fila = filaPopupAutomatico();
-      if (fila.length) renderDialogo(fila[0], { indice: 0, total: fila.length });
+      if (fila.length) abrirItemFilaPopup(fila[0], { indice: 0, total: fila.length });
+    }
+  }
+
+  async function responderRepasseTarefa(tarefaId, decisao, motivo, btnEl) {
+    if (!tarefaId) return;
+    if (btnEl) btnEl.disabled = true;
+    try {
+      const r = await fetch("/api/m?r=tar/tarefa.repasse.responder", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: tarefaId, decisao, motivo: motivo || "" }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (btnEl) btnEl.disabled = false;
+        if (typeof cfg?.toast === "function") cfg.toast(j.msg || "Não foi possível responder ao repasse.");
+        return;
+      }
+      estado.tarefas.repassesPendentes = (estado.tarefas?.repassesPendentes || []).filter(x => x.tarefaId !== tarefaId);
+      ultVersao = "";
+      pintarBadgeEPopover();
+
+      if (typeof cfg?.toast === "function") {
+        cfg.toast(decisao === "aceitar"
+          ? "Atividade aceita e adicionada ao seu Meu to-do!"
+          : "Repasse recusado. Quem enviou foi notificado.");
+      }
+      try {
+        if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+          window.dispatchEvent(new CustomEvent("qz:tarefas-atualizadas"));
+        }
+      } catch {}
+
+      if (modalRepasseAtual && modalRepasseAtual.tarefaId === tarefaId) {
+        const eraManual = modalModoManual;
+        fecharDialogo();
+        if (!eraManual) {
+          const fila = filaPopupAutomatico();
+          if (fila.length) abrirItemFilaPopup(fila[0], { indice: 0, total: fila.length });
+        }
+      }
+      atualizar(true);
+    } catch {
+      if (btnEl) btnEl.disabled = false;
     }
   }
 
@@ -252,7 +379,7 @@
         fecharDialogo();
         if (!eraManual) {
           const fila = filaPopupAutomatico();
-          if (fila.length) renderDialogo(fila[0], { indice: 0, total: fila.length });
+          if (fila.length) abrirItemFilaPopup(fila[0], { indice: 0, total: fila.length });
         }
       }
       atualizar(true);
@@ -275,8 +402,9 @@
     const avPend = estado.avisosPendentes || [];
     const avLidos = estado.avisosLidosVigentes || [];
     const mencoes = estado.pecas?.mencoes || [];
+    const repasses = estado.tarefas?.repassesPendentes || [];
     const pecPendentes = Number(estado.pecas?.pendentes) || 0;
-    const total = avPend.length + mencoes.length;
+    const total = avPend.length + mencoes.length + repasses.length;
 
     if (total > 0) {
       badge.textContent = total > 99 ? "99+" : String(total);
@@ -287,6 +415,27 @@
       badge.hidden = true;
       btn.classList.remove("has-unread");
     }
+
+    const blocoRepasses = repasses.length ? `
+      <div class="qz-notif-sec-lbl">Atividades repassadas (${repasses.length})</div>
+      ${repasses.map(r => {
+        const resumo = [r.clienteNome, r.prazo ? `Prazo ${brData(r.prazo)}` : "", r.descricao].filter(Boolean).join(" · ");
+        return `
+        <div class="qz-notif-row repasse-pend">
+          <div class="meta">
+            <span><span class="qz-notif-pill repasse">🤝 Repasse</span> <b>${esc(r.de?.nome || "Alguém")}</b></span>
+            <span>${brDataHora(r.solicitadoEm)}</span>
+          </div>
+          <div style="font-weight:700;color:var(--ink)">${esc(r.titulo)}</div>
+          ${resumo ? `<div class="txt">${esc(resumo)}</div>` : ""}
+          <div class="qz-notif-acts">
+            <button type="button" class="qz-nbtn danger" data-notif-recusar-rep="${esc(r.tarefaId)}">✕ Recusar</button>
+            <button type="button" class="qz-nbtn ok" data-notif-aceitar-rep="${esc(r.tarefaId)}">✓ Aceitar</button>
+            <a class="qz-nbtn" href="/app?m=operacao#tarefas" data-notif-abrir-todo>To-do →</a>
+          </div>
+        </div>`;
+      }).join("")}
+    ` : "";
 
     const blocoAvisos = avPend.length ? `
       <div class="qz-notif-sec-lbl">Avisos pendentes (${avPend.length})</div>
@@ -353,7 +502,7 @@
           : (estado.pecas?.acesso && pecPendentes ? `<span style="font-size:11.5px;color:var(--ink2)">${pecPendentes} pendente${pecPendentes === 1 ? "" : "s"} na fila</span>` : "")}
       </div>
       <div class="qz-notif-pop-body">
-        ${blocoAvisos}${blocoPecas}${blocoVazio}
+        ${blocoRepasses}${blocoAvisos}${blocoPecas}${blocoVazio}
       </div>
       ${blocoLidos}
     `;
@@ -376,6 +525,9 @@
         pecas: d.pecas && typeof d.pecas === "object"
           ? { acesso: !!d.pecas.acesso, mencoes: Array.isArray(d.pecas.mencoes) ? d.pecas.mencoes : [], pendentes: Number(d.pecas.pendentes) || 0 }
           : { acesso: false, mencoes: [], pendentes: 0 },
+        tarefas: d.tarefas && typeof d.tarefas === "object"
+          ? { acesso: !!d.tarefas.acesso, repassesPendentes: Array.isArray(d.tarefas.repassesPendentes) ? d.tarefas.repassesPendentes : [] }
+          : { acesso: false, repassesPendentes: [] },
       };
 
       const modAtual = typeof cfg.obterModAtual === "function" ? cfg.obterModAtual() : "";
@@ -386,8 +538,19 @@
           if (primeiraCarga && modAtual !== "pecas") novasMencoes.push(m);
         }
       }
+      const novosRepasses = [];
+      for (const r of estado.tarefas.repassesPendentes) {
+        const rk = r.repasseId || r.tarefaId;
+        if (!repassesVistosToast.has(rk)) {
+          repassesVistosToast.add(rk);
+          if (primeiraCarga) novosRepasses.push(r);
+        }
+      }
       primeiraCarga = true;
-      if (novasMencoes.length && typeof cfg.toast === "function") {
+      if (novosRepasses.length && typeof cfg.toast === "function") {
+        const rep = novosRepasses[0];
+        cfg.toast(`🤝 ${rep.de?.nome || "Alguém"} repassou a atividade "${rep.titulo}" para você`);
+      } else if (novasMencoes.length && typeof cfg.toast === "function") {
         const u = novasMencoes[0];
         const acaoTxt = u.tipo === "alteracao_solicitada"
           ? "pediu alteração em"
@@ -421,6 +584,34 @@
     if (!pop._qzNotifBound) {
       pop._qzNotifBound = true;
       pop.addEventListener("click", async ev => {
+        const bAcRep = ev.target.closest("[data-notif-aceitar-rep]");
+        if (bAcRep) {
+          ev.preventDefault();
+          await responderRepasseTarefa(bAcRep.dataset.notifAceitarRep, "aceitar", "", bAcRep);
+          return;
+        }
+        const bRecRep = ev.target.closest("[data-notif-recusar-rep]");
+        if (bRecRep) {
+          ev.preventDefault();
+          const rep = (estado.tarefas?.repassesPendentes || []).find(x => x.tarefaId === bRecRep.dataset.notifRecusarRep);
+          if (rep) {
+            pop.hidden = true;
+            modalModoManual = true;
+            renderDialogoRepasse(rep, { indice: 0, total: 1, focoRecusa: true });
+          }
+          return;
+        }
+        const bAbrirTodo = ev.target.closest("[data-notif-abrir-todo]");
+        if (bAbrirTodo) {
+          pop.hidden = true;
+          const modAtual = typeof cfg?.obterModAtual === "function" ? cfg.obterModAtual() : "";
+          if (modAtual === "operacao") {
+            ev.preventDefault();
+            const tabBtn = document.querySelector('nav.tabs button[data-tab="tarefas"]');
+            if (tabBtn && !tabBtn.hidden) tabBtn.click();
+          }
+          return;
+        }
         const bAbrAv = ev.target.closest("[data-notif-abrir-aviso]");
         if (bAbrAv) {
           ev.preventDefault();
@@ -546,6 +737,7 @@
     ultVersao = "";
     primeiraCarga = false;
     mencoesVistasToast = new Set();
+    repassesVistosToast = new Set();
   }
 
   window.QZ_Notif = { iniciar, parar, atualizar: () => atualizar(true) };

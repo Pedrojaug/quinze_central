@@ -7,6 +7,7 @@ import { novoId, usuariosAtivos, auditar } from "./_mdados.js";
 import { hojeSP } from "./_datas.js";
 import { corpo, exigirMetodo, erro, negado, ok, quem } from "./_http.js";
 import { obterNotificacoesPecas, obterVersaoNotificacoesPecas } from "./_pecas.js";
+import { obterNotificacoesTarefas, obterVersaoNotificacoesTarefas } from "./_tarefas.js";
 import {
   ehContaTecnicaAviso,
   idAvisoValido,
@@ -138,6 +139,8 @@ export function criarRotasAvisos({
   hojeFn = hojeSP,
   obterPecasNotif = obterNotificacoesPecas,
   obterPecasVersao = obterVersaoNotificacoesPecas,
+  obterTarefasNotif = obterNotificacoesTarefas,
+  obterTarefasVersao = obterVersaoNotificacoesTarefas,
 } = {}) {
   async function carregarLeiturasPorAvisos(ids) {
     const mapa = new Map();
@@ -217,6 +220,13 @@ export function criarRotasAvisos({
       pecasVersao = "";
     }
 
+    let tarefasVersao = "";
+    try {
+      tarefasVersao = String((await obterTarefasVersao(u)) || "");
+    } catch {
+      tarefasVersao = "";
+    }
+
     let avisosMeta = null;
     let migracaoPendente = false;
     try {
@@ -244,6 +254,7 @@ export function criarRotasAvisos({
       avisosMeta.l_cnt || "0",
       avisosMeta.l_max || "",
       pecasVersao,
+      tarefasVersao,
     ]);
 
     if (versaoCliente && versaoCliente === versao) {
@@ -299,6 +310,19 @@ export function criarRotasAvisos({
       pecas = { acesso: false, mencoes: [], pendentes: 0 };
     }
 
+    let tarefas = { acesso: false, repassesPendentes: [] };
+    try {
+      const rTar = await obterTarefasNotif(u);
+      if (rTar && rTar.acesso) {
+        tarefas = {
+          acesso: true,
+          repassesPendentes: Array.isArray(rTar.repassesPendentes) ? rTar.repassesPendentes : [],
+        };
+      }
+    } catch {
+      tarefas = { acesso: false, repassesPendentes: [] };
+    }
+
     return ok(res, {
       versao,
       hoje,
@@ -306,7 +330,8 @@ export function criarRotasAvisos({
       avisosPendentes,
       avisosLidosVigentes,
       pecas,
-      totalNaoLidas: avisosPendentes.length + pecas.mencoes.length,
+      tarefas,
+      totalNaoLidas: avisosPendentes.length + pecas.mencoes.length + tarefas.repassesPendentes.length,
     });
   }
 
