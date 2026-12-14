@@ -65,9 +65,9 @@
     <circle cx="55" cy="23" r="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
   </svg>`;
 
-  function svgLuzinhas(largura = 1440) {
-    const passo = 64;
-    const qtd = Math.ceil(largura / passo) + 1;
+  function svgLuzinhas(largura = 2600) {
+    const passo = 68;
+    const qtd = Math.ceil(Math.max(largura, 2600) / passo) + 1;
     const cores = ["#EF4444", "#FBBF24", "#22C55E", "#38BDF8"];
     const fios = [];
     const lamps = [];
@@ -77,16 +77,16 @@
       const x1 = x0 + passo;
       const cor = cores[i % cores.length];
       const par = i % 2 === 0 ? "a" : "b";
-      fios.push(`M${x0} 2 Q${xm} 13 ${x1} 2`);
+      fios.push(`M${x0} 1 Q${xm} 10 ${x1} 1`);
       lamps.push(
         `<g class="qz-nat-bulb ${par}">` +
-          `<rect x="${xm - 2.2}" y="7.2" width="4.4" height="3.2" rx="1" fill="#475569"/>` +
-          `<ellipse cx="${xm}" cy="13.8" rx="3.4" ry="4.5" fill="${cor}"/>` +
-          `<ellipse cx="${xm - 1}" cy="12.5" rx="1" ry="1.5" fill="#FFFFFF" opacity=".55"/>` +
+          `<rect x="${xm - 2.2}" y="5.8" width="4.4" height="3.6" rx="1" fill="#475569"/>` +
+          `<ellipse cx="${xm}" cy="13.8" rx="3.6" ry="4.8" fill="${cor}"/>` +
+          `<ellipse cx="${xm - 1.1}" cy="12.3" rx="1.05" ry="1.6" fill="#FFFFFF" opacity=".55"/>` +
         `</g>`
       );
     }
-    return `<svg viewBox="0 0 ${qtd * passo} 24" preserveAspectRatio="xMidYMin slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    return `<svg width="100%" height="28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <path d="${fios.join(" ")}" stroke="currentColor" stroke-width="1.4" fill="none" opacity=".35"/>
       ${lamps.join("")}
     </svg>`;
@@ -119,9 +119,9 @@
 
       .qz-nat-lights{pointer-events:none;overflow:hidden;line-height:0;color:#64748B}
       :root[data-theme="dark"] .qz-nat-lights{color:#94A3B8}
-      .qz-nat-lights.is-home{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:24px;z-index:40}
-      .qz-nat-lights.is-app{position:absolute;top:0;left:0;right:0;height:20px;z-index:3}
-      .qz-nat-lights svg{width:100%;height:100%;display:block}
+      .qz-nat-lights.is-home{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:28px;z-index:40}
+      .qz-nat-lights.is-app{position:absolute;top:0;left:0;right:0;height:28px;z-index:3}
+      .qz-nat-lights svg{width:100%;height:28px;display:block}
       .qz-nat-bulb{filter:drop-shadow(0 1px 3px rgba(251,191,36,.35))}
       :root[data-theme="dark"] .qz-nat-bulb{filter:drop-shadow(0 0 5px rgba(251,191,36,.55))}
       .qz-nat-bulb.a{animation:qzNatTwinkle 3.2s ease-in-out infinite}
@@ -142,7 +142,10 @@
       .qz-nat-skyline svg{width:100%;height:100%;display:block}
       .brand .thesis,.brand .inside,.brand .qz-nat-logo-wrap{position:relative;z-index:1}
 
-      .qz-nat-snow{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:35}
+      .qz-nat-snow{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0}
+      .qz-nat-snow-brand{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+      html[data-natal="on"] main.wrap,html[data-natal="on"] main.side{position:relative;z-index:1}
+      html[data-natal="on"] section.brand{z-index:1}
       .qz-nat-ctrl.is-off{opacity:.55;filter:grayscale(1)}
 
       @media (prefers-reduced-motion:reduce){
@@ -152,10 +155,12 @@
     doc.head.appendChild(st);
   }
 
-  // Motor de neve super leve (pausa em segundo plano e limpa completamente fora do modo "on")
+  // Motor de neve super leve no background (pausa em segundo plano e limpa completamente fora do modo "on")
   let snowRaf = 0;
   let snowCanvas = null;
+  let snowBrandCanvas = null;
   let snowFlocos = [];
+  let snowBrandFlocos = [];
   let snowWin = null;
   let snowDoc = null;
   let ehHome = false;
@@ -165,77 +170,107 @@
       snowWin.cancelAnimationFrame(snowRaf);
     }
     snowRaf = 0;
-    if (snowCanvas) {
-      const ctx = snowCanvas.getContext?.("2d");
-      if (ctx) ctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+    for (const cv of [snowCanvas, snowBrandCanvas]) {
+      if (!cv) continue;
+      const ctx = cv.getContext?.("2d");
+      if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
     }
   }
 
-  function prepararFlocos(w, h) {
-    const qtd = ehHome ? 32 : 22;
-    snowFlocos = [];
+  function gerarFlocos(qtd, w, h, forte) {
+    const arr = [];
     for (let i = 0; i < qtd; i++) {
-      snowFlocos.push({
+      arr.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: (ehHome ? 1.3 : 1.1) + Math.random() * (ehHome ? 2.1 : 1.7),
-        vy: (ehHome ? 0.45 : 0.35) + Math.random() * (ehHome ? 0.65 : 0.5),
+        r: (forte ? 1.3 : 1.1) + Math.random() * (forte ? 2.1 : 1.7),
+        vy: (forte ? 0.45 : 0.35) + Math.random() * (forte ? 0.65 : 0.5),
         vx: -0.2 + Math.random() * 0.4,
         fase: Math.random() * Math.PI * 2,
-        op: (ehHome ? 0.28 : 0.22) + Math.random() * (ehHome ? 0.36 : 0.26),
+        op: (forte ? 0.28 : 0.22) + Math.random() * (forte ? 0.36 : 0.26),
       });
     }
+    return arr;
+  }
+
+  function ajustarCanvas(cv, w, h) {
+    if (!cv || !snowWin) return;
+    const dpr = Math.min(snowWin.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext?.("2d");
+    if (ctx && typeof ctx.setTransform === "function") ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   function redimensionarNeve() {
-    if (!snowCanvas || !snowWin) return;
+    if (!snowWin) return;
     const w = snowWin.innerWidth || 1280;
     const h = snowWin.innerHeight || 720;
-    const dpr = Math.min(snowWin.devicePixelRatio || 1, 2);
-    snowCanvas.width = Math.round(w * dpr);
-    snowCanvas.height = Math.round(h * dpr);
-    const ctx = snowCanvas.getContext?.("2d");
-    if (ctx && typeof ctx.setTransform === "function") ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!snowFlocos.length) prepararFlocos(w, h);
+    if (snowCanvas) {
+      ajustarCanvas(snowCanvas, w, h);
+      if (!snowFlocos.length) snowFlocos = gerarFlocos(ehHome ? 20 : 24, w, h, false);
+    }
+    if (snowBrandCanvas && snowDoc) {
+      const brandEl = snowDoc.querySelector?.("section.brand");
+      const r = brandEl?.getBoundingClientRect ? brandEl.getBoundingClientRect() : null;
+      const bw = Math.max(1, Math.round(r?.width || w * 0.52));
+      const bh = Math.max(1, Math.round(r?.height || h));
+      ajustarCanvas(snowBrandCanvas, bw, bh);
+      if (!snowBrandFlocos.length) snowBrandFlocos = gerarFlocos(26, bw, bh, true);
+    }
+  }
+
+  function desenharCamada(cv, flocos, w, h, corFn) {
+    if (!cv || !flocos.length) return;
+    const ctx = cv.getContext?.("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flocos) {
+      f.fase += 0.014;
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(f.fase) * 0.32;
+      if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+      if (f.x > w + 8) f.x = -8;
+      else if (f.x < -8) f.x = w + 8;
+      ctx.fillStyle = corFn(f);
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function iniciarNeve() {
-    if (!snowCanvas || !snowWin || !snowDoc) return;
+    if ((!snowCanvas && !snowBrandCanvas) || !snowWin || !snowDoc) return;
     if (atual(snowDoc) !== "on" || snowDoc.hidden) {
       pararNeve();
       return;
     }
     if (snowRaf) return;
-    const ctx = snowCanvas.getContext?.("2d");
-    if (!ctx) return;
     redimensionarNeve();
 
     const passo = () => {
       snowRaf = 0;
-      if (atual(snowDoc) !== "on" || snowDoc.hidden || !snowCanvas) return;
+      if (atual(snowDoc) !== "on" || snowDoc.hidden) return;
       const w = snowWin.innerWidth || 1280;
       const h = snowWin.innerHeight || 720;
       const escuro = snowDoc.documentElement?.dataset?.theme === "dark";
-      const brandEl = ehHome ? snowDoc.querySelector?.("section.brand") : null;
-      const brandRect = brandEl?.getBoundingClientRect ? brandEl.getBoundingClientRect() : null;
 
-      ctx.clearRect(0, 0, w, h);
-      for (const f of snowFlocos) {
-        f.fase += 0.014;
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(f.fase) * 0.32;
-        if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
-        if (f.x > w + 8) f.x = -8;
-        else if (f.x < -8) f.x = w + 8;
+      desenharCamada(
+        snowCanvas,
+        snowFlocos,
+        w,
+        h,
+        f => escuro ? `rgba(255,255,255,${f.op.toFixed(2)})` : `rgba(125,168,224,${(f.op * 0.9).toFixed(2)})`
+      );
 
-        const sobreAzul = brandRect && f.x >= brandRect.left && f.x <= brandRect.right && f.y >= brandRect.top && f.y <= brandRect.bottom;
-        ctx.fillStyle = (escuro || sobreAzul)
-          ? `rgba(255,255,255,${f.op.toFixed(2)})`
-          : `rgba(125,168,224,${(f.op * 0.85).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+      if (snowBrandCanvas) {
+        const brandEl = snowDoc.querySelector?.("section.brand");
+        const r = brandEl?.getBoundingClientRect ? brandEl.getBoundingClientRect() : null;
+        const bw = Math.max(1, Math.round(r?.width || w * 0.52));
+        const bh = Math.max(1, Math.round(r?.height || h));
+        desenharCamada(snowBrandCanvas, snowBrandFlocos, bw, bh, f => `rgba(255,255,255,${f.op.toFixed(2)})`);
       }
+
       if (typeof snowWin.requestAnimationFrame === "function") {
         snowRaf = snowWin.requestAnimationFrame(passo);
       }
@@ -304,7 +339,7 @@
       wrap.appendChild(hatAv);
     }
 
-    // 5. Canvas de neve leve (Home/Login e /app)
+    // 5. Canvas de neve leve no background (Home/Login e /app)
     if (!doc.getElementById("qzNatalSnow") && doc.body) {
       const cv = doc.createElement("canvas");
       cv.id = "qzNatalSnow";
@@ -314,6 +349,16 @@
       snowCanvas = cv;
     } else {
       snowCanvas = doc.getElementById?.("qzNatalSnow") || null;
+    }
+    if (brandHome && !doc.getElementById("qzNatalSnowBrand")) {
+      const cvb = doc.createElement("canvas");
+      cvb.id = "qzNatalSnowBrand";
+      cvb.className = "qz-nat-snow-brand qz-nat-snow qz-nat-el";
+      cvb.setAttribute("aria-hidden", "true");
+      brandHome.appendChild(cvb);
+      snowBrandCanvas = cvb;
+    } else {
+      snowBrandCanvas = doc.getElementById?.("qzNatalSnowBrand") || null;
     }
     snowWin = win;
     snowDoc = doc;
@@ -424,7 +469,7 @@
   function desmontar(doc = typeof document !== "undefined" ? document : null) {
     pararNeve();
     if (doc?.documentElement?.dataset) delete doc.documentElement.dataset.natal;
-    ["qzNatalCss", "qzNatalLights", "qzNatalHatLogo", "qzNatalSkyline", "qzNatalHatAv", "qzNatalSnow", "qzNatalBtn", "qzNatalMenuBtn"]
+    ["qzNatalCss", "qzNatalLights", "qzNatalHatLogo", "qzNatalSkyline", "qzNatalHatAv", "qzNatalSnow", "qzNatalSnowBrand", "qzNatalBtn", "qzNatalMenuBtn"]
       .forEach(id => doc?.getElementById?.(id)?.remove?.());
   }
 
