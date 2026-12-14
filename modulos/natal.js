@@ -177,20 +177,92 @@
     }
   }
 
+  const TIPOS_FLOCO = ["dot", "dot", "dot", "star", "star", "crystal", "crystal", "sparkle"];
+
   function gerarFlocos(qtd, w, h, forte) {
     const arr = [];
     for (let i = 0; i < qtd; i++) {
+      const tipo = TIPOS_FLOCO[i % TIPOS_FLOCO.length];
+      const ehCristal = tipo === "crystal";
+      const ehEstrela = tipo === "star";
+      const ehBrilho = tipo === "sparkle";
+      const r = ehCristal
+        ? (forte ? 4.4 : 4.0) + Math.random() * 2.8
+        : ehEstrela
+          ? (forte ? 3.2 : 2.9) + Math.random() * 2.2
+          : ehBrilho
+            ? (forte ? 2.6 : 2.4) + Math.random() * 1.8
+            : (forte ? 1.3 : 1.2) + Math.random() * 1.7;
       arr.push({
+        tipo,
         x: Math.random() * w,
         y: Math.random() * h,
-        r: (forte ? 1.3 : 1.1) + Math.random() * (forte ? 2.1 : 1.7),
-        vy: (forte ? 0.45 : 0.35) + Math.random() * (forte ? 0.65 : 0.5),
-        vx: -0.2 + Math.random() * 0.4,
+        r,
+        vy: (ehCristal ? 0.32 : 0.42) + Math.random() * (forte ? 0.62 : 0.52),
+        vx: -0.22 + Math.random() * 0.44,
         fase: Math.random() * Math.PI * 2,
-        op: (forte ? 0.28 : 0.22) + Math.random() * (forte ? 0.36 : 0.26),
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.022,
+        op: (forte ? 0.30 : 0.24) + Math.random() * (forte ? 0.38 : 0.30),
       });
     }
     return arr;
+  }
+
+  function desenharFloco(ctx, f, cor) {
+    if (f.tipo === "dot") {
+      ctx.fillStyle = cor;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.rot);
+    if (f.tipo === "sparkle") {
+      const r = f.r;
+      const mi = r * 0.28;
+      ctx.fillStyle = cor;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(mi, -mi);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(mi, mi);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-mi, mi);
+      ctx.lineTo(-r, 0);
+      ctx.lineTo(-mi, -mi);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    ctx.strokeStyle = cor;
+    ctx.lineCap = "round";
+    ctx.lineWidth = f.tipo === "crystal" ? 1.05 : 1.1;
+    const r = f.r;
+    const ramos = 6;
+    const passoAng = (Math.PI * 2) / ramos;
+    ctx.beginPath();
+    for (let i = 0; i < ramos; i++) {
+      const ang = i * passoAng;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(ca * r, sa * r);
+      if (f.tipo === "crystal") {
+        const bx = ca * r * 0.62;
+        const by = sa * r * 0.62;
+        const galho = r * 0.32;
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(ang + 0.68) * galho, by + Math.sin(ang + 0.68) * galho);
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(ang - 0.68) * galho, by + Math.sin(ang - 0.68) * galho);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   function ajustarCanvas(cv, w, h) {
@@ -208,7 +280,7 @@
     const h = snowWin.innerHeight || 720;
     if (snowCanvas) {
       ajustarCanvas(snowCanvas, w, h);
-      if (!snowFlocos.length) snowFlocos = gerarFlocos(ehHome ? 20 : 24, w, h, false);
+      if (!snowFlocos.length) snowFlocos = gerarFlocos(ehHome ? 42 : 48, w, h, false);
     }
     if (snowBrandCanvas && snowDoc) {
       const brandEl = snowDoc.querySelector?.("section.brand");
@@ -216,7 +288,7 @@
       const bw = Math.max(1, Math.round(r?.width || w * 0.52));
       const bh = Math.max(1, Math.round(r?.height || h));
       ajustarCanvas(snowBrandCanvas, bw, bh);
-      if (!snowBrandFlocos.length) snowBrandFlocos = gerarFlocos(26, bw, bh, true);
+      if (!snowBrandFlocos.length) snowBrandFlocos = gerarFlocos(48, bw, bh, true);
     }
   }
 
@@ -227,15 +299,13 @@
     ctx.clearRect(0, 0, w, h);
     for (const f of flocos) {
       f.fase += 0.014;
+      f.rot += f.vrot;
       f.y += f.vy;
-      f.x += f.vx + Math.sin(f.fase) * 0.32;
-      if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
-      if (f.x > w + 8) f.x = -8;
-      else if (f.x < -8) f.x = w + 8;
-      ctx.fillStyle = corFn(f);
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
+      f.x += f.vx + Math.sin(f.fase) * 0.34;
+      if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w; }
+      if (f.x > w + 10) f.x = -10;
+      else if (f.x < -10) f.x = w + 10;
+      desenharFloco(ctx, f, corFn(f));
     }
   }
 
@@ -260,7 +330,7 @@
         snowFlocos,
         w,
         h,
-        f => escuro ? `rgba(255,255,255,${f.op.toFixed(2)})` : `rgba(125,168,224,${(f.op * 0.9).toFixed(2)})`
+        f => escuro ? `rgba(255,255,255,${f.op.toFixed(2)})` : `rgba(108,154,218,${(f.op * 0.92).toFixed(2)})`
       );
 
       if (snowBrandCanvas) {
@@ -473,7 +543,7 @@
       .forEach(id => doc?.getElementById?.(id)?.remove?.());
   }
 
-  window.QZ_Natal = { KEY, MODOS, normalizar, ler, atual, proximoModo, aplicar, alternar, iniciar, desmontar };
+  window.QZ_Natal = { KEY, MODOS, TIPOS_FLOCO, normalizar, ler, atual, proximoModo, aplicar, alternar, iniciar, desmontar };
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") {
