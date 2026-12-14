@@ -68,10 +68,21 @@ function criarNo(tag, { id = "", className = "" } = {}) {
       return {
         clearRect() {},
         setTransform() {},
+        save() {},
+        restore() {},
+        translate() {},
+        rotate() {},
         beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
         arc() {},
         fill() {},
+        stroke() {},
         fillStyle: "",
+        strokeStyle: "",
+        lineWidth: 1,
+        lineCap: "round",
       };
     },
   };
@@ -208,6 +219,9 @@ test("modulos/natal.js injeta decorações e botão na Home/Login e alterna Comp
   assert.match(doc.getElementById("qzNatalCss").textContent, /\.qz-nat-snow\{[^}]*z-index:0/, "neve deve ficar no background (z-index:0)");
   assert.match(doc.getElementById("qzNatalCss").textContent, /main\.wrap[^}]*z-index:1/, "conteúdo principal deve ficar acima da neve");
   assert.match(doc.getElementById("qzNatalLights").innerHTML, /height="28"/, "luzinhas devem renderizar em 1:1 com altura 28px sem cortar");
+  assert.ok(win.QZ_Natal.TIPOS_FLOCO.includes("crystal"), "deve incluir flocos cristalinos");
+  assert.ok(win.QZ_Natal.TIPOS_FLOCO.includes("star"), "deve incluir estrelas de neve");
+  assert.ok(win.QZ_Natal.TIPOS_FLOCO.includes("sparkle"), "deve incluir brilhos de inverno");
   assert.ok(env.getRafCount() >= 1, "neve deve iniciar no modo Completo");
 
   const btn = doc.getElementById("qzNatalBtn");
