@@ -35,7 +35,8 @@
     const atual = p.versoes[p.versoes.length - 1], anteriores = p.versoes.slice(0, -1).reverse();
     const { mediaHtml, metaHtml, temMidia } = versaoPartes(p, atual, false);
     const meuLogin = base?.login || "";
-    const hist = (p.historico || []).filter(h => h.tipo !== "envio" || h.comentario).map(h => {
+    const hist = (p.historico || []).map((h, idx) => ({ h, idx })).filter(({ h }) => h.tipo !== "envio" || h.comentario).map(({ h, idx }) => {
+      const hidItem = h.id || `${p.id}_${idx}`;
       const ehCom = h.tipo === "comentario";
       const acao = ehCom ? "comentou" : (ACAO[h.tipo] || esc(h.tipo));
       const det = ehCom ? "" : ` a v${h.versao}`;
@@ -56,6 +57,7 @@
           <div class="pc-hist-body">
             <div><b>${esc(autorInfo.nome)}</b> ${acao}${det} · <span class="pc-sub">${brHora(h.em)}</span>${pillsExtras ? ` ${pillsExtras}` : ""}</div>
             ${h.comentario ? `<span class="c">${formatarTextoComMencoes(h.comentario, mencoesEv)}</span>` : ""}
+            ${renderBarraReacoes(h.reacoes, { pecaId: p.id, hid: hidItem, compacto: true })}
           </div>
         </div>
       </li>`;
@@ -68,7 +70,7 @@
     const ehBloqueado = ["social", "atendimento"].includes(base && base.funcao);
     const souRemetente = !!(p.minha || (base && p.remetente && p.remetente.login === base.login));
     const podeEditarPeca = !ehBloqueado && (souRemetente || (base && (base.podeDecidir || base.ehGestao || base.funcao === "mestre")));
-    const podeComentar = p.status !== "aprovada";
+    const podeComentar = true;
     const mencoesNaoLidas = mencoesNaoLidasDaPecaNoCliente(p);
     const temAlteracaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "alteracao_solicitada" || h.tipo === "recusada_cliente");
     const temReprovacaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "reprovada");
@@ -87,12 +89,17 @@
       <button class="btn small" type="button" data-marcar-mencao-lida="${esc(p.id)}" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber);padding:2px 9px;min-height:0">✓ Visto</button>
     </div>` : "";
 
+    const placeholderComent = p.status === "aprovada"
+      ? "Elogiar, comentar ou @mencionar…"
+      : "Escrever comentário ou @mencionar…";
     const boxComentario = podeComentar ? `<div class="pc-coment-area">
       <div class="pc-chat-row">
-        <textarea rows="1" data-inp-coment="${esc(p.id)}" placeholder="Escrever comentário ou @mencionar…"></textarea>
+        <textarea rows="1" data-inp-coment="${esc(p.id)}" placeholder="${placeholderComent}"></textarea>
         <button class="btn small primary" type="button" data-enviar-coment="${esc(p.id)}">Enviar</button>
       </div>
     </div>` : "";
+
+    const barraReacoesPeca = renderBarraReacoes(p.reacoes, { pecaId: p.id });
 
     const ehOffline = (p.tipoMidia || "").toLowerCase() === "offline";
     const tagTipo = ehOffline
@@ -101,6 +108,7 @@
     const exp = atual.arquivos.length && !atual.arquivos.every(a => a.expirado) ? ` · até ${brDia(atual.expiraEm)}` : "";
 
     const infoCol = `${metaHtml}
+      ${barraReacoesPeca}
       ${hist ? `<div class="pc-ver"><span class="pc-brief-lbl">Histórico</span><ul class="pc-hist">${hist}</ul></div>` : ""}
       ${boxComentario}
       ${anteriores.length ? `<details class="pc-ver"><summary>Versões anteriores (${anteriores.length})</summary>${anteriores.map(v => `<div style="margin-top:8px">${versaoHtml(p, v)}</div>`).join("")}</details>` : ""}
@@ -177,6 +185,7 @@
           ${p.versao > 1 ? `<span class="pc-sub"><b>v${p.versao}</b></span>` : ""}
         </div>
         <div class="pc-gal-title" title="${esc(p.titulo)}">${esc(p.titulo)}</div>
+        ${renderResumoReacoesGrade(p.reacoes)}
         <div class="pc-gal-foot">
           <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden">${avatarHtml(remInfo, "xs")}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(remInfo.nome)}</span></span>
           <span>${brDia(atual.enviadaEm)}</span>
@@ -215,8 +224,9 @@
       const info = mapaPerfisUsuarios[lg];
       return `${lg}:${info?.nome || ""}:${(info?.avatar || "").length}`;
     }).join(",");
-    const histSig = (p?.historico || []).map(h => `${h.id || h.em}:${h.tipo}:${(h.mencoes || []).length}:${(h.vistoPor || []).join(",")}`).join(";");
-    return `${p?.id}|${p?.titulo}|${p?.clienteNome}|${p?.tipoMidia}|${p?.status}|${p?.statusCliente || ""}|${p?.versao}|${p?.atualizadoEm || ""}|${assinaturaMidiaPeca(p)}|${histSig}|${avSig}|${extraSig}`;
+    const histSig = (p?.historico || []).map(h => `${h.id || h.em}:${h.tipo}:${(h.mencoes || []).length}:${(h.vistoPor || []).join(",")}:${assinaturaReacoesCliente(h.reacoes)}`).join(";");
+    const reacSig = assinaturaReacoesCliente(p?.reacoes);
+    return `${p?.id}|${p?.titulo}|${p?.clienteNome}|${p?.tipoMidia}|${p?.status}|${p?.statusCliente || ""}|${p?.versao}|${p?.atualizadoEm || ""}|${reacSig}|${assinaturaMidiaPeca(p)}|${histSig}|${avSig}|${extraSig}`;
   }
 
   function renderizarListaPecasIncremental(container, visiveis, { montarCard, extraSigFn, rodapeHtml = "", vazioHtml = "", modoGrade = false }) {
@@ -322,8 +332,8 @@
   const assinaturaListaPecas = arr => {
     const pSig = Object.entries(mapaPerfisUsuarios || {}).map(([lg, u]) => `${lg}:${u.nome}:${(u.avatar || "").length}`).join(",");
     return pSig + "||" + (arr || []).map(p => {
-      const hSig = (p.historico || []).map(h => `${h.id || h.em}:${(h.mencoes || []).length}:${(h.vistoPor || []).join(",")}`).join(";");
-      return `${p.id}:${p.status}:${p.statusCliente || ""}:${p.versao}:${p.atualizadoEm || ""}:${hSig}`;
+      const hSig = (p.historico || []).map(h => `${h.id || h.em}:${(h.mencoes || []).length}:${(h.vistoPor || []).join(",")}:${assinaturaReacoesCliente(h.reacoes)}`).join(";");
+      return `${p.id}:${p.status}:${p.statusCliente || ""}:${p.versao}:${p.atualizadoEm || ""}:${assinaturaReacoesCliente(p.reacoes)}:${hSig}`;
     }).join("|");
   };
 
