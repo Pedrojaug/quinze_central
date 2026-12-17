@@ -30,6 +30,7 @@ export const MODULOS_DEF = {
   cs: { area: "atendimento", carregar: () => import("./_cs.js") },
   fin: { area: "financeiro", carregar: () => import("./_fin.js") },
   sup: { area: null, carregar: () => import("./_suporte.js") },
+  chat: { area: null, carregar: () => import("./_chat.js") },
 };
 
 const cacheModulos = new Map();

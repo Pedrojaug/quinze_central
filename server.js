@@ -6,6 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { TIPOS_PECAS, extensaoPeca } from "./api/_pecas_upload.js";
+import { ANEXOS_CHAT_MIME } from "./api/_chat_regras.js";
 import { nomeSeguro } from "./api/_arquivos.js";
 
 const MAX_BODY_JSON_BYTES = 8 * 1024 * 1024;
@@ -85,6 +86,10 @@ export function validarPathnameUploadLocal(pathname, usuario) {
   const prePecas = `pecas/${nomeSeguro(login).toLowerCase()}/`;
   const ext = extensaoPeca(s);
   if (s.startsWith(prePecas) && TIPOS_PECAS[ext]) {
+    return { ok: true, pathname: s };
+  }
+  const preChat = `chat/${nomeSeguro(login).toLowerCase()}/`;
+  if (s.startsWith(preChat) && ANEXOS_CHAT_MIME[ext]) {
     return { ok: true, pathname: s };
   }
   const areas = Array.isArray(usuario?.areas) ? usuario.areas : [];
@@ -302,6 +307,15 @@ export function criarServidor({
 
       if (url.pathname === "/__blob" || url.pathname === "/__blob/") {
         await tratarUploadLocal(req, res, { exigirSessao: sessaoFn, dirArquivos: arquivosDir });
+        return;
+      }
+
+      if (url.pathname === "/api/chat/stream") {
+        if (req.method !== "GET") return res.status(405).json({ code: "method" });
+        const u = await sessaoFn(req, res);
+        if (!u) return;
+        const { registrarConexaoSse } = await import("./api/_chat_realtime.js");
+        registrarConexaoSse(u.login, res);
         return;
       }
 
