@@ -294,3 +294,16 @@ test("versaoListaPecas gera assinatura determinística e sensível a qualquer al
 
   assert.match(versaoListaPecas(), /^[a-f0-9]{16}$/);
 });
+
+test("resumoDinamico retorna socialsCliente ordenado e sem duplicatas para o filtro do Dashboard mensal", () => {
+  const carteira = [
+    { id: "c1", nome: "Alfa", social: "Zeca", atendimento: "Lais", conteudos: 8, motions: 2 },
+    { id: "c2", nome: "Beta", social: "Ana", atendimento: "Lais", conteudos: 4, motions: 0 },
+    { id: "c3", nome: "Gama", social: "Ana", atendimento: "Rilli", conteudos: 6, motions: 0 },
+    { id: "c4", nome: "Delta", social: "", atendimento: "Rilli", conteudos: 2, motions: 0 },
+  ];
+  const r = resumoDinamico([], carteira, () => true);
+  assert.deepEqual(r.socialsCliente, ["Ana", "Zeca"]);
+  assert.equal(r.clientes.find(c => c.id === "c1")?.social, "Zeca");
+  assert.equal(r.clientes.find(c => c.id === "c2")?.social, "Ana");
+});

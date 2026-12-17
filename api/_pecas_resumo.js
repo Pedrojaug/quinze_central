@@ -231,6 +231,7 @@ export function resumoDinamico(todasPecas = [], carteira = [], filtroFn = () => 
 
   const tiposCliente = [...new Set(clientes.map(x => x.tipo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const atendimentosCliente = [...new Set(clientes.map(x => x.atendimento).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const socialsCliente = [...new Set(clientes.map(x => x.social).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const metaResumo = resumirMetaCarteira(clientes, totPecas, totAprovadas);
 
   return {
@@ -254,6 +255,7 @@ export function resumoDinamico(todasPecas = [], carteira = [], filtroFn = () => 
     clientes,
     tiposCliente,
     atendimentosCliente,
+    socialsCliente,
   };
 }
 
