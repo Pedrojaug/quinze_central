@@ -394,57 +394,76 @@ function chatMontarBotaoHeader() {
   notifWrap.parentElement.insertBefore(wrap, notifWrap);
 }
 
+let chatIniciandoProm = null;
+let chatGlobaisVinculados = false;
+
 async function chatIniciar() {
   if (CHAT_ST.iniciado) return;
-  chatMontarBotaoHeader();
-  const wrap = document.getElementById("qzChatWrap");
-  const btn = document.getElementById("qzChatBtn");
-  if (!wrap || !btn) return;
+  if (chatIniciandoProm) return chatIniciandoProm;
 
-  const me = await fetch("/api/me", { credentials: "same-origin" }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  if (!me || !me.login) return;
+  chatIniciandoProm = (async () => {
+    chatMontarBotaoHeader();
+    const wrap = document.getElementById("qzChatWrap");
+    const btn = document.getElementById("qzChatBtn");
+    if (!wrap || !btn) return;
 
-  CHAT_ST.iniciado = true;
-  CHAT_ST.eu = { login: String(me.login).toLowerCase(), nome: me.nome || me.login, funcao: me.funcao || "" };
-  wrap.hidden = false;
+    const me = await fetch("/api/me", { credentials: "same-origin" }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (!me || !me.login || CHAT_ST.iniciado) return;
 
-  btn.addEventListener("click", () => {
-    if (CHAT_ST.aberto) chatFecharDrawer();
-    else chatAbrirDrawer();
+    CHAT_ST.iniciado = true;
+    CHAT_ST.eu = { login: String(me.login).toLowerCase(), nome: me.nome || me.login, funcao: me.funcao || "" };
+    wrap.hidden = false;
+
+    if (!btn.dataset.qzcBound) {
+      btn.dataset.qzcBound = "1";
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (CHAT_ST.aberto) chatFecharDrawer();
+        else chatAbrirDrawer();
+      });
+    }
+
+    if (!chatGlobaisVinculados) {
+      chatGlobaisVinculados = true;
+      document.addEventListener("keydown", ev => {
+        if (ev.altKey && (ev.key === "c" || ev.key === "C")) {
+          ev.preventDefault();
+          if (CHAT_ST.aberto) chatFecharDrawer();
+          else chatAbrirDrawer();
+          return;
+        }
+        if (ev.key === "Escape" && CHAT_ST.aberto) {
+          if (CHAT_ST.modal) { CHAT_ST.modal = ""; chatRenderizarModal(); }
+          else chatFecharDrawer();
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && CHAT_ST.iniciado) {
+          chatAtualizarResumo();
+          if (!CHAT_ST.sse) chatConectarSse();
+        }
+      });
+    }
+
+    await chatAtualizarResumo();
+    chatConectarSse();
+    clearInterval(CHAT_ST.pollTimer);
+    CHAT_ST.pollTimer = setInterval(() => {
+      if (!document.hidden && !CHAT_ST.sseConectado) chatAtualizarResumo();
+    }, 25000);
+
+    // Suporte a deep-link #chat:<canalId> vindo do sininho de notificações
+    const mHash = /^#chat:(.+)$/.exec(window.location.hash || "");
+    if (mHash) {
+      const cid = decodeURIComponent(mHash[1]);
+      chatAbrirDrawer({ canalId: cid });
+    }
+  })().finally(() => {
+    chatIniciandoProm = null;
   });
 
-  document.addEventListener("keydown", ev => {
-    if (ev.altKey && (ev.key === "c" || ev.key === "C")) {
-      ev.preventDefault();
-      if (CHAT_ST.aberto) chatFecharDrawer();
-      else chatAbrirDrawer();
-      return;
-    }
-    if (ev.key === "Escape" && CHAT_ST.aberto) {
-      if (CHAT_ST.modal) { CHAT_ST.modal = ""; chatRenderizarModal(); }
-      else chatFecharDrawer();
-    }
-  });
-
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && CHAT_ST.iniciado) {
-      chatAtualizarResumo();
-      if (!CHAT_ST.sse) chatConectarSse();
-    }
-  });
-
-  await chatAtualizarResumo();
-  chatConectarSse();
-  CHAT_ST.pollTimer = setInterval(() => {
-    if (!document.hidden && !CHAT_ST.sseConectado) chatAtualizarResumo();
-  }, 25000);
-
-  // Suporte a deep-link #chat:<canalId> vindo do sininho de notificações
-  const mHash = /^#chat:(.+)$/.exec(window.location.hash || "");
-  if (mHash) {
-    const cid = decodeURIComponent(mHash[1]);
-    chatAbrirDrawer({ canalId: cid });
-  }
+  return chatIniciandoProm;
 }
 
 window.QZ_Chat = {
