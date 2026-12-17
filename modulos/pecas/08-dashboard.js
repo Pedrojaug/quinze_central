@@ -26,6 +26,7 @@
           <label>Tipo de cliente<select data-x="f-tipo"><option value="">Todos os tipos</option></select></label>
           <label>Nível<select data-x="f-nivel"><option value="">Todos</option><option value="A">Nível A</option><option value="B">Nível B</option><option value="C">Nível C</option><option value="D">Nível D</option></select></label>
           <label>Atendimento<select data-x="f-at"><option value="">Todos</option></select></label>
+          <label>Social media<select data-x="f-social"><option value="">Todos</option></select></label>
           <button class="btn small" type="button" data-x="limpar-filtros" hidden>Limpar filtros</button>
         </div>
         <div data-box="aviso-filtro"></div>
@@ -149,10 +150,10 @@
     }
     function renderDash() {
       if (!dados) return;
-      const fCli = qx("f-cli").value, fTipo = qx("f-tipo").value, fNivel = qx("f-nivel").value, fAt = qx("f-at").value;
+      const fCli = qx("f-cli").value, fTipo = qx("f-tipo").value, fNivel = qx("f-nivel").value, fAt = qx("f-at").value, fSocial = qx("f-social").value;
       const fMidia = qx("f-midia")?.value || "";
       const mostrarZerados = qx("mostrar-zerados").checked;
-      const temFiltro = !!(fCli || fTipo || fNivel || fAt || fMidia);
+      const temFiltro = !!(fCli || fTipo || fNivel || fAt || fSocial || fMidia);
       qx("limpar-filtros").hidden = !temFiltro;
 
       const ehModoOffline = fMidia === "offline";
@@ -164,7 +165,8 @@
         (!fCli || c.id === fCli) &&
         (!fTipo || c.tipo === fTipo) &&
         (!fNivel || c.nivel === fNivel) &&
-        (!fAt || c.atendimento === fAt)
+        (!fAt || c.atendimento === fAt) &&
+        (!fSocial || c.social === fSocial)
       );
 
       if (temFiltro) {
@@ -174,6 +176,7 @@
         if (fTipo) partes.push(`Tipo: ${fTipo}`);
         if (fNivel) partes.push(`Nível ${fNivel}`);
         if (fAt) partes.push(`Atendimento: ${fAt}`);
+        if (fSocial) partes.push(`Social media: ${fSocial}`);
         const estiloAviso = ehModoOffline
           ? "background:var(--purple-soft);color:var(--purple);border:1px solid var(--purple-bd)"
           : "background:var(--blue-soft);color:var(--blue-dk);border:1px solid var(--blue-bd)";
@@ -218,7 +221,7 @@
       const metaBox = box("meta-carteira");
       if (metaBox) {
         const carteiraLabel = dados.carteiraMes ? `Carteira de ${mesBr(dados.carteiraMes)}` : "Carteira atual";
-        const temFiltroEscopo = !!(fCli || fTipo || fNivel || fAt);
+        const temFiltroEscopo = !!(fCli || fTipo || fNivel || fAt || fSocial);
         const recorteLabel = temFiltroEscopo ? " (recorte filtrado)" : "";
         const periodoCurto = !!(dados.de || dados.ate);
         const usaRegraKanban = !!(dados.entregaKanban && dados.entregaKanban.disponivel && (dados.entregaKanban.temCardsNoMes || (dados.mes && dados.mes >= "2026-12")));
@@ -402,7 +405,7 @@
       }
 
       // Barras e tabela de Clientes
-      const listaCliVisivel = (fCli || mostrarZerados) ? clientesFiltrados : clientesComEnvio;
+      const listaCliVisivel = (fCli || fSocial || mostrarZerados) ? clientesFiltrados : clientesComEnvio;
       const maxCli = Math.max(1, ...clientesComEnvio.map(c => c.pecas));
       box("cli-barras").innerHTML = clientesComEnvio.length
         ? `<div class="pc-barras">${clientesComEnvio.slice(0, 15).map(c => {
@@ -440,7 +443,7 @@
         const taxaArr = sV1d ? Math.round(sV1a / sV1d * 1000) / 10 : null;
         const midiaTotTxt = (!fMidia && (sOn > 0 || sOff > 0)) ? ` · 🌐 ${sOn} on + 📦 ${sOff} off` : "";
         return `<tr>
-          <td colspan="3">${esc(rotulo)}</td>
+          <td colspan="4">${esc(rotulo)}</td>
           <td class="num">${sPecas}${sMeta ? `<span class="pc-sub"> / ${sMeta}</span>` : ""}</td>
           <td class="num">${sMeta ? `<span class="pc-pct-pill ${clsPct(pctArr)}" title="Produzidas: ${sPecas}/${sMeta} (${fmtPct(pctArr)})${midiaTotTxt} · Aprovadas: ${sApr}/${sMeta} (${fmtPct(pctArrApr)})">${fmtPct(pctArr)}</span>` : `<span class="pc-sub">—</span>`}</td>
           <td class="num">${sVer}</td>
@@ -455,7 +458,7 @@
 
       box("cli-tabela").innerHTML = listaCliVisivel.length
         ? `<table class="pc-tbl"><thead><tr>
-            <th>Cliente</th><th>Tipo / Nível</th><th>Atendimento</th>
+            <th>Cliente</th><th>Tipo / Nível</th><th>Atendimento</th><th>Social media</th>
             <th class="num">Peças</th><th class="num">% Carteira</th><th class="num">Versões</th><th class="num">Aprovadas</th><th class="num">Alteração</th><th class="num">Reprovadas</th><th class="num">Pendentes</th><th class="num">1ª versão</th><th style="text-align:right">Filtro</th>
           </tr></thead><tbody>
           ${listaCliVisivel.map(c => {
@@ -472,6 +475,7 @@
               <td><b>${esc(c.nome)}</b></td>
               <td>${c.tipo ? `<span class="pc-cli" style="margin-right:4px">${esc(c.tipo)}</span>` : ""}${c.nivel ? `<span class="pc-badge-opc">Nível ${esc(c.nivel)}</span>` : (!c.tipo ? `<span class="pc-sub">—</span>` : "")}</td>
               <td>${esc(c.atendimento || "—")}</td>
+              <td>${esc(c.social || "—")}</td>
               <td class="num"><b>${c.pecas}</b>${c.metaConteudos ? `<span class="pc-sub" title="Meta contratada na Carteira"> / ${c.metaConteudos}</span>` : ""}</td>
               <td class="num">${pctCell}</td>
               <td class="num">${c.versoes}</td>
@@ -573,6 +577,10 @@
       preencherSelect(qx("f-cli"), clisOrdenados.map(c => [c.id, c.pecas ? `${c.nome} (${c.pecas})` : c.nome]));
       preencherSelect(qx("f-tipo"), (d.tiposCliente || []).map(tp => [tp, tp]));
       preencherSelect(qx("f-at"), (d.atendimentosCliente || []).map(at => [at, at]));
+      const socialsLista = Array.isArray(d.socialsCliente) && d.socialsCliente.length
+        ? d.socialsCliente
+        : [...new Set((d.clientes || []).map(c => c.social).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      preencherSelect(qx("f-social"), socialsLista.map(sm => [sm, sm]));
       renderDash();
       box("limpeza").innerHTML = (base && (base.ehGestao || base.funcao === "mestre")) ? `<p class="pc-sub">Arquivos com mais de ${base.retencaoDias} dias são apagados automaticamente todo dia. <button class="btn" type="button" data-x="limpar" style="padding:2px 10px;min-height:0">Rodar a limpeza agora</button> <span data-box="lmsg"></span></p>` : "";
     }
@@ -591,7 +599,7 @@
         carregar();
       } else if (x === "mes" || x === "f-midia") {
         carregar();
-      } else if (["f-cli", "f-tipo", "f-nivel", "f-at", "mostrar-zerados", "modo-barras-user"].includes(x)) {
+      } else if (["f-cli", "f-tipo", "f-nivel", "f-at", "f-social", "mostrar-zerados", "modo-barras-user"].includes(x)) {
         renderDash();
       }
     });
@@ -599,7 +607,7 @@
       const btn = ev.target.closest("[data-x]"); if (!btn) return;
       const x = btn.dataset.x;
       if (x === "limpar-filtros") {
-        qx("f-cli").value = ""; qx("f-tipo").value = ""; qx("f-nivel").value = ""; qx("f-at").value = "";
+        qx("f-cli").value = ""; qx("f-tipo").value = ""; qx("f-nivel").value = ""; qx("f-at").value = ""; qx("f-social").value = "";
         const mEl = qx("f-midia");
         if (mEl && mEl.value) {
           mEl.value = "";
