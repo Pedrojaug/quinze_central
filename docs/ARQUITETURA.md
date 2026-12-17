@@ -6,12 +6,12 @@ Este documento serve como mapa de sobrevivência para os desenvolvedores da **In
 
 ## 1. O Pipeline de Compilação (`build.js`)
 
-A aplicação não utiliza bundlers pesados (como Webpack ou Vite). Ela usa um compilador em script Node nativo ([`build.js`](file:///c:/Users/equip/Downloads/quinze-central/build.js)), mantendo **100% Vanilla JS sem dependências extras de frontend**:
+A aplicação não utiliza bundlers pesados (como Webpack ou Vite). Ela usa um compilador em script Node nativo ([`build.js`](file:///c:/Users/equip/Downloads/quinze-central/build.js)), mantendo frontend Vanilla JS limpo:
 
 1. Limpa e recria a pasta `public/`.
-2. Copia arquivos estáticos básicos: `index.html`, `pop.html`, `store.js`, `logo.png` e `src/app.css`.
-3. Processa os scripts de `modulos/`: arquivos soltos (`modulos/<nome>.js`) são copiados para `public/modulos/`, e pastas de módulo (`modulos/<nome>/*.js`, como `modulos/pecas/`) têm seus arquivos ordenados alfabeticamente, concatenados e envolvidos numa IIFE com guarda de carga única em `public/modulos/<nome>.js`.
-4. Varre os scripts de `src/js/` (arquivos `01-base.js` até `99-inicio.js`), **ordena alfabeticamente**, calcula o hash SHA-256 determinístico do build (`window.__QZ_BUILD`) para cache busting em `/app.css?v=`, `/store.js?v=` e módulos carregados sob demanda, e injeta tudo em `public/app.html`.
+2. Copia arquivos estáticos básicos (`index.html`, `pop.html`, `suporte.html`, `dev.html`, `store.js`, `logo.png`, `src/app.css`) e os ativos self-hosted de vendor (como `/vendor/emoji/` para `QZ_Emoji`).
+3. Processa os scripts de `modulos/`: arquivos soltos (`modulos/<nome>.js`) são copiados para `public/modulos/`, e pastas de módulo (`modulos/<nome>/*.js`, como `modulos/pecas/` e `modulos/kanban/`) têm seus arquivos ordenados alfabeticamente, concatenados e envolvidos numa IIFE com guarda de carga única em `public/modulos/<nome>.js`.
+4. Varre os scripts de `src/js/` (arquivos `01-base.js` até `99-inicio.js`), **ordena alfabeticamente**, calcula o hash SHA-256 determinístico do build (`window.__QZ_BUILD`) para cache busting em `/app.css?v=`, `/store.js?v=`, `/modulos/notificacoes.js?v=`, `/modulos/emoji.js?v=` e módulos carregados sob demanda, e injeta tudo em `public/app.html`.
 
 ### Kit Compartilhado (`src/js/08b-shared.js` + `src/app.css`)
 Módulos novos (ver [`modulos/_modelo.js`](file:///c:/Users/equip/Downloads/quinze-central/modulos/_modelo.js)) devem usar `QZ.criarApi(...)` / `QZ.api(...)`, `QZ.fmt` (`esc`, `br`, `brCurta`, `brHora`, `mesBr`, `brl`, `hojeSP`, `somarDias`, `copiar`), `QZ.ui` (`carregando`, `vazio`, `erroBox`, `badge`, `armarConfirmacao`, `renderPaginacao`) e as classes `.qz-*` de `src/app.css`.
@@ -32,26 +32,36 @@ O arquivo [`store.js`](file:///c:/Users/equip/Downloads/quinze-central/store.js)
 
 ---
 
-## 3. O Backend Serverless (`api/`)
+## 3. O Backend (`server.js` + `api/`)
 
-As rotas residem na pasta `api/` e rodam como Vercel Serverless Functions no runtime Node.js 22:
+Em produção, a aplicação roda na **Hostinger VPS via Docker** (`Dockerfile` + `docker-compose.yml`) executando o servidor HTTP persistente [`server.js`](file:///c:/Users/equip/Downloads/quinze-central/server.js) (Node.js 22 ESM), que:
+* Aplica migrations SQL pendentes automaticamente no boot.
+* Serve arquivos estáticos de `public/` com `cleanUrls` e cache imutável em assets versionados (`?v=`).
+* Roteia todas as requisições `/api/*` para os handlers em `api/` e recebe uploads locais em `/__blob/` gravando no volume persistente `/data/arquivos` (`ARQUIVOS_DIR`).
+* Executa os crons internos agendados e permite recursos persistentes em memória (como **SSE / Server-Sent Events** para tempo real).
 
 ### Roteador Central (`api/m.js`) e Helpers (`api/_http.js`)
-Para não estourar o limite de funções da Vercel (especialmente no plano Hobby/Pro), todos os módulos usam uma rota coringa:
+Todos os módulos usam a rota unificada:
 $$\text{URL: } \texttt{/api/m?r=<modulo>/<acao>}$$
 
 O arquivo [`api/m.js`](file:///c:/Users/equip/Downloads/quinze-central/api/m.js) intercepta a requisição, carrega sob demanda apenas o módulo pedido (via `import()` com literais estáticos), valida a sessão e o papel do usuário (`u.areas`), e delega a chamada para o manipulador específico. Novas rotas usam [`api/_http.js`](file:///c:/Users/equip/Downloads/quinze-central/api/_http.js) para parsing, métodos, respostas e validação declarativa de campos:
 * `pop` ➔ `api/_pop.js`
 * `tar` ➔ `api/_tarefas.js`
+* `kan` ➔ `api/_kanban.js`
+* `age` ➔ `api/_agenda.js`
+* `cli` ➔ `api/_clientes.js`
+* `bri` ➔ `api/_briefings.js`
 * `onb` ➔ `api/_onb.js` e `api/_onbexcluir.js`
 * `pen` ➔ `api/_pendencias.js`
-* `pec` ➔ `api/_pecas.js` (apoiado por arquivos auxiliares `api/_pecas_resumo.js`, `api/_pecas_mencoes.js` e `api/_pecas_retencao.js`)
+* `pro` ➔ `api/_propostas.js`
+* `pec` ➔ `api/_pecas.js` (apoiado por `_pecas_resumo.js`, `_pecas_mencoes.js`, `_pecas_reacoes.js`, `_pecas_retencao.js`, `_pecas_upload.js`, `_pecas_drive.js`, `_pecas_cache.js`, `_pecas_blobs_db.js`)
 * `adm` ➔ `api/_adm.js`
+* `avi` ➔ `api/_avisos.js`
 * `cs` ➔ `api/_cs.js`
-* `pol` ➔ `api/_pol.js`
 * `fin` ➔ `api/_fin.js`
+* `sup` ➔ `api/_suporte.js`
 
-> 💡 **Convenção em `api/`:** todo arquivo auxiliar importado pelas rotas deve iniciar com `_` para que a Vercel não o publique como uma Serverless Function independente.
+> 💡 **Convenção em `api/`:** todo arquivo auxiliar importado pelas rotas deve iniciar com `_` para manter `api/` organizado e em conformidade com `scripts/check.js`.
 
 ### Rotas Fixas Especiais:
 * `/api/sync`: Entrega documentos sincronizados para o `store.js`.

@@ -1,65 +1,54 @@
 # Central Quinze 🚀
 
-> **Ecossistema Integrado de Gestão de Carteira, Onboarding, Operação e Backoffice da Quinze Comunicação.**
+> **Ecossistema Integrado de Gestão de Carteira, Operação, Produção, Aprovação de Peças e Backoffice da Quinze Comunicação.**
 
-![Vercel](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel&style=flat-square)
+![Hostinger VPS](https://img.shields.io/badge/Deploy-Hostinger%20VPS%20%2B%20Docker-673DE6?logo=docker&style=flat-square)
 ![Node](https://img.shields.io/badge/Node.js-22.x-339933?logo=node.js&style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/Database-Neon%20Postgres-00E599?logo=postgresql&style=flat-square)
-![Region](https://img.shields.io/badge/Region-São%20Paulo%20(gru1)-0660FF?style=flat-square)
 ![Architecture](https://img.shields.io/badge/Frontend-Vanilla%20JS%20%2F%20CSS-F7DF1E?style=flat-square)
 
 ---
 
 ## 📌 1. Visão Geral
 
-A **Central Quinze** é a plataforma interna que centraliza as operações da agência **Quinze Comunicação**. Ela unifica o fluxo comercial, distribuição de carteiras, implantação de novos clientes, esteira de aprovação de peças, backoffice administrativo e financeiro.
+A **Central Quinze** é a plataforma interna que centraliza as operações da agência **Quinze Comunicação**. Ela unifica o fluxo comercial, distribuição de carteiras, cadastro único de clientes e briefings, implantação (onboarding), Kanban de produção, esteira de aprovação de peças, agenda, notificações, suporte interno, backoffice administrativo e financeiro.
 
-A aplicação foi desenhada com foco em **velocidade e simplicidade operacional**: cada membro da equipe visualiza exatamente os dados que lhe competem em tempo real, com atualizações otimistas na interface e sincronização automática em segundo plano.
+A aplicação roda em **servidor Node.js 22 persistente via Docker na Hostinger VPS** (`server.js` + Traefik HTTPS + volume persistente `/data/arquivos`), com foco em **velocidade, simplicidade operacional e zero dependência de frameworks pesados no frontend**.
 
 ---
 
 ## 🧩 2. Módulos do Sistema
 
-O sistema é dividido em **6 Grandes Áreas** com controle granular de permissões, além do portal de Procedimentos Operacionais:
-
 ### `01` Atendimento
-* **Dashboard da Carteira:** Visão consolidada da carteira do mês, faturamento, níveis de clientes e carga de trabalho por Social Media.
-* **Clientes:** Gestão de clientes ativos, distribuição por atendimento e social media, volume de postagens e nível de complexidade (A, B, C, D).
-* **Onboarding:** Fluxo completo desde o aceite da proposta até a entrega das primeiras peças, com rastreamento de dias úteis e prazos de implantação.
-* **Propostas:** Emissão e histórico de propostas comerciais em PDF com parâmetros de serviço e valores contratuais.
-* **Agenda:** Calendário integrado de reuniões, alinhamentos da equipe e exportação direta em formato iCalendar (`.ics`).
-* **Minhas Tarefas & Relatório das 20h:** Checklist diário operacional com lembretes automáticos e fechamento diário via WhatsApp.
-* **Pendências de Clientes:** Acompanhamento de materiais e aprovações aguardando retorno do cliente.
+* **Dashboard & Carteira:** Visão consolidada da carteira do mês, metas de conteúdos/motions, níveis de clientes e carga por atendimento e social media.
+* **Cadastro de Clientes & Briefings:** Ficha única do cliente (dados cadastrais, contatos, links, dados comerciais restritos à gestão) integrada à Ficha de Briefing em 9 seções com histórico de versões e estruturação via IA.
+* **Onboarding:** Fluxo automatizado da proposta aceita até a entrada na carteira, com leitura de contratos via IA e envio automático para Contratos.
+* **Propostas:** Registro comercial de propostas (contrato, job extra, Sebraetec), status e conversão.
+* **NPS Média & Reclamações:** Adesão da carteira no mês, lista *merece atenção*, automação via Google Forms e lembrete semanal de reclamações.
 
-### `02` Aprovação de Peças
-* **Envio de Peças:** Upload e submissão de criativos e cópias por designers e social medias.
-* **Fila de Aprovação:** Gestão e revisão interna por coordenadores e gestores antes do envio ao cliente.
-* **Dashboard Mensal:** Métricas de refações, prazos de entrega e volume produzido por colaborador.
-* **Dados Consolidados:** Visão unificada da produção da agência.
+### `02` Agenda e Tarefas
+* **Kanban de Produção:** 6 colunas com padrão online/offline obrigatório, travas de transição e integração bidirecional com Aprovação de Peças e entrega mensal.
+* **Meu to-do & Relatório das 20h:** Lista pessoal com repasse de atividades entre colegas (aceite/recusa) e fechamento diário via WhatsApp.
+* **Pendências de Clientes:** Registro de envios aguardando retorno com contagem de dias e lembrete automático de vencidas.
+* **Agenda:** Calendário completo de 7 dias com notificações imediatas para participantes e feed `.ics`.
 
-### `03` Administrativo
-* **Contratos:** Armazenamento, status e controle de vigência dos contratos de clientes.
-* **Assinatura de Documentos:** Integração com Google Drive para coleta e guarda de termos assinados.
-* **Pessoal & Férias:** Ficha interna confidencial de colaboradores e escala anual de férias da equipe.
-* **Equipe e Ajustes:** Configuração global de atendimentos, social medias e parâmetros operacionais.
-* **Gestão de Usuários:** Cadastro, definição de papéis, permissões de abas e controle de acesso.
+### `03` Aprovação de Peças
+* **Envio & Fila de Aprovação:** Upload, carrossel, comparador de versões, `@menções`, reações com qualquer emoji (em peças e comentários), seletor de emojis PT-BR (`QZ_Emoji`) e comentários liberados inclusive em peças aprovadas.
+* **Dashboard Mensal:** Métricas em tempo real com filtro por período, canal (Online/Offline), cliente, atendimento e **Social media**, além da entrega oficial da carteira pelo Kanban.
+* **Dados Consolidados:** Visão histórica unificada da produção.
 
-### `04` CS (Customer Success)
-* **NPS Pesquisa & Média:** Acompanhamento de índices de satisfação dos clientes com automação via Google Forms.
-* **Reclamações:** Registro de feedbacks críticos, tratativas e resolução de atritos.
+### `04` Administrativo (Gestão)
+* **Clientes & Contratos:** Cruzamento automático com a carteira e alerta semanal de clientes sem contrato vigente.
+* **Pessoal, Férias, Equipe e Usuários:** Cadastro único por modelo de contratação (`CLT`, `PJ`, `Estágio`, `Freelancer`), projeção de férias CLT e bloqueio automático de usuário no desligamento.
+* **POP Operacional (`/pop`):** Guia de procedimentos por função com versionamento e apoio de IA.
+* **Avisos:** Cadastro de comunicados pop-up (*"Li e entendi"*) e motor da Central Unificada de Notificações (`🔔`).
 
-### `05` Políticas da Empresa
-* **Código de Ética:** Publicação e versionamento dos termos de conduta da empresa.
-* **Rastreamento de Leituras:** Registro obrigatório com confirmação de leitura por cada colaborador.
+### `05` Financeiro (Gestão)
+* **Contas a Receber, Contas a Pagar, Fluxo de Caixa & Dashboard:** Controle financeiro completo com exportação em PDF.
+* **Relatórios:** Consolidação financeira por período + desempenho de pessoal no Kanban, com exportação em PDF executivo e CSV.
 
-### `06` Financeiro
-* **Contas a Receber e a Pagar:** Lançamentos, datas de vencimento, comprovantes e baixa de títulos.
-* **Fluxo de Caixa & DRE:** Visão do saldo atual, conciliação e demonstrativo financeiro em tempo real.
-* **Relatórios em PDF:** Geração e download de relatórios executivos para a diretoria.
-
-### 📘 Meu POP (Procedimentos Operacionais Padrão)
-* Página acessível interna e publicamente (`/pop`) onde cada colaborador consulta o guia passo a passo da sua função e regras operacionais.
-* Suporte a enriquecimento e geração de procedimentos com Inteligência Artificial (**OpenAI GPT-4o-mini** / **Claude**).
+### 🛠️ Suporte (`/suporte`) & Painel Dev (`/dev`)
+* Abertura e acompanhamento de chamados pela equipe com prints e contexto técnico automático, esteira dev e notificações no sininho.
 
 ---
 
@@ -67,136 +56,79 @@ O sistema é dividido em **6 Grandes Áreas** com controle granular de permissõ
 
 ```
 quinze-central/
-├── api/               # Vercel Serverless Functions (Node.js 22.x)
-│   ├── m.js           # Roteador central multi-módulo (economia de cotas serverless)
-│   ├── sync.js        # Sincronização incremental com o Neon PostgreSQL
-│   ├── doc.js         # CRUD genérico de documentos com validação de permissões
+├── server.js          # Servidor HTTP standalone Node.js 22 (produção na Hostinger VPS/Docker)
+├── Dockerfile         # Imagem Node.js 22 Alpine (build + /data/arquivos)
+├── docker-compose.yml # Orquestração Docker + Traefik HTTPS + volume persistente
+├── api/               # Rotas de API e lógica de domínio (Node.js 22 ESM)
+│   ├── m.js           # Roteador central multi-módulo (/api/m?r=<modulo>/<acao>)
+│   ├── sync.js        # Sincronização incremental do legado (store.js)
+│   ├── doc.js         # CRUD genérico do legado
 │   ├── login.js       # Autenticação híbrida (IMAP Locaweb + Bcrypt)
-│   └── _*.js          # Lógicas internas, integradores externos e segurança
-├── modulos/           # Scripts JS dinâmicos carregados sob demanda por módulo
-├── src/               # Código-fonte do Painel Operacional
-│   ├── app.html       # Esqueleto do painel
-│   ├── app.css        # Design System (tokens, responsividade e temas)
-│   └── js/            # Módulos JS numerados e concatenados pelo build (01 a 99)
-├── public/            # Diretório de build final distribuído pela Vercel
-├── build.js           # Pipeline de montagem de assets estáticos e scripts
-├── store.js           # Camada de banco reativa no cliente (emulação Firestore + Sync Neon)
-├── vercel.json        # Configuração de deploy, rotas, crons e região (gru1)
-└── package.json       # Dependências de backend e engines suportadas
+│   └── _*.js          # Módulos internos, regras puras, integrações e segurança
+├── migrations/        # Migrations SQL versionadas (aplicadas automaticamente no boot)
+├── modulos/           # Módulos frontend sob demanda (arquivo único ou pasta numerada)
+├── src/               # Esqueleto do painel (app.html, app.css e src/js/ legado congelado)
+├── public/            # Saída de build gerada por build.js (incluindo /vendor/emoji/)
+├── build.js           # Pipeline de compilação de assets, módulos e cache busting
+├── scripts/           # check.js (guardrails/build) e migrate.js (runner de migrations)
+└── tests/             # Suíte unitária nativa (node --test)
 ```
-
-### Principais Decisões Arquiteturais:
-1. **Frontend Vanilla Ultra-Rápido:** Sem o peso de frameworks como React ou Vue, a página é carregada instantaneamente, utilizando tipografia moderna (*Bricolage Grotesque* e *Figtree*) e CSS nativo.
-2. **Reatividade & Optimistic UI (`store.js`):** Qualquer ação de salvar, editar ou excluir reflete **imediatamente na interface** antes mesmo de esperar a resposta do servidor. Se a rede falhar, o estado anterior é restaurado automaticamente (*rollback*).
-3. **Sincronização Incremental:** O cliente mantém um cache em memória e consulta a cada **12 segundos** apenas os documentos alterados desde a última sequência (`since`), economizando processamento e banda.
-4. **Router Centralizado (`/api/m`):** Para respeitar os limites de funções serverless da Vercel, todos os módulos usam um roteador unificado que valida permissões no servidor antes de delegar a execução.
-5. **Infraestrutura em São Paulo (`gru1`):** Servidores da Vercel configurados na região brasileira para latência mínima.
 
 ---
 
 ## 🔐 4. Autenticação e Perfis de Acesso
 
-O sistema adota um modelo de **autenticação híbrida**:
-* **E-mail Corporativo (@quinzecomunicacao.com.br):** Validado em tempo real via **IMAP (Locaweb)**. Nenhuma senha de e-mail é armazenada na base de dados.
-* **Usuário Interno:** Para perfis sem e-mail institucional, a autenticação ocorre com senha individual protegida por hash **Bcrypt (12 rounds)** na tabela `app_users`.
-* **Proteção Anti-Brute-Force:** Limite de 10 tentativas incorretas em 15 minutos bloqueia o IP e o usuário temporariamente.
-* **Sessão Segura:** Cookie `qz_sess` assinado com **HMAC-SHA256** utilizando segredo armazenado na base de dados (`app_secrets`).
-
-### Níveis de Permissão:
-| Perfil | Acesso Padrão |
-| :--- | :--- |
-| **Mestre** | Acesso irrestrito a todos os dados, configurações, exclusões e módulos. |
-| **Gestão** | Acesso completo operacional, financeiro, administrativo e relatórios. |
-| **Atendimento** | Carteira, onboarding, clientes, tarefas, propostas e agenda. |
-| **Coordenador** | Fila de aprovação de peças, métricas e políticas. |
-| **Social Media** | Envio de peças, visualização de carteira e políticas. |
-| **Diretor de Arte**| Envio e acompanhamento de peças. |
-| **Personalizado** | Conjunto customizado de abas atribuído individualmente pela gestão. |
+* **E-mail Corporativo (`@quinzecomunicacao.com.br`):** validado via **IMAP (Locaweb)**.
+* **Usuário Interno:** senha protegida por hash **Bcrypt** na tabela `app_users`.
+* **Sessão Segura:** cookie `qz_sess` assinado com **HMAC-SHA256** e proteção anti-força-bruta em `login_attempts`.
+* **Perfis:** `Mestre`, `Gestão`, `Atendimento`, `Coordenador`, `Social media`, `Diretor de arte` e `Personalizado`.
 
 ---
 
 ## ⚙️ 5. Variáveis de Ambiente
 
-Crie um arquivo `.env.local` na raiz para execução local ou configure diretamente nas **Environment Variables** da Vercel:
+Configure no `.env` da VPS (Docker) ou `.env.local` em desenvolvimento:
 
 | Variável | Obrigatória | Finalidade |
 | :--- | :---: | :--- |
-| `DATABASE_URL` | **Sim** | URL de conexão PostgreSQL do **Neon** com SSL (`sslmode=require`). |
-| `DB_ENDPOINT_PREVIEW` | Não | Endpoint de branch do Neon para ambientes de Preview. |
-| `CRON_SECRET` | Recomendada | Chave de proteção para as rotas de Cron da Vercel (`/api/cron/...`). |
-| `MASTER_PASS_HASH` | Opcional | Hash SHA-256 hex de senha compartilhada de desbloqueio/exclusão (além das senhas dos usuários Mestre). |
-| `BLOB_READ_WRITE_TOKEN` | Opcional | Token do **Vercel Blob** para upload e armazenamento de arquivos em nuvem. |
-| `OPENAI_API_KEY` | Opcional | Chave de API da **OpenAI** (provedor padrão) para leitura de contratos, POPs e NPS com GPT-4o-mini. |
-| `ANTHROPIC_API_KEY` | Opcional | Chave alternativa da **Anthropic** (fallback) para modelos Claude. |
-| `WHATSAPP_API_URL` | Opcional | Endpoint da API de WhatsApp para envio de tarefas e relatórios. |
-| `WHATSAPP_TOKEN` | Opcional | Token de autenticação da API de WhatsApp. |
-| `WHATSAPP_DESTINO` | Opcional | Número(s) de destino dos relatórios automáticos. |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | Opcional | Credencial de conta de serviço Google para integração com Drive e Forms. |
-| `DRIVE_PASTA_ASSINADOS_ID` | Opcional | ID da pasta do Google Drive onde termos assinados são salvos. |
-| `GOOGLE_FORMS_DONO_EMAIL` | Opcional | E-mail do responsável pelos formulários NPS. |
-| `IMAP_HOST` | Opcional | Host do servidor IMAP da Locaweb (padrão: `email-ssl.com.br`). |
-| `IMAP_PORT` | Opcional | Porta do servidor IMAP (padrão: `993`). |
+| `DATABASE_URL` | **Sim** | URL de conexão PostgreSQL (**Neon**) com SSL. |
+| `DATABASE_URL_MIGRATE` | Opcional | URL administrativa para aplicar migrations SQL quando o usuário padrão não possui DDL. |
+| `ARQUIVOS_DIR` | Docker | Pasta persistente de arquivos binários na VPS (padrão no container: `/data/arquivos`). |
+| `PORT` | Opcional | Porta HTTP do `server.js` (padrão: `3000`). |
+| `CRON_SECRET` | Recomendada | Segredo de autenticação das rotas `/api/cron/...`. |
+| `MASTER_PASS_HASH` | Opcional | Hash SHA-256 hex da senha mestra compartilhada. |
+| `OPENAI_API_KEY` | Opcional | Chave da OpenAI para contratos, briefings, POPs e NPS. |
+| `ANTHROPIC_API_KEY` | Opcional | Chave alternativa da Anthropic (fallback). |
+| `WHATSAPP_API_URL` / `WHATSAPP_TOKEN` / `WHATSAPP_DESTINO` | Opcional | Integração WhatsApp para relatórios e avisos. |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` / `GOOGLE_FORMS_DONO_EMAIL` | Opcional | Integração Google Drive / Forms (NPS). |
+| `IMAP_HOST` / `IMAP_PORT` | Opcional | Servidor IMAP Locaweb (padrão: `email-ssl.com.br:993`). |
 
 ---
 
-## 🚀 6. Como Rodar Localmente
+## 🚀 6. Como Rodar Localmente e em Produção
 
-### Pré-requisitos
-* **Node.js** na versão `22.x` instalada.
-* Acesso a uma instância do **Neon PostgreSQL** com as tabelas criadas.
+### Desenvolvimento local
+```bash
+npm install
+npm run check   # valida sintaxe, guardrails e gera public/
+npm test        # roda a suíte unitária nativa
+npm start       # inicia server.js em http://localhost:3000
+```
 
-### Passo a Passo
-
-1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com/Pedrojaug/quinze_central.git
-   cd quinze_central
-   ```
-
-2. **Instale as dependências:**
-   ```bash
-   npm install
-   ```
-
-3. **Configure as variáveis de ambiente:**
-   ```bash
-   # Crie o arquivo .env.local com a DATABASE_URL="postgresql://..."
-   ```
-
-4. **Execute o build dos arquivos estáticos:**
-   ```bash
-   node build.js
-   ```
-   *O comando gera a pasta `public/` compilando `src/app.html`, estilos e scripts na ordem correta.*
-
-5. **Inicie o servidor de desenvolvimento:**
-   Para testar com as funções serverless locais:
-   ```bash
-   npx vercel dev
-   ```
-   Acesse no navegador: `http://localhost:3000`
+### Produção (Hostinger VPS + Docker)
+```bash
+docker compose up -d --build
+```
+* O container executa `npm run build` no build da imagem e roda `node server.js` no boot (que aplica automaticamente migrations SQL pendentes, serve `public/`, grava uploads em `/data/arquivos` e agenda os crons internos).
+* O Traefik publica a aplicação em HTTPS (`quinze-central.inteligentte.com.br`).
 
 ---
 
-## 🔄 7. Fluxo de Deploy Contínuo (CI/CD)
-
-O deploy é **100% automatizado** via integração entre GitHub e Vercel:
-
-1. Qualquer alteração enviada para a branch `main` dispara um build automático.
-2. A Vercel executa `node build.js` e publica os arquivos estáticos da pasta `public/`.
-3. As funções em `api/` são publicadas como serverless na região `gru1` (São Paulo).
-4. As tarefas agendadas (*Crons*) disparam automaticamente de acordo com o cronograma:
-   * **11:00:** Sincronização de formulários NPS (`/api/cron/forms`).
-   * **09:00:** Lembrete de peças pendentes (`/api/cron/pecas`).
-   * **20:00 até 02:00:** Relatório noturno de tarefas e pendências (`/api/cron/relatorio`).
-
----
-
-## 👥 8. Equipe & Manutenção
+## 👥 7. Equipe & Manutenção
 
 * **Repositório:** [https://github.com/Pedrojaug/quinze_central](https://github.com/Pedrojaug/quinze_central)
 * **Desenvolvido para:** Quinze Comunicação
 * **Manutenção:** Equipe Inteligentte
 
 ---
-*Documentação atualizada em Outubro de 2026.*
+*Documentação atualizada em Dezembro de 2026.*
