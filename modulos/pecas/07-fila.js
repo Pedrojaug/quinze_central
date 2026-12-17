@@ -267,6 +267,15 @@
         });
         return;
       }
+      const reacTratada = await tratarCliqueReacao(ev, {
+        obterPeca: pid => lista.find(q => q.id === pid),
+        sincronizarPeca: novaPeca => {
+          const i = lista.findIndex(q => q.id === novaPeca.id);
+          if (i >= 0) lista[i] = novaPeca;
+        },
+        toastFn: ctx.toast,
+      });
+      if (reacTratada) return;
       const comentBtn = ev.target.closest("[data-enviar-coment]");
       if (comentBtn) {
         const id = comentBtn.dataset.enviarComent;

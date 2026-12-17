@@ -13,6 +13,7 @@ import { tokenEnvioDireto, guardar, infoArquivo, apagarArquivos, linkTemporario,
 import { hojeSP } from "./_datas.js";
 import { DECISOES, diaSP, horaSP, resumoDinamico, resumoPorIntervalo, resumoPorMes, calcularPicosHorario } from "./_pecas_resumo.js";
 import { resolverMencoes, mencoesNaoLidasPara, marcarMencoesLidasNaPeca } from "./_pecas_mencoes.js";
+import { aplicarReacaoNaPeca, normalizarReacoes } from "./_pecas_reacoes.js";
 import { RETENCAO_DIAS, DIA, processarRetencaoPeca, limparVencidos } from "./_pecas_retencao.js";
 import { extrairDriveFileId, inspecionarLinksDrive, baixarImagemDrive } from "./_pecas_drive.js";
 import { TIPOS_PECAS, MAX_BYTES_DIRETO, MAX_BYTES_SERVIDOR, extensaoPeca, montarChavePeca, validarUploadBase64 } from "./_pecas_upload.js";
@@ -112,9 +113,10 @@ function publica(p, u) {
   return { id: p.id, titulo: p.titulo, clienteId: p.clienteId, clienteNome: p.clienteNome, remetente: p.remetente, aprovadores: p.aprovadores || [], status: p.status, versao: p.versao, tipoMidia: p.tipoMidia || "online",
     kanbanTarefaId: p.kanbanTarefaId || "", mesProducao: p.mesProducao || "", statusCliente: p.statusCliente || "", aprovadoClienteEm: p.aprovadoClienteEm || null, motivoRecusaCliente: p.motivoRecusaCliente || "",
     criadoEm: p.criadoEm, atualizadoEm: p.atualizadoEm, minha: p.remetente?.login === u.login,
+    reacoes: normalizarReacoes(p.reacoes),
     versoes: p.versoes.map(v => ({ n: v.n, enviadaEm: v.enviadaEm, expiraEm: expira(v), obs: v.obs, links: v.links, linksMeta: v.linksMeta || {},
       arquivos: v.arquivos.map((a, i) => ({ i, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, expirado: !!a.expirado, temThumb: Boolean(a.thumbChave) })) })),
-    historico: p.historico };
+    historico: (p.historico || []).map(h => (h && h.reacoes ? { ...h, reacoes: normalizarReacoes(h.reacoes) } : h)) };
 }
 
 // ---------- Validação de arquivos e links enviados ----------
@@ -423,7 +425,7 @@ async function pecaDecisaoCliente(u, req, res) {
   return res.json({ ok: true, peca: publica(r.peca || p, u) });
 }
 
-// Comentário em material que não foi aprovado (pendente, alteração solicitada ou reprovada)
+// Comentário em qualquer material (pendente, alteração solicitada, reprovada ou aprovada — interação social e elogios)
 async function pecaComentar(u, req, res) {
   if (!so(req, res, "POST")) return;
   const b = corpo(req);
@@ -433,9 +435,6 @@ async function pecaComentar(u, req, res) {
   const p = await ler(M, "pecas", id);
   if (!p) return res.status(404).json({ code: "nao_encontrado", msg: "Peça não encontrada (pode ter expirado)." });
   if (!podeVer(u, p)) return negado(res, "Sem permissão para ver esta peça.");
-  if (p.status === "aprovada") {
-    return res.status(400).json({ code: "ja_aprovada", msg: "Esta peça já foi aprovada. Comentários só são permitidos em materiais não aprovados." });
-  }
   const em = agora();
   const todos = await usuariosAtivos();
   const mencoesCom = resolverMencoes(comentario, b.mencoes, todos, u.login);
@@ -450,6 +449,31 @@ async function pecaComentar(u, req, res) {
   p.atualizadoEm = em;
   await gravar(M, "pecas", p.id, p);
   return res.json({ ok: true, peca: publica(p, u) });
+}
+
+// Reação com emoji na peça ou em um comentário individual (toggle idempotente; não gera notificação no sininho)
+async function pecaReagir(u, req, res) {
+  if (!so(req, res, "POST")) return;
+  const b = corpo(req);
+  const id = String(b.id || "").trim();
+  if (!id) return res.status(400).json({ code: "id_invalido", msg: "Peça inválida." });
+  const p = await ler(M, "pecas", id);
+  if (!p) return res.status(404).json({ code: "nao_encontrado", msg: "Peça não encontrada (pode ter expirado)." });
+  if (!podeVer(u, p)) return negado(res, "Sem permissão para ver esta peça.");
+  const em = agora();
+  const r = aplicarReacaoNaPeca(p, {
+    emoji: b.emoji,
+    hid: b.hid,
+    usuario: quem(u),
+    agoraIso: em,
+  });
+  if (!r.ok) {
+    const statusHttp = r.code === "comentario_nao_encontrado" ? 404 : 400;
+    return res.status(statusHttp).json({ code: r.code, msg: r.msg });
+  }
+  p.atualizadoEm = em;
+  await gravar(M, "pecas", p.id, p);
+  return res.json({ ok: true, acao: r.acao, emoji: r.emoji, hid: r.hid, reacoes: r.reacoes, peca: publica(p, u) });
 }
 
 // Helper reutilizável pelo feed unificado de notificações (api/_avisos.js) e pela rota pec/notificacoes.
@@ -787,7 +811,7 @@ async function pecasCron(req, res) {
 
 export const rotas = {
   inicio, "upload.token": uploadToken, "upload.arquivo": uploadArquivo, "peca.enviar": pecaEnviar, "peca.reenviar": pecaReenviar, "peca.decidir": pecaDecidir,
-  "peca.decisao-cliente": pecaDecisaoCliente, "peca.comentar": pecaComentar, "peca.excluir": pecaExcluir, "fila.apagar": filaApagar,
+  "peca.decisao-cliente": pecaDecisaoCliente, "peca.comentar": pecaComentar, "peca.reagir": pecaReagir, "peca.excluir": pecaExcluir, "fila.apagar": filaApagar,
   pecas, "peca.arquivo": pecaArquivo, "drive.meta": driveMeta, "drive.arquivo": driveArquivo, dashboard, "limpeza.executar": limpezaExecutar,
   notificacoes, "mencao.ler": mencaoLer,
 };
