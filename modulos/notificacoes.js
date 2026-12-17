@@ -41,6 +41,7 @@
       .qz-notif-pill.aviso{background:var(--blue);color:#fff}
       .qz-notif-pill.kanban{background:#7C3AED;color:#fff}
       .qz-notif-pill.suporte{background:#0E8A7B;color:#fff}
+      .qz-notif-pill.chat{background:#2563EB;color:#fff}
       .qz-notif-pill.agenda{background:#2563EB;color:#fff}
       .qz-notif-pill.pendencias{background:#D97706;color:#fff}
       .qz-notif-pill.fila{background:var(--blue);color:#fff}
@@ -408,6 +409,7 @@
     const orig = String(a?.origem || "manual").toLowerCase();
     if (orig === "kanban") return `<span class="qz-notif-pill kanban">📋 Kanban</span>`;
     if (orig === "suporte") return `<span class="qz-notif-pill suporte">🛠️ Suporte</span>`;
+    if (orig === "chat") return `<span class="qz-notif-pill chat">💬 Chat</span>`;
     if (orig === "agenda") return `<span class="qz-notif-pill agenda">📅 Agenda</span>`;
     if (orig === "pendencias") return `<span class="qz-notif-pill pendencias">⏳ Pendências</span>`;
     if (orig === "tarefas") return `<span class="qz-notif-pill repasse">🤝 To-do</span>`;
@@ -708,6 +710,7 @@
         const bIrAv = ev.target.closest("[data-notif-ir-aviso]");
         if (bIrAv) {
           const aid = bIrAv.dataset.notifIrAviso;
+          const href = bIrAv.getAttribute("href") || "";
           pop.hidden = true;
           if (aid) {
             fetch("/api/m?r=avi/ler", {
@@ -720,6 +723,11 @@
             estado.avisosPendentes = estado.avisosPendentes.filter(a => a.id !== aid);
             ultVersao = "";
             pintarBadgeEPopover();
+          }
+          const mChat = /#chat:(.+)$/.exec(href);
+          if (mChat && window.QZ_Chat && typeof window.QZ_Chat.abrir === "function") {
+            ev.preventDefault();
+            window.QZ_Chat.abrir({ canalId: decodeURIComponent(mChat[1]) });
           }
           return;
         }
@@ -836,6 +844,9 @@
     atualizar(true);
     clearInterval(timer);
     timer = setInterval(() => atualizar(false), 30000);
+    if (window.QZ_Chat && typeof window.QZ_Chat.iniciar === "function") {
+      window.QZ_Chat.iniciar();
+    }
   }
 
   function parar() {

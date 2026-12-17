@@ -366,6 +366,8 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
 </dialog>
 
 <script src="/modulos/notificacoes.js"></script>
+<script defer src="/modulos/emoji.js"></script>
+<script defer src="/modulos/chat.js"></script>
 <script defer src="/modulos/natal.js"></script>
 <script>
 (function(){
@@ -405,10 +407,26 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-17-v4",
+      versao: "Edição #13",
+      data: "17/12/2026",
+      dataCurta: "Hoje · 17 dez",
+      tituloCurto: "Chegou o Chat Interno da Central!",
+      titulo: "Novo Chat Interno em tempo real: canais gerais, grupos por cargo, grupos personalizados, clientes, DMs e mensagens de áudio!",
+      resumo: "Agora toda a comunicação da equipe acontece direto dentro da Central Quinze — sem precisar alternar abas! Clique no ícone 💬 ao lado do sininho em qualquer tela (ou aperte Alt+C) para abrir o chat.",
+      itens: [
+        { emoji: "💬", destaque: true, area: "geral", abas: [], onde: "Topo de qualquer tela › 💬 (ou Alt+C)", titulo: "Gaveta rápida de chat sempre à mão, em tempo real", texto: "Abra e feche o chat sem perder o que estava fazendo na Carteira, no Kanban ou nas Peças. Mensagens chegam na hora, com indicador de quem está online, aviso de “digitando…” e contador numérico de não lidas." },
+        { emoji: "👥", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Barra lateral", titulo: "Grupo Geral, grupos por cargo, grupos personalizados, clientes e conversas 1 a 1", texto: "Converse no #Geral, nos canais de cada cargo (Atendimento, Social media, Direção de arte e Gestão), nos canais criados automaticamente para cada cliente da Carteira, em grupos personalizados (crie, edite, adicione ou remova participantes) ou em conversas individuais." },
+        { emoji: "🎙️", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Caixa de mensagem", titulo: "Envio de áudios gravados na hora, prints com Ctrl+V e anexos", texto: "Grave mensagens de áudio direto pelo microfone (com player 1x, 1.5x e 2x), cole prints da tela com Ctrl+V ou envie imagens, vídeos curtos e documentos — tudo protegido para a equipe." },
+        { emoji: "🔥", destaque: false, area: "geral", abas: [], onde: "Chat Interno › Mensagens", titulo: "Reações com qualquer emoji, respostas citadas, @menções e busca", texto: "Reaja às mensagens com qualquer emoji, responda citando mensagens específicas, mencione colegas com @, silencie canais quando quiser foco e pesquise palavras em todo o histórico." },
+        { emoji: "🔔", destaque: false, area: "geral", abas: [], onde: "Topo da tela › 💬 e 🔔", titulo: "Notificações inteligentes sem excesso de barulho", texto: "O botão 💬 mostra o total de não lidas (vermelho quando há mensagem direta ou @menção, azul para canais comuns) e só avisa no sininho 🔔 quando alguém falar com você no privado ou mencionar você." },
+      ]
+    },
+    {
       id: "2026-12-17-v3",
       versao: "Edição #12",
       data: "17/12/2026",
-      dataCurta: "Hoje · 17 dez",
+      dataCurta: "17 dez 2026",
       tituloCurto: "Reações, seletor de emojis e novas notificações",
       titulo: "Agora dá para reagir com qualquer emoji, usar seletor de emojis nos campos de texto e receber alertas de Kanban, Peças e Suporte!",
       resumo: "Trouxemos o clima colaborativo do Discord para Aprovação de Peças com reações de qualquer emoji, seletor completo em português nas caixas de texto (Peças, Kanban, Avisos e Suporte) e ampliamos o sininho de notificações.",

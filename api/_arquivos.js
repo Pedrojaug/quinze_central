@@ -18,6 +18,11 @@ const MIME_POR_EXT = {
   mp4: "video/mp4",
   mov: "video/quicktime",
   webm: "video/webm",
+  ogg: "audio/ogg",
+  opus: "audio/ogg",
+  m4a: "audio/mp4",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
 };
 export const extensao = nome => (String(nome || "").toLowerCase().match(/\.([a-z0-9]{1,5})$/) || [])[1] || "";
 export const tipoPermitido = nome => !!TIPOS[extensao(nome)];
@@ -121,6 +126,33 @@ export async function enviar(res, chave, nomeDownload, inline, opts = {}) {
       res.setHeader("content-disposition", disp);
       res.setHeader("cache-control", "private, no-store");
     }
+    res.setHeader("accept-ranges", "bytes");
+    const size = fs.statSync(f).size;
+    const rangeHeader = String(req?.headers?.range || "").trim();
+    if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader) && size > 0) {
+      const [iniStr, fimStr] = rangeHeader.replace(/^bytes=/i, "").split("-");
+      let start = iniStr === "" ? Math.max(0, size - (parseInt(fimStr, 10) || 0)) : parseInt(iniStr, 10);
+      let end = fimStr === "" ? size - 1 : parseInt(fimStr, 10);
+      if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || start >= size || end < start) {
+        res.setHeader("content-range", `bytes */${size}`);
+        res.statusCode = 416;
+        return res.end();
+      }
+      if (end >= size) end = size - 1;
+      const len = end - start + 1;
+      const chunk = Buffer.alloc(len);
+      const fd = fs.openSync(f, "r");
+      try {
+        fs.readSync(fd, chunk, 0, len, start);
+      } finally {
+        fs.closeSync(fd);
+      }
+      res.setHeader("content-range", `bytes ${start}-${end}/${size}`);
+      res.setHeader("content-length", String(len));
+      res.statusCode = 206;
+      return res.end(chunk);
+    }
+    res.setHeader("content-length", String(size));
     res.statusCode = 200;
     return res.end(fs.readFileSync(f));
   }
