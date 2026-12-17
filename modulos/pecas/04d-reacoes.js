@@ -50,6 +50,8 @@
     return `${nomes.slice(0, 3).join(", ")} e mais ${nomes.length - 3} reagiram com ${emoji}`;
   }
 
+  const SVG_REAGIR = `<svg class="pc-reac-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11v1a10 10 0 1 1-9-10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none"/><path d="M16 5h6"/><path d="M19 2v6"/></svg>`;
+
   function renderConteudoBarraReacoes(reacoes, { pecaId, hid = "", compacto = false } = {}) {
     const itens = resumirReacoesCliente(reacoes);
     const attrHid = hid ? ` data-reac-hid="${esc(hid)}"` : "";
@@ -58,10 +60,7 @@
         <span class="pc-reac-em" aria-hidden="true">${it.emoji}</span>
         <span class="pc-reac-cnt">${it.total}</span>
       </button>`).join("");
-    const rotuloAdd = compacto
-      ? `<span aria-hidden="true">☺</span><span class="pc-reac-plus">+</span>`
-      : (itens.length ? `<span aria-hidden="true">☺</span><span class="pc-reac-plus">+</span>` : `<span aria-hidden="true">☺+</span><span>Reagir</span>`);
-    const btnAdd = `<button type="button" class="pc-reac-add${compacto && !itens.length ? " sutil" : ""}" data-reagir-abrir="${esc(pecaId)}"${attrHid} title="${hid ? "Reagir a este comentário" : "Reagir a esta peça"}" aria-label="Adicionar reação">${rotuloAdd}</button>`;
+    const btnAdd = `<button type="button" class="pc-reac-add" data-reagir-abrir="${esc(pecaId)}"${attrHid} title="${hid ? "Reagir a este comentário com emoji" : "Reagir a esta peça com emoji"}" aria-label="Adicionar reação">${SVG_REAGIR}</button>`;
     return `${pills}${btnAdd}`;
   }
 
@@ -134,8 +133,8 @@
     reacPopCtx = { pecaId, hid, barEl, disparar };
     pop.hidden = false;
     const rect = anchorBtn.getBoundingClientRect();
-    const popW = pop.offsetWidth || 244;
-    const popH = pop.offsetHeight || 110;
+    const popW = pop.offsetWidth || 296;
+    const popH = pop.offsetHeight || 126;
     const left = Math.max(10, Math.min(window.innerWidth - popW - 10, rect.left));
     const espacoAbaixo = window.innerHeight - rect.bottom;
     const top = espacoAbaixo >= popH + 12 ? rect.bottom + 6 : Math.max(10, rect.top - popH - 6);
