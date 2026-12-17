@@ -321,7 +321,7 @@ async function pecaReenviar(u, req, res) {
   const tipoHist = statusAnterior === "aprovada" ? "edicao_aprovada" : "reenvio";
   const todos = await usuariosAtivos();
   const mencoesReenvio = resolverMencoes(obs, b.mencoes, todos, u.login);
-  marcarMencoesLidasNaPeca(p, u.login);
+  marcarMencoesLidasNaPeca(p, u.login, null, { ehAprovadorGeral: podeDecidir(u) });
   p.historico.push({ id: novoId(), tipo: tipoHist, versao: n, em, por: quem(u), comentario: obs || (statusAnterior === "aprovada" ? "Material aprovado foi editado (nova versão)" : "Nova versão enviada"), mencoes: mencoesReenvio, vistoPor: [u.login] });
   Object.assign(p, { versao: n, status: "pendente", atualizadoEm: em });
   p.arquivada = false;
@@ -368,7 +368,7 @@ async function pecaDecidir(u, req, res) {
       mencoesDec.push({ login: p.remetente.login, nome: p.remetente.nome || p.remetente.login });
     }
   }
-  marcarMencoesLidasNaPeca(p, u.login);
+  marcarMencoesLidasNaPeca(p, u.login, null, { ehAprovadorGeral: podeDecidir(u) });
   p.historico.push({ id: novoId(), tipo: decisao, versao: p.versao, em, por: quem(u), comentario, mencoes: mencoesDec, vistoPor: [u.login] });
   Object.assign(p, { status: decisao, atualizadoEm: em, decididoEm: em, decididoPor: quem(u) });
   await gravar(M, "pecas", p.id, p);
@@ -444,7 +444,7 @@ async function pecaComentar(u, req, res) {
       mencoesCom.push({ login: p.remetente.login, nome: p.remetente.nome || p.remetente.login });
     }
   }
-  marcarMencoesLidasNaPeca(p, u.login);
+  marcarMencoesLidasNaPeca(p, u.login, null, { ehAprovadorGeral: podeDecidir(u) });
   p.historico = Array.isArray(p.historico) ? p.historico : [];
   p.historico.push({ id: novoId(), tipo: "comentario", versao: p.versao, em, por: quem(u), comentario, mencoes: mencoesCom, vistoPor: [u.login] });
   p.atualizadoEm = em;
@@ -470,8 +470,9 @@ export async function obterNotificacoesPecas(u, { versaoCliente = "" } = {}) {
   const lista = (await listar(M, "pecas")).filter(p => !p.arquivada && podeVer(u, p));
   const pendentes = lista.filter(p => p.status === "pendente").length;
   const mencoes = [];
+  const optsNotif = { ehAprovadorGeral: podeDecidir(u) };
   for (const p of lista) {
-    mencoes.push(...mencoesNaoLidasPara(p, u.login));
+    mencoes.push(...mencoesNaoLidasPara(p, u.login, optsNotif));
   }
   mencoes.sort((a, b) => (b.em || "").localeCompare(a.em || ""));
   return { acesso: true, mencoes, pendentes, versao: versao || "" };
@@ -493,10 +494,11 @@ async function mencaoLer(u, req, res) {
   const hid = b.hid ? String(b.hid).trim() : null;
   const todas = !!b.todas;
 
+  const optsNotif = { ehAprovadorGeral: podeDecidir(u) };
   if (pecaId && !todas) {
     const p = await ler(M, "pecas", pecaId);
     if (!p) return res.status(404).json({ code: "nao_encontrado", msg: "Peça não encontrada." });
-    if (marcarMencoesLidasNaPeca(p, u.login, hid)) {
+    if (marcarMencoesLidasNaPeca(p, u.login, hid, optsNotif)) {
       await gravar(M, "pecas", p.id, p);
     }
     return res.json({ ok: true });
@@ -504,7 +506,7 @@ async function mencaoLer(u, req, res) {
 
   let marcadas = 0;
   for (const p of await listar(M, "pecas")) {
-    if (marcarMencoesLidasNaPeca(p, u.login, null)) {
+    if (marcarMencoesLidasNaPeca(p, u.login, null, optsNotif)) {
       await gravar(M, "pecas", p.id, p);
       marcadas++;
     }

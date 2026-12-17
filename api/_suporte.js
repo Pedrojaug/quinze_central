@@ -4,6 +4,13 @@ import { sql } from "./_lib.js";
 import { PERFIS } from "./_modules.js";
 import { corpo, exigirMetodo, erro, negado, ok } from "./_http.js";
 import { guardar, enviar, apagarArquivos, nomeSeguro } from "./_arquivos.js";
+import { hojeSP } from "./_datas.js";
+import { publicarAvisoSistema } from "./_avisos.js";
+import {
+  montarNotificacaoSuporteNovo,
+  montarNotificacaoSuporteReaberto,
+  montarNotificacaoSuporteAtualizado,
+} from "./_notificacoes_eventos.js";
 import {
   AREAS_SUPORTE,
   MAX_ANEXOS,
@@ -13,6 +20,7 @@ import {
   decodificarPrint,
   ehDev,
   filtrarChamadosDev,
+  listarLoginsDev,
   mesSaoPaulo,
   ordenarFilaDev,
   serializarAnexos,
@@ -86,6 +94,16 @@ export const rotas = {
                 status, resposta_usuario, reaberturas_count, historico_reaberturas, anexos,
                 criado_em, atualizado_em, iniciado_em, finalizado_em, reaberto_em
     `;
+    try {
+      const payload = montarNotificacaoSuporteNovo({
+        chamado: row,
+        devLogins: listarLoginsDev(),
+        autorLogin: u.login,
+        autorNome: u.nome || u.login,
+        hoje: hojeSP(),
+      });
+      if (payload) await publicarAvisoSistema(payload, { autor: { login: u.login, nome: u.nome || u.login } });
+    } catch {}
     return ok(res, { chamado: serializarParaUsuario(row) });
   },
 
@@ -198,6 +216,17 @@ export const rotas = {
                 status, resposta_usuario, reaberturas_count, historico_reaberturas, anexos,
                 criado_em, atualizado_em, iniciado_em, finalizado_em, reaberto_em
     `;
+    try {
+      const payload = montarNotificacaoSuporteReaberto({
+        chamado: atualizado,
+        motivo: String(b.motivo || "").trim(),
+        devLogins: listarLoginsDev(),
+        autorLogin: u.login,
+        autorNome: u.nome || u.login,
+        hoje: hojeSP(),
+      });
+      if (payload) await publicarAvisoSistema(payload, { autor: { login: u.login, nome: u.nome || u.login } });
+    } catch {}
     return ok(res, { chamado: serializarParaUsuario(atualizado) });
   },
 
@@ -250,7 +279,7 @@ export const rotas = {
     if (!id) return erro(res, 400, "dados_invalidos", "Chamado inválido.");
 
     const [row] = await sql`
-      SELECT id, status, resposta_usuario, urgente, iniciado_em, finalizado_em
+      SELECT id, usuario_login, status, resposta_usuario, urgente, iniciado_em, finalizado_em
       FROM suporte_chamados
       WHERE id = ${id}
       LIMIT 1
@@ -273,6 +302,16 @@ export const rotas = {
                 anexos, origem_url, meta_tecnica,
                 criado_em, atualizado_em, iniciado_em, finalizado_em, reaberto_em
     `;
+    try {
+      const payload = montarNotificacaoSuporteAtualizado({
+        antes: row,
+        depois: atualizado,
+        autorLogin: u.login,
+        autorNome: u.nome || u.login,
+        hoje: hojeSP(),
+      });
+      if (payload) await publicarAvisoSistema(payload, { autor: { login: u.login, nome: u.nome || u.login } });
+    } catch {}
     return ok(res, { chamado: serializarParaDev(atualizado) });
   },
 

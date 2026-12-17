@@ -23,8 +23,8 @@
       .qz-notif-wrap{position:relative;display:inline-flex;align-items:center}
       .qz-notif-btn{position:relative;transition:all .15s ease}
       .qz-notif-btn.has-unread{background:var(--amber-soft);border-color:var(--amber-bd);color:var(--amber)}
-      .qz-notif-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#EF4444;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-      .qz-icon-btn .qz-notif-badge,.icon-btn .qz-notif-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border:2px solid var(--card);font-size:10.5px}
+      .qz-notif-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#EF4444;color:#fff;font-size:12px;font-weight:800;line-height:1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;box-sizing:border-box;box-shadow:0 2px 6px rgba(239,68,68,.42);pointer-events:none}
+      .qz-icon-btn .qz-notif-badge,.icon-btn .qz-notif-badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border:2px solid var(--card);font-size:12px}
       .qz-notif-pop{position:absolute;top:calc(100% + 8px);right:0;width:380px;max-width:92vw;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(15,23,42,.22);z-index:120;overflow:hidden;text-align:left;font-family:var(--body)}
       .qz-notif-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px}
       .qz-notif-pop-body{max-height:420px;overflow-y:auto}
@@ -39,6 +39,11 @@
       .qz-notif-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:4px;flex-wrap:wrap}
       .qz-notif-pill{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
       .qz-notif-pill.aviso{background:var(--blue);color:#fff}
+      .qz-notif-pill.kanban{background:#7C3AED;color:#fff}
+      .qz-notif-pill.suporte{background:#0E8A7B;color:#fff}
+      .qz-notif-pill.agenda{background:#2563EB;color:#fff}
+      .qz-notif-pill.pendencias{background:#D97706;color:#fff}
+      .qz-notif-pill.fila{background:var(--blue);color:#fff}
       .qz-notif-pill.repasse{background:var(--amber);color:#fff}
       .qz-notif-pill.alt{background:var(--blue-soft);color:var(--blue-dk)}
       .qz-notif-pill.rep{background:var(--danger-soft);color:var(--danger)}
@@ -98,6 +103,7 @@
   };
   let mencoesVistasToast = new Set();
   let repassesVistosToast = new Set();
+  let avisosVistosToast = new Set();
   let primeiraCarga = false;
   let modalAvisoAtual = null;
   let modalRepasseAtual = null;
@@ -389,10 +395,26 @@
   }
 
   function badgeTipoPeca(m) {
+    if (m.tipo === "envio") return `<span class="qz-notif-pill fila">📤 Nova peça na fila</span>`;
+    if (m.tipo === "reenvio" || m.tipo === "edicao_aprovada") return `<span class="qz-notif-pill fila">🔄 Nova versão na fila</span>`;
+    if (m.tipo === "recusada_cliente") return `<span class="qz-notif-pill alt">↩️ Ajuste do cliente</span>`;
     if (m.tipo === "alteracao_solicitada") return `<span class="qz-notif-pill alt">🛠️ Alteração solicitada</span>`;
     if (m.tipo === "reprovada") return `<span class="qz-notif-pill rep">❌ Reprovada</span>`;
     if (m.souRemetente) return `<span class="qz-notif-pill alt">💬 Comentário na sua peça</span>`;
     return `<span class="qz-notif-pill men">🔔 Menção (@)</span>`;
+  }
+
+  function badgeOrigemAviso(a) {
+    const orig = String(a?.origem || "manual").toLowerCase();
+    if (orig === "kanban") return `<span class="qz-notif-pill kanban">📋 Kanban</span>`;
+    if (orig === "suporte") return `<span class="qz-notif-pill suporte">🛠️ Suporte</span>`;
+    if (orig === "agenda") return `<span class="qz-notif-pill agenda">📅 Agenda</span>`;
+    if (orig === "pendencias") return `<span class="qz-notif-pill pendencias">⏳ Pendências</span>`;
+    if (orig === "tarefas") return `<span class="qz-notif-pill repasse">🤝 To-do</span>`;
+    if (orig === "carteira") return `<span class="qz-notif-pill aviso">📁 Carteira</span>`;
+    if (orig === "contratos") return `<span class="qz-notif-pill aviso">📄 Contratos</span>`;
+    if (orig === "reclamacoes") return `<span class="qz-notif-pill aviso">📣 Reclamações</span>`;
+    return `<span class="qz-notif-pill aviso">📢 Aviso</span>`;
   }
 
   function pintarBadgeEPopover() {
@@ -400,20 +422,28 @@
     if (!wrap || !btn || !badge || !pop) return;
 
     const avPend = estado.avisosPendentes || [];
+    const avObrigatorios = avPend.filter(a => a.exigePopup !== false);
+    const avInformativos = avPend.filter(a => a.exigePopup === false);
     const avLidos = estado.avisosLidosVigentes || [];
     const mencoes = estado.pecas?.mencoes || [];
     const repasses = estado.tarefas?.repassesPendentes || [];
     const pecPendentes = Number(estado.pecas?.pendentes) || 0;
     const total = avPend.length + mencoes.length + repasses.length;
+    const qtdLimpaveis = avInformativos.length + mencoes.length;
 
     if (total > 0) {
       badge.textContent = total > 99 ? "99+" : String(total);
       badge.hidden = false;
       btn.classList.add("has-unread");
+      const rotulo = `Notificações (${total} não lida${total === 1 ? "" : "s"})`;
+      btn.title = rotulo;
+      btn.setAttribute("aria-label", rotulo);
     } else {
       badge.textContent = "0";
       badge.hidden = true;
       btn.classList.remove("has-unread");
+      btn.title = "Notificações e avisos";
+      btn.setAttribute("aria-label", "Notificações");
     }
 
     const blocoRepasses = repasses.length ? `
@@ -437,12 +467,12 @@
       }).join("")}
     ` : "";
 
-    const blocoAvisos = avPend.length ? `
-      <div class="qz-notif-sec-lbl">Avisos pendentes (${avPend.length})</div>
-      ${avPend.map(a => `
+    const blocoAvisosObrigatorios = avObrigatorios.length ? `
+      <div class="qz-notif-sec-lbl">Avisos pendentes (${avObrigatorios.length})</div>
+      ${avObrigatorios.map(a => `
         <div class="qz-notif-row aviso-pend">
           <div class="meta">
-            <span><span class="qz-notif-pill aviso">📢 Aviso</span></span>
+            <span>${badgeOrigemAviso(a)}</span>
             <span>${brDataHora(a.criadoEm) || brData(a.dataInicio)}</span>
           </div>
           <div style="font-weight:700;color:var(--ink)">${esc(a.titulo)}</div>
@@ -450,6 +480,23 @@
           <div class="qz-notif-acts">
             <button type="button" class="qz-nbtn" data-notif-abrir-aviso="${esc(a.id)}">Ler aviso</button>
             <button type="button" class="qz-nbtn pri" data-notif-ler-aviso="${esc(a.id)}">✓ Li e entendi</button>
+          </div>
+        </div>`).join("")}
+    ` : "";
+
+    const blocoAvisosInformativos = avInformativos.length ? `
+      <div class="qz-notif-sec-lbl">Atualizações (${avInformativos.length})</div>
+      ${avInformativos.map(a => `
+        <div class="qz-notif-row">
+          <div class="meta">
+            <span>${badgeOrigemAviso(a)}</span>
+            <span>${brDataHora(a.criadoEm) || brData(a.dataInicio)}</span>
+          </div>
+          <div style="font-weight:700;color:var(--ink)">${esc(a.titulo)}</div>
+          <div class="txt">${esc(a.texto)}</div>
+          <div class="qz-notif-acts">
+            <button type="button" class="qz-nbtn" data-notif-ler-aviso="${esc(a.id)}">✓ Visto</button>
+            ${a.acaoUrl ? `<a class="qz-nbtn pri" href="${esc(a.acaoUrl)}" data-notif-ir-aviso="${esc(a.id)}">${esc(a.acaoRotulo || "Abrir")} →</a>` : ""}
           </div>
         </div>`).join("")}
     ` : "";
@@ -466,7 +513,7 @@
             ${badgeTipoPeca(m)}
             <span style="font-weight:600;color:var(--blue-dk)">${esc(m.pecaTitulo)}</span>
           </div>
-          <div class="txt">${esc(m.comentario || "")}</div>
+          <div class="txt">${esc(m.comentario || (m.ehFilaPendente ? "Peça aguardando aprovação na fila." : ""))}</div>
           <div class="qz-notif-acts">
             <button type="button" class="qz-nbtn" data-notif-visto="${esc(m.pecaId)}">✓ Visto</button>
             <a class="qz-nbtn pri" href="/app?m=pecas#${m.souRemetente ? "envio" : "fila"}" data-notif-abrir="${esc(m.pecaId)}" data-notif-aba="${m.souRemetente ? "envio" : "fila"}">Abrir peça →</a>
@@ -494,15 +541,17 @@
       </details>
     ` : "";
 
+    const acaoTopo = qtdLimpaveis > 0
+      ? `<button type="button" class="qz-nlink" data-notif-limpar-tudo title="${avObrigatorios.length || repasses.length ? "Limpa notificações e menções; avisos obrigatórios e repasses permanecem até você responder." : "Marca todas as notificações como lidas"}">✓ Marcar tudo como lido</button>`
+      : (estado.pecas?.acesso && pecPendentes ? `<span style="font-size:11.5px;color:var(--ink2)">${pecPendentes} pendente${pecPendentes === 1 ? "" : "s"} na fila</span>` : "");
+
     pop.innerHTML = `
       <div class="qz-notif-pop-head">
         <b>🔔 Notificações${total ? ` (${total})` : ""}</b>
-        ${mencoes.length
-          ? `<button type="button" class="qz-nlink" data-notif-ler-todas-pecas>Marcar menções como vistas</button>`
-          : (estado.pecas?.acesso && pecPendentes ? `<span style="font-size:11.5px;color:var(--ink2)">${pecPendentes} pendente${pecPendentes === 1 ? "" : "s"} na fila</span>` : "")}
+        ${acaoTopo}
       </div>
       <div class="qz-notif-pop-body">
-        ${blocoRepasses}${blocoAvisos}${blocoPecas}${blocoVazio}
+        ${blocoRepasses}${blocoAvisosObrigatorios}${blocoAvisosInformativos}${blocoPecas}${blocoVazio}
       </div>
       ${blocoLidos}
     `;
@@ -546,20 +595,36 @@
           if (primeiraCarga) novosRepasses.push(r);
         }
       }
+      const novosAvisosInfo = [];
+      for (const a of estado.avisosPendentes) {
+        if (a.exigePopup !== false) continue;
+        if (!avisosVistosToast.has(a.id)) {
+          avisosVistosToast.add(a.id);
+          if (primeiraCarga) novosAvisosInfo.push(a);
+        }
+      }
       primeiraCarga = true;
       if (novosRepasses.length && typeof cfg.toast === "function") {
         const rep = novosRepasses[0];
         cfg.toast(`🤝 ${rep.de?.nome || "Alguém"} repassou a atividade "${rep.titulo}" para você`);
       } else if (novasMencoes.length && typeof cfg.toast === "function") {
         const u = novasMencoes[0];
-        const acaoTxt = u.tipo === "alteracao_solicitada"
-          ? "pediu alteração em"
-          : u.tipo === "reprovada"
-            ? "reprovou"
-            : u.souRemetente
-              ? "comentou na sua peça"
-              : "marcou você em";
+        const acaoTxt = u.tipo === "envio"
+          ? "enviou para aprovação"
+          : (u.tipo === "reenvio" || u.tipo === "edicao_aprovada")
+            ? "enviou nova versão de"
+            : u.tipo === "recusada_cliente"
+              ? "registrou ajuste do cliente em"
+              : u.tipo === "alteracao_solicitada"
+                ? "pediu alteração em"
+                : u.tipo === "reprovada"
+                  ? "reprovou"
+                  : u.souRemetente
+                    ? "comentou na sua peça"
+                    : "marcou você em";
         cfg.toast(`🔔 ${u.por?.nome || "Alguém"} ${acaoTxt} "${u.pecaTitulo}" (${u.clienteNome})`);
+      } else if (novosAvisosInfo.length && typeof cfg.toast === "function") {
+        cfg.toast(`🔔 ${novosAvisosInfo[0].titulo}`);
       }
 
       pintarBadgeEPopover();
@@ -638,6 +703,53 @@
         if (bLerAv) {
           ev.preventDefault();
           await confirmarAviso(bLerAv.dataset.notifLerAviso, bLerAv);
+          return;
+        }
+        const bIrAv = ev.target.closest("[data-notif-ir-aviso]");
+        if (bIrAv) {
+          const aid = bIrAv.dataset.notifIrAviso;
+          pop.hidden = true;
+          if (aid) {
+            fetch("/api/m?r=avi/ler", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ id: aid }),
+              keepalive: true,
+            }).catch(() => {});
+            estado.avisosPendentes = estado.avisosPendentes.filter(a => a.id !== aid);
+            ultVersao = "";
+            pintarBadgeEPopover();
+          }
+          return;
+        }
+        const bLimparTudo = ev.target.closest("[data-notif-limpar-tudo]");
+        if (bLimparTudo) {
+          ev.preventDefault();
+          bLimparTudo.disabled = true;
+          const temInfo = (estado.avisosPendentes || []).some(a => a.exigePopup === false);
+          const temPecas = (estado.pecas?.mencoes || []).length > 0;
+          const reqs = [];
+          if (temInfo) {
+            reqs.push(fetch("/api/m?r=avi/ler-todos", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({}),
+            }).catch(() => {}));
+          }
+          if (temPecas) {
+            reqs.push(fetch("/api/m?r=pec/mencao.ler", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ todas: true }),
+            }).catch(() => {}));
+          }
+          await Promise.all(reqs);
+          ultVersao = "";
+          await atualizar(true);
+          if (typeof cfg?.toast === "function") cfg.toast("Notificações marcadas como lidas");
           return;
         }
         const bTodas = ev.target.closest("[data-notif-ler-todas-pecas]");
@@ -738,6 +850,7 @@
     primeiraCarga = false;
     mencoesVistasToast = new Set();
     repassesVistosToast = new Set();
+    avisosVistosToast = new Set();
   }
 
   window.QZ_Notif = { iniciar, parar, atualizar: () => atualizar(true) };
