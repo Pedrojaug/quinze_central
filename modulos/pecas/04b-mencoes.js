@@ -242,15 +242,6 @@
     if (ms.some(m => (m.login || m) === meuLogin)) return true;
     const souRem = !!(p?.minha || p?.remetente?.login === meuLogin);
     if (souRem && ["comentario", "alteracao_solicitada", "reprovada", "recusada_cliente"].includes(h.tipo)) return true;
-    if (
-      p?.status === "pendente" &&
-      ["envio", "reenvio", "edicao_aprovada"].includes(h.tipo) &&
-      (!p.versao || !h.versao || Number(h.versao) === Number(p.versao))
-    ) {
-      const aprovs = Array.isArray(p.aprovadores) ? p.aprovadores : [];
-      if (aprovs.length > 0) return aprovs.some(a => (a?.login || a) === meuLogin);
-      return Boolean(base?.podeDecidir);
-    }
     return false;
   }
 
