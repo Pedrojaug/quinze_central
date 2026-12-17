@@ -11,7 +11,7 @@
     "🔥", "✨", "⭐", "💯", "🚀", "🎉", "🎨", "⚡",
   ];
 
-  const SVG_SMILE = `<svg class="qz-emoji-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none"/></svg>`;
+  const SVG_SMILE = `<svg class="qz-emoji-ico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.2 14.3c.9 1.35 2.2 2.1 3.8 2.1s2.9-.75 3.8-2.1"/><circle cx="9.2" cy="9.7" r="1.25" fill="currentColor" stroke="none"/><circle cx="14.8" cy="9.7" r="1.25" fill="currentColor" stroke="none"/></svg>`;
 
   function injetarEstilos() {
     if (document.getElementById("qzEmojiGlobalCss")) return;
@@ -26,11 +26,11 @@
       .qz-emoji-fb-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
       .qz-emoji-fb-btn{width:38px;height:36px;border:0;border-radius:8px;background:transparent;font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .1s ease,background .12s}
       .qz-emoji-fb-btn:hover{background:var(--blue-soft);transform:scale(1.15)}
-      .qz-emoji-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink2);cursor:pointer;flex-shrink:0;transition:border-color .15s,background .15s,color .15s,transform .12s}
-      .qz-emoji-btn:hover,.qz-emoji-btn:focus-visible{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-dk);transform:translateY(-1px)}
-      .qz-emoji-btn .qz-emoji-ico{width:19px;height:19px;display:block}
-      .qz-emoji-btn.sm{width:30px;height:30px;border-radius:8px}
-      .qz-emoji-btn.sm .qz-emoji-ico{width:16px;height:16px}
+      button.qz-emoji-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;min-width:38px;height:38px;min-height:38px;padding:0 !important;border:1px solid var(--line-strong,var(--line));border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;flex-shrink:0;line-height:1;transition:border-color .15s,background .15s,color .15s,transform .12s}
+      button.qz-emoji-btn:hover,button.qz-emoji-btn:focus-visible{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-dk);transform:translateY(-1px)}
+      button.qz-emoji-btn .qz-emoji-ico{width:21px;height:21px;flex-shrink:0;display:block}
+      button.qz-emoji-btn.sm{width:32px;min-width:32px;height:32px;min-height:32px;border-radius:8px}
+      button.qz-emoji-btn.sm .qz-emoji-ico{width:18px;height:18px}
       .qz-emoji-lbl-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
     `;
     document.head.appendChild(st);
@@ -241,11 +241,14 @@
   });
 
   function botaoHtml({ alvo = "closest", titulo = "Inserir emoji", classe = "" } = {}) {
+    injetarEstilos();
     const cls = ["qz-emoji-btn", classe].filter(Boolean).join(" ");
     const safeAlvo = String(alvo).replace(/"/g, "&quot;");
     const safeTit = String(titulo).replace(/"/g, "&quot;");
     return `<button type="button" class="${cls}" data-qz-emoji-for="${safeAlvo}" title="${safeTit}" aria-label="${safeTit}">${SVG_SMILE}</button>`;
   }
+
+  injetarEstilos();
 
   window.QZ_Emoji = {
     SVG_ICONE: SVG_SMILE,
