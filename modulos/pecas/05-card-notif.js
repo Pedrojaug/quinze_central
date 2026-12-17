@@ -74,19 +74,16 @@
     const mencoesNaoLidas = mencoesNaoLidasDaPecaNoCliente(p);
     const temAlteracaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "alteracao_solicitada" || h.tipo === "recusada_cliente");
     const temReprovacaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "reprovada");
-    const temEnvioNaoLido = mencoesNaoLidas.some(h => ["envio", "reenvio", "edicao_aprovada"].includes(h.tipo));
     const rotuloBannerCard = temAlteracaoNaoLida
       ? "🛠️ <b>Alteração solicitada neste material</b> por"
       : temReprovacaoNaoLida
         ? "❌ <b>Este material foi reprovado</b> por"
-        : temEnvioNaoLido
-          ? "📤 <b>Material aguardando aprovação</b> enviado por"
-          : souRemetente
-            ? "💬 <b>Novo comentário no seu material</b> por"
-            : "🔔 <b>Você foi marcado neste material</b> por";
+        : souRemetente
+          ? "💬 <b>Novo comentário no seu material</b> por"
+          : "🔔 <b>Você foi marcado neste material</b> por";
     const bannerMencao = mencoesNaoLidas.length ? `<div class="pc-card-mencao-banner">
       <span>${rotuloBannerCard} ${esc(mencoesNaoLidas.map(m => resolverInfoUsuario(m.por).nome).filter((v, i, a) => a.indexOf(v) === i).join(", "))}</span>
-      <button class="btn small" type="button" data-marcar-mencao-lida="${esc(p.id)}" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber);padding:2px 9px;min-height:0">✓ Visto</button>
+      <button class="btn small" type="button" data-marcar-mencao-lida="${esc(p.id)}" style="padding:2px 9px;min-height:0">✓ Visto</button>
     </div>` : "";
 
     const placeholderComent = p.status === "aprovada"
@@ -383,14 +380,14 @@
     if (!itens.length) return "";
     itens.sort((a, b) => (b.hist.em || "").localeCompare(a.hist.em || ""));
     const permNav = ("Notification" in window && Notification.permission === "default")
-      ? `<button class="btn small" type="button" data-x="ativar-notif-nav" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber)">🔔 Ativar alertas</button>`
+      ? `<button class="btn small" type="button" data-x="ativar-notif-nav">🔔 Ativar alertas</button>`
       : "";
     return `<div class="pc-notif-panel">
       <div class="pc-notif-head">
         <b>🔔 ${itens.length} notificação${itens.length === 1 ? "" : "ões"} pendente${itens.length === 1 ? "" : "s"}</b>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           ${permNav}
-          <button class="btn small" type="button" data-x="ler-todas-mencoes" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber)">✓ Marcar todas como vistas</button>
+          <button class="btn small" type="button" data-x="ler-todas-mencoes">✓ Marcar todas como vistas</button>
         </div>
       </div>
       <div class="pc-notif-list">

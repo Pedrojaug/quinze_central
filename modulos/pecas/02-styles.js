@@ -224,13 +224,13 @@
       .pc-tab-badge[hidden]{display:none !important}
       .pc-tag-mencao{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:6px;background:var(--blue-soft);color:var(--blue-dk);font-weight:700;font-size:12px}
       .pc-tag-mencao.eu{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-bd)}
-      .pc-card.mencionado-nao-lido{border-color:var(--amber-bd);box-shadow:0 0 0 2px rgba(245,158,11,.18)}
-      .pc-card-mencao-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--amber-soft);border:1px solid var(--amber-bd);color:var(--amber);padding:7px 12px;border-radius:9px;margin-bottom:10px;font-size:12.5px}
-      .pc-notif-panel{background:var(--amber-soft);border:1px solid var(--amber-bd);border-radius:12px;padding:11px 14px;margin-bottom:14px}
+      .pc-card.mencionado-nao-lido{border-left:4px solid #F59E0B}
+      .pc-card-mencao-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-left:3px solid #F59E0B;color:var(--ink);padding:7px 12px;border-radius:9px;margin-bottom:10px;font-size:12.5px}
+      .pc-notif-panel{background:var(--card);border:1px solid var(--line);border-left:3px solid #F59E0B;border-radius:12px;padding:11px 14px;margin-bottom:14px}
       .pc-notif-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-      .pc-notif-head b{font-size:13.5px;color:var(--amber);display:flex;align-items:center;gap:6px}
+      .pc-notif-head b{font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:6px}
       .pc-notif-list{display:flex;flex-direction:column;gap:7px}
-      .pc-notif-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--amber-bd);border-radius:9px;padding:9px 12px;font-size:13px}
+      .pc-notif-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line2);border-radius:9px;padding:9px 12px;font-size:13px}
       .pc-ac-pop{position:fixed;z-index:999;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.18);max-height:310px;overflow-y:auto;min-width:270px;padding:6px}
       .pc-ac-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--ink)}
       .pc-ac-item:hover,.pc-ac-item.on{background:var(--blue-soft);color:var(--blue-dk)}
