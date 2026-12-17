@@ -15,13 +15,21 @@ import {
   assinaturaReacoes,
 } from "../api/_pecas_reacoes.js";
 
-test("EMOJIS_REACAO e emojiReacaoValido aceitam apenas emojis da paleta curada", () => {
+test("EMOJIS_REACAO e emojiReacaoValido aceitam emojis Unicode válidos e rejeitam texto/HTML/múltiplos", () => {
   assert.ok(EMOJIS_REACAO.length >= 12);
   assert.equal(emojiReacaoValido("🔥"), true);
   assert.equal(emojiReacaoValido("👏"), true);
   assert.equal(emojiReacaoValido("💯"), true);
+  // Emojis fora dos 16 rápidos (picker completo, tons de pele, bandeiras, ZWJ)
+  assert.equal(emojiReacaoValido("🦄"), true);
+  assert.equal(emojiReacaoValido("👏🏽"), true);
+  assert.equal(emojiReacaoValido("🇧🇷"), true);
+  assert.equal(emojiReacaoValido("👩‍🎨"), true);
+  // Entradas inválidas bloqueadas
   assert.equal(emojiReacaoValido("<script>"), false);
   assert.equal(emojiReacaoValido("texto livre"), false);
+  assert.equal(emojiReacaoValido("🔥🔥"), false);
+  assert.equal(emojiReacaoValido("123"), false);
   assert.equal(emojiReacaoValido(""), false);
 });
 

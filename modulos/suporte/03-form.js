@@ -88,7 +88,10 @@
             </div>
 
             <div class="sup-field">
-              <label class="sup-label" for="supDesc">Explique o problema ou a sugestão</label>
+              <div class="qz-emoji-lbl-row">
+                <label class="sup-label" for="supDesc">Explique o problema ou a sugestão</label>
+                ${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: "#supDesc", classe: "sm", titulo: "Inserir emoji na descrição" }) : ""}
+              </div>
               <textarea class="sup-textarea" id="supDesc" maxlength="4000" required placeholder="O que você estava fazendo, o que esperava que acontecesse e o que aconteceu (ou descreva a ideia)..."></textarea>
             </div>
 

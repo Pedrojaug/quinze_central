@@ -405,15 +405,16 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
-      id: "2026-12-17-v2",
+      id: "2026-12-17-v3",
       versao: "Edição #12",
       data: "17/12/2026",
       dataCurta: "Hoje · 17 dez",
-      tituloCurto: "Reações com emojis em Peças e novas notificações",
-      titulo: "Agora dá para reagir com emojis nas peças e comentários (inclusive aprovadas!) — e o sininho ganhou alertas de Kanban, Peças e Suporte!",
-      resumo: "Trouxemos o clima colaborativo do Discord para Aprovação de Peças com reações de emojis e comentários liberados em peças aprovadas, além de ampliar o sininho com novos alertas e limpeza rápida.",
+      tituloCurto: "Reações, seletor de emojis e novas notificações",
+      titulo: "Agora dá para reagir com qualquer emoji, usar seletor de emojis nos campos de texto e receber alertas de Kanban, Peças e Suporte!",
+      resumo: "Trouxemos o clima colaborativo do Discord para Aprovação de Peças com reações de qualquer emoji, seletor completo em português nas caixas de texto (Peças, Kanban, Avisos e Suporte) e ampliamos o sininho de notificações.",
       itens: [
-        { emoji: "🔥", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Reações com emojis nas peças e em cada comentário", texto: "Curtiu uma arte ou um comentário de um colega? Clique no botão ☺+ ou em qualquer emoji já reagido para interagir na hora, ver quem reagiu ao passar o mouse e acompanhar o resumo também na visão em grade." },
+        { emoji: "🔥", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Reações com qualquer emoji nas peças e em cada comentário", texto: "Curtiu uma arte ou comentário de um colega? Clique no ícone de carinha + para escolher um dos 16 emojis rápidos ou abra “+ Mais emojis…” para buscar qualquer emoji em português, ver quem reagiu e acompanhar o resumo na visão em grade." },
+        { emoji: "😊", destaque: true, area: "geral", abas: [], onde: "Peças, Kanban, Avisos e Suporte", titulo: "Botão de seletor de emojis em português nas caixas de texto", texto: "Não precisa decorar atalhos de teclado: clique no ícone de carinha ao lado de comentários, legendas no Kanban, comunicados de Avisos e chamados de Suporte para buscar e inserir emojis direto onde está o cursor." },
         { emoji: "💬", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Comentários liberados também em peças aprovadas", texto: "Agora você pode elogiar, comentar ou @mencionar colegas mesmo depois de a peça já estar aprovada — sem alterar o status de aprovação." },
         { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Alertas automáticos de atribuição, Direção de arte e aprovação do cliente", texto: "Quando uma tarefa é atribuída a você, enviada para Direção de arte, devolvida com ajuste ou aprovada pelo cliente, o sininho avisa na hora com atalho direto para o Kanban." },
         { emoji: "📤", destaque: false, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila", titulo: "Notificação de novas peças e novas versões para aprovadores", texto: "Ao enviar uma peça ou nova versão para a fila, os aprovadores selecionados (ou a coordenação/gestão quando não houver seleção específica) recebem um alerta no sininho — que desaparece sozinho assim que a peça é decidida." },

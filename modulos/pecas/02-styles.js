@@ -316,6 +316,8 @@
       .pc-reac-pick{width:32px;height:32px;border:1px solid transparent;border-radius:8px;background:transparent;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s ease,background .12s,border-color .12s}
       .pc-reac-pick:hover{background:var(--blue-soft);transform:scale(1.18)}
       .pc-reac-pick.eu{background:var(--blue-soft);border-color:var(--blue)}
+      .pc-reac-more-btn{margin-top:8px;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink2);border-radius:8px;padding:6px 10px;font:600 12.5px/1.2 var(--body);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+      .pc-reac-more-btn:hover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-dk)}
       .pc-gal-reac{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px}
       .pc-gal-reac-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
       .pc-gal-reac-pill.eu{background:var(--blue-soft);border-color:var(--blue);color:var(--blue-dk)}

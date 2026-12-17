@@ -134,7 +134,10 @@
         return `<div class="pc-dec">
           <div class="pc-dec-head">
             <b>Decisão</b>
-            <span class="pc-sub">Parecer obrigatório para alteração ou reprovação · use @ para mencionar</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="pc-sub">Parecer obrigatório para alteração ou reprovação · use @ para mencionar</span>
+              ${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: `[data-dec-coment="${esc(p.id)}"]`, classe: "sm", titulo: "Inserir emoji no parecer" }) : ""}
+            </span>
           </div>
           <textarea data-c="com" data-dec-coment="${esc(p.id)}" placeholder="Escreva um parecer ou ajuste (opcional para aprovar)…"></textarea>
           <div class="pc-stamps">
