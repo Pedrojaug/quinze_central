@@ -100,8 +100,8 @@
       .pc-hist-body{flex:1;min-width:0;line-height:1.45}
       .pc-hist .c{display:block;margin-top:2px;white-space:pre-wrap;color:var(--ink)}
       .pc-chat-row{display:flex;gap:7px;align-items:flex-end}
-      .pc-chat-row textarea{flex:1;min-height:36px;max-height:120px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;resize:vertical;background:var(--input-bg)}
-      .pc-chat-row button{min-height:36px;padding:0 13px;border-radius:9px;font-size:12.5px;flex-shrink:0}
+      .pc-chat-row textarea{flex:1;min-height:38px;max-height:120px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;resize:vertical;background:var(--input-bg)}
+      .pc-chat-row button:not(.qz-emoji-btn){min-height:38px;padding:0 13px;border-radius:9px;font-size:12.5px;flex-shrink:0}
       /* Action Dock de Decisão (42px horizontal elegante, preservando .pc-stamps e .pc-stamp.*) */
       .pc-dec{border-top:1px solid var(--line2);padding-top:12px;margin-top:2px;display:flex;flex-direction:column;gap:9px}
       .pc-dec-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
