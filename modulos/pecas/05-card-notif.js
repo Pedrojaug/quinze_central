@@ -89,9 +89,13 @@
     const placeholderComent = p.status === "aprovada"
       ? "Elogiar, comentar ou @mencionar…"
       : "Escrever comentário ou @mencionar…";
+    const btnEmojiComent = window.QZ_Emoji
+      ? window.QZ_Emoji.botaoHtml({ alvo: `[data-inp-coment="${esc(p.id)}"]`, titulo: "Inserir emoji no comentário" })
+      : "";
     const boxComentario = podeComentar ? `<div class="pc-coment-area">
       <div class="pc-chat-row">
         <textarea rows="1" data-inp-coment="${esc(p.id)}" placeholder="${placeholderComent}"></textarea>
+        ${btnEmojiComent}
         <button class="btn small primary" type="button" data-enviar-coment="${esc(p.id)}">Enviar</button>
       </div>
     </div>` : "";

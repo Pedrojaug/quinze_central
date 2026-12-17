@@ -44,9 +44,12 @@
       return `
         <div class="dev-composer">
           <div class="dev-composer-title">Etapa 2 · Responder e finalizar</div>
-          <label for="devDetResp" style="display:block;font-weight:600;font-size:13.5px;margin-bottom:7px">
-            O que foi feito? (obrigatório antes de finalizar — visível para o solicitante) *
-          </label>
+          <div class="qz-emoji-lbl-row" style="margin-bottom:7px">
+            <label for="devDetResp" style="font-weight:600;font-size:13.5px">
+              O que foi feito? (obrigatório antes de finalizar — visível para o solicitante) *
+            </label>
+            ${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: "#devDetResp", classe: "sm", titulo: "Inserir emoji na resposta" }) : ""}
+          </div>
           <textarea class="dev-ta" id="devDetResp" maxlength="4000" placeholder="Explique de forma clara o que foi corrigido ou implementado...">${esc(c.resposta_usuario || "")}</textarea>
           <div class="dev-err" id="devDetErr" role="alert" hidden style="margin-top:8px"></div>
           <div class="dev-composer-foot">

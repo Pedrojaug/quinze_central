@@ -15,7 +15,7 @@ function kbRenderCamposPadrao(tipo, conteudo, inst) {
   if (tipo === "offline") {
     const o = inst?.offline || {};
     return `
-      <div class="kb-fld"><label for="kbOffIdeia">Ideia *</label><textarea id="kbOffIdeia" placeholder="${esc(o.ideia || "")}">${esc(c.ideia || "")}</textarea></div>
+      <div class="kb-fld"><div class="qz-emoji-lbl-row"><label for="kbOffIdeia">Ideia *</label>${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: "#kbOffIdeia", classe: "sm", titulo: "Inserir emoji na ideia" }) : ""}</div><textarea id="kbOffIdeia" placeholder="${esc(o.ideia || "")}">${esc(c.ideia || "")}</textarea></div>
       <div class="kb-fld"><label for="kbOffObj">Objetivo *</label><textarea id="kbOffObj" placeholder="${esc(o.objetivo || "")}">${esc(c.objetivo || "")}</textarea></div>
       <div class="kb-grid">
         <div class="kb-fld"><label for="kbOffLocal">Local de aplicação *</label><textarea id="kbOffLocal" placeholder="${esc(o.localAplicacao || "")}">${esc(c.localAplicacao || "")}</textarea></div>
@@ -26,7 +26,7 @@ function kbRenderCamposPadrao(tipo, conteudo, inst) {
   const on = inst?.online || {};
   const pags = Array.isArray(c.paginas) && c.paginas.length ? c.paginas : [{ pagina: 1, texto: "" }];
   return `
-    <div class="kb-fld"><label for="kbOnIdeia">Ideia e objetivo do criativo *</label><textarea id="kbOnIdeia" placeholder="${esc(on.ideia || "")}">${esc(c.ideia || "")}</textarea></div>
+    <div class="kb-fld"><div class="qz-emoji-lbl-row"><label for="kbOnIdeia">Ideia e objetivo do criativo *</label>${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: "#kbOnIdeia", classe: "sm", titulo: "Inserir emoji na ideia" }) : ""}</div><textarea id="kbOnIdeia" placeholder="${esc(on.ideia || "")}">${esc(c.ideia || "")}</textarea></div>
     <div class="kb-fld">
       <div class="kb-sec-h">
         <label style="margin:0">Texto / redação por página *</label>
@@ -38,13 +38,14 @@ function kbRenderCamposPadrao(tipo, conteudo, inst) {
       </div>
     </div>
     <div class="kb-fld"><label for="kbOnFoto">Foto sugestão (links e modo de uso) *</label><textarea id="kbOnFoto" placeholder="${esc(on.fotoSugestao || "")}">${esc(c.fotoSugestao || "")}</textarea></div>
-    <div class="kb-fld"><label for="kbOnLeg">Legenda (com CTA incluído) *</label><textarea id="kbOnLeg" placeholder="${esc(on.legenda || "")}">${esc(c.legenda || "")}</textarea></div>`;
+    <div class="kb-fld"><div class="qz-emoji-lbl-row"><label for="kbOnLeg">Legenda (com CTA incluído) *</label>${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: "#kbOnLeg", classe: "sm", titulo: "Inserir emoji na legenda" }) : ""}</div><textarea id="kbOnLeg" placeholder="${esc(on.legenda || "")}">${esc(c.legenda || "")}</textarea></div>`;
 }
 
 function kbLinhaPaginaHtml(num, texto, podeRemover) {
   return `<div class="kb-pag-row" data-kb-pag>
     <span class="kb-col-cnt" style="margin-top:6px">Pág ${num}</span>
     <textarea data-kb-pag-txt placeholder="Texto da página ${num}…">${esc(texto)}</textarea>
+    ${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: "closest", classe: "sm", titulo: `Inserir emoji na página ${num}` }) : ""}
     ${podeRemover ? `<button type="button" class="btn small danger" data-kb-rem-pag title="Remover página">✕</button>` : ""}
   </div>`;
 }

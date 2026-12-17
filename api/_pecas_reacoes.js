@@ -8,11 +8,28 @@ export const EMOJIS_REACAO = [
 export const MAX_REACOES_POR_USUARIO = 6;
 
 const EMOJIS_SET = new Set(EMOJIS_REACAO);
+const RE_EMOJI_BASE = /\p{Extended_Pictographic}/u;
+const RE_BANDEIRA = /^[\u{1F1E6}-\u{1F1FF}]{2}$/u;
+const RE_KEYCAP = /^[#*0-9]\uFE0F?\u20E3$/u;
+const RE_CARACTERES_PROIBIDOS = /[\s<>'"`\\A-Za-z]/;
+const segmentadorGrafema = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+  ? new Intl.Segmenter("pt-BR", { granularity: "grapheme" })
+  : null;
 
 const normLogin = lg => String(lg || "").trim().toLowerCase();
 
 export function emojiReacaoValido(emoji) {
-  return EMOJIS_SET.has(String(emoji || "").trim());
+  const s = String(emoji || "").trim();
+  if (!s || s.length > 24) return false;
+  if (EMOJIS_SET.has(s)) return true;
+  if (RE_CARACTERES_PROIBIDOS.test(s)) return false;
+  const ehEmoji = RE_EMOJI_BASE.test(s) || RE_BANDEIRA.test(s) || RE_KEYCAP.test(s);
+  if (!ehEmoji) return false;
+  if (segmentadorGrafema) {
+    const grafemas = [...segmentadorGrafema.segment(s)];
+    if (grafemas.length !== 1) return false;
+  }
+  return true;
 }
 
 export function normalizarReacoes(bruto) {
@@ -20,7 +37,7 @@ export function normalizarReacoes(bruto) {
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return out;
   for (const [rawEmoji, lista] of Object.entries(bruto)) {
     const emoji = String(rawEmoji || "").trim();
-    if (!EMOJIS_SET.has(emoji) || !Array.isArray(lista)) continue;
+    if (!emojiReacaoValido(emoji) || !Array.isArray(lista)) continue;
     const vistos = new Set();
     const limpos = [];
     for (const item of lista) {
@@ -45,8 +62,8 @@ export function alternarReacao(
   { agoraIso = new Date().toISOString(), maxPorUsuario = MAX_REACOES_POR_USUARIO } = {}
 ) {
   const emoji = String(emojiRaw || "").trim();
-  if (!EMOJIS_SET.has(emoji)) {
-    return { ok: false, code: "emoji_invalido", msg: "Escolha um emoji válido da paleta." };
+  if (!emojiReacaoValido(emoji)) {
+    return { ok: false, code: "emoji_invalido", msg: "Escolha um emoji válido." };
   }
   const login = normLogin(usuario?.login);
   if (!login) {

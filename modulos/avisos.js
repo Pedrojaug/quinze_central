@@ -208,7 +208,7 @@
             <label class="full">Título do aviso *
               <input id="avTit" maxlength="160" required value="${esc(ed.titulo)}" placeholder="Ex.: Fechamento da carteira de dezembro">
             </label>
-            <label class="full">Mensagem *
+            <label class="full"><span class="qz-emoji-lbl-row"><span>Mensagem *</span>${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: "#avTxt", classe: "sm", titulo: "Inserir emoji na mensagem" }) : ""}</span>
               <textarea id="avTxt" rows="4" maxlength="4000" required placeholder="Escreva o comunicado que vai aparecer no pop-up e no sininho de notificações…">${esc(ed.texto)}</textarea>
             </label>
             <label>Público-alvo *

@@ -5,11 +5,16 @@
   ];
   const MAX_REACOES_UI = 6;
 
+  function emojiValidoCliente(em) {
+    const s = String(em || "").trim();
+    return Boolean(s && s.length <= 24 && !/[\s<>'"`\\A-Za-z]/.test(s));
+  }
+
   function normalizarReacoesCliente(bruto) {
     const out = {};
     if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return out;
     for (const [emoji, lista] of Object.entries(bruto)) {
-      if (!EMOJIS_REACAO_UI.includes(emoji) || !Array.isArray(lista) || !lista.length) continue;
+      if (!emojiValidoCliente(emoji) || !Array.isArray(lista) || !lista.length) continue;
       out[emoji] = lista.map(x => (typeof x === "string" ? { login: x.toLowerCase(), nome: x } : {
         login: String(x?.login || "").trim().toLowerCase(),
         nome: String(x?.nome || x?.login || "").trim(),
@@ -95,6 +100,18 @@
     document.body.appendChild(reacPopEl);
 
     reacPopEl.addEventListener("click", ev => {
+      const btnMais = ev.target.closest("[data-pick-mais]");
+      if (btnMais && reacPopCtx) {
+        ev.stopPropagation();
+        const { pecaId, hid, barEl, disparar, anchorBtn } = reacPopCtx;
+        fecharPickerReacoes();
+        if (window.QZ_Emoji && typeof window.QZ_Emoji.abrir === "function") {
+          window.QZ_Emoji.abrir(anchorBtn || barEl, {
+            onSelect: emoji => disparar(pecaId, hid, emoji, barEl),
+          });
+        }
+        return;
+      }
       const btn = ev.target.closest("[data-pick-emoji]");
       if (!btn || !reacPopCtx) return;
       ev.stopPropagation();
@@ -126,15 +143,16 @@
     }
     const meuLogin = String(base?.login || "").trim().toLowerCase();
     const mapa = normalizarReacoesCliente(reacoesAtuais);
+    const temPickerCompleto = Boolean(window.QZ_Emoji && typeof window.QZ_Emoji.abrir === "function");
     pop.innerHTML = `<div class="pc-reac-pop-grid">${EMOJIS_REACAO_UI.map(em => {
       const eu = Boolean(meuLogin && (mapa[em] || []).some(x => x.login === meuLogin));
       return `<button type="button" class="pc-reac-pick${eu ? " eu" : ""}" data-pick-emoji="${esc(em)}" title="${eu ? "Remover reação" : "Reagir com"} ${em}" aria-pressed="${eu ? "true" : "false"}">${em}</button>`;
-    }).join("")}</div>`;
-    reacPopCtx = { pecaId, hid, barEl, disparar };
+    }).join("")}</div>${temPickerCompleto ? `<button type="button" class="pc-reac-more-btn" data-pick-mais>+ Mais emojis…</button>` : ""}`;
+    reacPopCtx = { pecaId, hid, barEl, disparar, anchorBtn };
     pop.hidden = false;
     const rect = anchorBtn.getBoundingClientRect();
     const popW = pop.offsetWidth || 296;
-    const popH = pop.offsetHeight || 126;
+    const popH = pop.offsetHeight || 156;
     const left = Math.max(10, Math.min(window.innerWidth - popW - 10, rect.left));
     const espacoAbaixo = window.innerHeight - rect.bottom;
     const top = espacoAbaixo >= popH + 12 ? rect.bottom + 6 : Math.max(10, rect.top - popH - 6);
@@ -146,7 +164,7 @@
     const meuLogin = String(base?.login || "").trim().toLowerCase();
     const meuNome = String(base?.nome || base?.login || "").trim();
     const mapa = normalizarReacoesCliente(reacoesAtuais);
-    if (!meuLogin || !EMOJIS_REACAO_UI.includes(emoji)) return { ok: false, mapa };
+    if (!meuLogin || !emojiValidoCliente(emoji)) return { ok: false, mapa };
     const lista = mapa[emoji] || [];
     if (lista.some(x => x.login === meuLogin)) {
       const rest = lista.filter(x => x.login !== meuLogin);

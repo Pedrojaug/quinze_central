@@ -311,7 +311,7 @@
             <input data-f="titulo" maxlength="160" placeholder="${nova ? "Automático: Peça #1 | Nome do Cliente" : "Manter título atual"}" value="${!nova && peca ? esc(peca.titulo || "") : ""}">
             ${nova ? '<span class="pc-sub" data-f="titulo-hint">Se deixar em branco, será salvo como <b>Peça #X | Nome do Cliente</b>.</span>' : '<span class="pc-sub">Se desejar, ajuste o título da peça para esta nova versão.</span>'}
           </label>
-          <label class="full">Observação / Legenda <span class="pc-sub">(opcional)</span>
+          <label class="full"><span class="qz-emoji-lbl-row"><span>Observação / Legenda <span class="pc-sub">(opcional)</span></span>${window.QZ_Emoji ? window.QZ_Emoji.botaoHtml({ alvo: '[data-f="obs"]', classe: "sm", titulo: "Inserir emoji na observação" }) : ""}</span>
             <textarea data-f="obs" rows="2" placeholder="${nova ? "Contexto, legenda ou orientações para quem vai aprovar" : "O que mudou nesta versão"}"></textarea>
           </label>
           ${nova ? `<div class="full"><label class="pc-sub" style="margin-bottom:6px;display:block">Quem vai aprovar? (opcional · todos os coordenadores têm direito de aprovar)</label>

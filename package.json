@@ -16,6 +16,8 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",
     "@vercel/blob": "^2.8.1",
+    "emoji-picker-element": "^1.30.2",
+    "emoji-picker-element-data": "^1.9.0",
     "unpdf": "^1.9.1"
   }
 }
