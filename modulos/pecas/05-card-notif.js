@@ -72,13 +72,16 @@
     const mencoesNaoLidas = mencoesNaoLidasDaPecaNoCliente(p);
     const temAlteracaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "alteracao_solicitada" || h.tipo === "recusada_cliente");
     const temReprovacaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "reprovada");
+    const temEnvioNaoLido = mencoesNaoLidas.some(h => ["envio", "reenvio", "edicao_aprovada"].includes(h.tipo));
     const rotuloBannerCard = temAlteracaoNaoLida
       ? "🛠️ <b>Alteração solicitada neste material</b> por"
       : temReprovacaoNaoLida
         ? "❌ <b>Este material foi reprovado</b> por"
-        : souRemetente
-          ? "💬 <b>Novo comentário no seu material</b> por"
-          : "🔔 <b>Você foi marcado neste material</b> por";
+        : temEnvioNaoLido
+          ? "📤 <b>Material aguardando aprovação</b> enviado por"
+          : souRemetente
+            ? "💬 <b>Novo comentário no seu material</b> por"
+            : "🔔 <b>Você foi marcado neste material</b> por";
     const bannerMencao = mencoesNaoLidas.length ? `<div class="pc-card-mencao-banner">
       <span>${rotuloBannerCard} ${esc(mencoesNaoLidas.map(m => resolverInfoUsuario(m.por).nome).filter((v, i, a) => a.indexOf(v) === i).join(", "))}</span>
       <button class="btn small" type="button" data-marcar-mencao-lida="${esc(p.id)}" style="background:var(--card);border-color:var(--amber-bd);color:var(--amber);padding:2px 9px;min-height:0">✓ Visto</button>

@@ -242,6 +242,15 @@
     if (ms.some(m => (m.login || m) === meuLogin)) return true;
     const souRem = !!(p?.minha || p?.remetente?.login === meuLogin);
     if (souRem && ["comentario", "alteracao_solicitada", "reprovada", "recusada_cliente"].includes(h.tipo)) return true;
+    if (
+      p?.status === "pendente" &&
+      ["envio", "reenvio", "edicao_aprovada"].includes(h.tipo) &&
+      (!p.versao || !h.versao || Number(h.versao) === Number(p.versao))
+    ) {
+      const aprovs = Array.isArray(p.aprovadores) ? p.aprovadores : [];
+      if (aprovs.length > 0) return aprovs.some(a => (a?.login || a) === meuLogin);
+      return Boolean(base?.podeDecidir);
+    }
     return false;
   }
 
@@ -263,6 +272,12 @@
 
   function rotuloEventoNotificacao(p, h) {
     const souRem = !!(p?.minha || p?.remetente?.login === base?.login);
+    if (h.tipo === "envio") {
+      return { icone: "📤", badge: "Nova peça na fila", cor: "var(--blue-dk)", bg: "var(--blue-soft)", verbo: "enviou para aprovação" };
+    }
+    if (h.tipo === "reenvio" || h.tipo === "edicao_aprovada") {
+      return { icone: "🔄", badge: "Nova versão na fila", cor: "var(--blue-dk)", bg: "var(--blue-soft)", verbo: "enviou nova versão de" };
+    }
     if (h.tipo === "alteracao_solicitada" || h.tipo === "recusada_cliente") {
       return { icone: "🛠️", badge: h.tipo === "recusada_cliente" ? "Ajuste do cliente" : "Alteração solicitada", cor: "var(--blue-dk)", bg: "var(--blue-soft)", verbo: souRem ? "pediu alteração na sua peça" : "pediu alteração e marcou você em" };
     }

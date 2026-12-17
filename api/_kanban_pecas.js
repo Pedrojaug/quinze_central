@@ -6,7 +6,10 @@ import { TIPOS_PECAS, extensaoPeca } from "./_pecas_upload.js";
 import { ehChaveBanco, infoBlobNoBanco } from "./_pecas_blobs_db.js";
 import { inspecionarLinksDrive } from "./_pecas_drive.js";
 import { quem } from "./_http.js";
+import { hojeSP } from "./_datas.js";
 import { montarObsParaPeca, calcularEntregaKanbanMes } from "./_kanban_regras.js";
+import { publicarAvisoSistema } from "./_avisos.js";
+import { montarNotificacoesKanbanDecisaoCliente } from "./_notificacoes_eventos.js";
 
 const M_PECAS = "pecas";
 const MAX_ARQUIVOS = 10;
@@ -263,6 +266,8 @@ export async function aplicarDecisaoCliente({
   db = sql,
   lerPeca = id => ler(M_PECAS, "pecas", id),
   gravarPeca = (id, doc) => gravar(M_PECAS, "pecas", id, doc),
+  notificar = publicarAvisoSistema,
+  hojeFn = hojeSP,
 } = {}) {
   const autorObj = autor || { login: "sistema", nome: "Central Quinze" };
   const mot = txt(motivo, 1000);
@@ -342,6 +347,29 @@ export async function aplicarDecisaoCliente({
   if (pid) {
     const rPeca = await registrarDecisaoClienteNaPeca({ pecaId: pid, aprovado, motivo: mot, autor: autorObj, lerPeca, gravarPeca });
     if (rPeca.ok) pecaAtualizada = rPeca.peca;
+  }
+
+  if (tarefaAtualizada && typeof notificar === "function") {
+    const payloads = montarNotificacoesKanbanDecisaoCliente({
+      tarefa: tarefaAtualizada,
+      aprovado,
+      motivo: mot,
+      autorLogin: autorObj.login,
+      autorNome: autorObj.nome,
+      hoje: hojeFn(),
+    });
+    const remetentePeca = !aprovado && pecaAtualizada?.remetente?.login
+      ? String(pecaAtualizada.remetente.login).trim().toLowerCase()
+      : "";
+    for (const pAviso of payloads) {
+      const alvos = remetentePeca
+        ? (pAviso.publicoAlvo || []).filter(lg => lg !== remetentePeca)
+        : pAviso.publicoAlvo;
+      if (!alvos || !alvos.length) continue;
+      try {
+        await notificar({ ...pAviso, publicoAlvo: alvos }, { db, hojeFn, autor: autorObj });
+      } catch {}
+    }
   }
 
   return { ok: true, tarefa: tarefaAtualizada, peca: pecaAtualizada };

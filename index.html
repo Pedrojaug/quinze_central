@@ -405,10 +405,25 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-17-v1",
+      versao: "Edição #12",
+      data: "17/12/2026",
+      dataCurta: "Hoje · 17 dez",
+      tituloCurto: "Notificações no Kanban, Peças e Suporte",
+      titulo: "O sininho agora avisa novidades do Kanban, novos envios na Fila de Peças e retornos do Suporte — com limpeza em 1 clique!",
+      resumo: "Ampliamos a Central de Notificações para avisar automaticamente a equipe sobre atribuições no Kanban, peças novas aguardando aprovação e atualizações de chamados, além de melhorar o contador numérico no sininho.",
+      itens: [
+        { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Alertas automáticos de atribuição, Direção de arte e aprovação do cliente", texto: "Quando uma tarefa é atribuída a você, enviada para Direção de arte, devolvida com ajuste ou aprovada pelo cliente, o sininho avisa na hora com atalho direto para o Kanban." },
+        { emoji: "📤", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila", titulo: "Notificação de novas peças e novas versões para aprovadores", texto: "Ao enviar uma peça ou nova versão para a fila, os aprovadores selecionados (ou a coordenação/gestão quando não houver seleção específica) recebem um alerta no sininho — que desaparece sozinho assim que a peça é decidida." },
+        { emoji: "🛠️", destaque: false, area: "geral", abas: [], onde: "Suporte e Painel Dev", titulo: "Avisos de novos chamados e respostas do suporte", texto: "Chamados abertos ou reabertos notificam a equipe técnica, e toda mudança de status ou resposta no seu chamado aparece direto no sininho." },
+        { emoji: "🔔", destaque: true, area: "geral", abas: [], onde: "Topo de todas as telas › 🔔", titulo: "Contador numérico mais visível e botão “Marcar tudo como lido”", texto: "O indicador do sininho ficou maior e mais nítido para mostrar a quantidade exata de itens não lidos, e agora o topo do painel tem o botão “Marcar tudo como lido” para limpar atualizações e menções de uma vez (mantendo avisos obrigatórios e repasses pendentes)." }
+      ]
+    },
+    {
       id: "2026-12-14-v2",
       versao: "Edição #11",
       data: "14/12/2026",
-      dataCurta: "Hoje · 14 dez",
+      dataCurta: "14 dez 2026",
       tituloCurto: "Clima de Natal na Central Quinze",
       titulo: "A Central Quinze entrou no clima de Natal — com visual festivo leve e controle para reduzir ou desativar!",
       resumo: "Preparamos uma ambientação natalina sutil e leve para o fim de ano, sem interferir nas cores nem no ritmo do seu trabalho — e com opção em 1 clique para escolher o nível dos efeitos.",

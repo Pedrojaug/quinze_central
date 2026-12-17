@@ -29,6 +29,8 @@ import {
 } from "./_kanban_pecas.js";
 import { obterBriefingCliente } from "./_briefings.js";
 import { SECOES_BRIEFING } from "./_briefings_regras.js";
+import { publicarAvisoSistema } from "./_avisos.js";
+import { montarNotificacoesKanbanSalvar, montarNotificacoesKanbanMover } from "./_notificacoes_eventos.js";
 
 const TODOS_PERFIS = ["mestre", "gestao", "coordenador", "atendimento", "social", "diretor_arte"];
 const podeKanban = u => TODOS_PERFIS.includes(perfilDe(u)) || (u?.abas || []).includes("kanban");
@@ -50,8 +52,19 @@ export function criarRotasKanban({
   conferirLinks = conferirLinksKanban,
   decidirCliente = aplicarDecisaoCliente,
   registrarAuditoria = auditar,
+  notificar = publicarAvisoSistema,
   hojeFn = hojeSP,
 } = {}) {
+  async function dispararNotificacoes(lista, autor) {
+    if (!Array.isArray(lista) || !lista.length || typeof notificar !== "function") return;
+    for (const payload of lista) {
+      try {
+        await notificar(payload, { db, listarUsuarios, hojeFn, autor });
+      } catch {
+        // Falha na notificação não impede a operação principal do Kanban.
+      }
+    }
+  }
   const comAcesso = (metodo, fn, checarPerm = podeKanban) => async (u, req, res) => {
     if (!exigirMetodo(req, res, metodo)) return;
     if (!checarPerm(u)) return negado(res, "Sem acesso ao Kanban de tarefas.");
@@ -281,6 +294,17 @@ export function criarRotasKanban({
       coluna: colunaDesejada,
     });
 
+    await dispararNotificacoes(
+      montarNotificacoesKanbanSalvar({
+        antes: atual,
+        depois: salva,
+        autorLogin: autor.login,
+        autorNome: autor.nome,
+        hoje,
+      }),
+      autor
+    );
+
     return ok(res, { tarefa: serializarTarefaKanban(salva) });
   }
 
@@ -319,6 +343,17 @@ export function criarRotasKanban({
       VALUES (${`kev-${novoId()}`}, ${id}, 'mover', ${atual.coluna}, ${destino}, ${txt(b.motivo, 1000)}, ${autor.login}, ${autor.nome})
     `;
     await registrarAuditoria(u, "operacao", "kanban.mover", id, { de: atual.coluna, para: destino });
+    await dispararNotificacoes(
+      montarNotificacoesKanbanMover({
+        antes: atual,
+        depois: salva,
+        motivo: txt(b.motivo, 1000),
+        autorLogin: autor.login,
+        autorNome: autor.nome,
+        hoje: hojeFn(),
+      }),
+      autor
+    );
     return ok(res, { tarefa: serializarTarefaKanban(salva) });
   }
 

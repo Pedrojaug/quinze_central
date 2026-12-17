@@ -460,8 +460,8 @@ a.lockbtn{text-decoration:none}
 .qz-notif-wrap{position:relative;display:inline-flex;align-items:center}
 .qz-notif-btn{position:relative;transition:all .15s ease}
 .qz-notif-btn.has-unread{background:var(--amber-soft);border-color:var(--amber-bd);color:var(--amber)}
-.qz-notif-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#EF4444;color:#FFFFFF;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.qz-icon-btn .qz-notif-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border:2px solid var(--card);font-size:10.5px}
+.qz-notif-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#EF4444;color:#FFFFFF;font-size:12px;font-weight:800;line-height:1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;box-sizing:border-box;box-shadow:0 2px 6px rgba(239,68,68,.42);pointer-events:none}
+.qz-icon-btn .qz-notif-badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border:2px solid var(--card);font-size:12px}
 .qz-notif-pop{position:absolute;top:calc(100% + 8px);right:0;width:360px;max-width:92vw;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,0.18);z-index:100;overflow:hidden}
 .qz-notif-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px}
 .qz-notif-pop-body{max-height:340px;overflow-y:auto;divide-y:1px solid var(--line2)}

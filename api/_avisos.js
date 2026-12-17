@@ -367,6 +367,51 @@ export function criarRotasAvisos({
     }
   }
 
+  async function lerTodos(u, req, res) {
+    const hoje = hojeFn();
+    const login = String(u.login || "").trim().toLowerCase();
+    const nome = String(u.nome || u.login || "").trim().slice(0, 120);
+    if (!login) return ok(res, { marcadas: 0, ids: [] });
+    try {
+      const [vigentesRows, leiturasRows] = await Promise.all([
+        db`
+          SELECT id, publico_tipo, publico_alvo, exige_popup
+          FROM avisos
+          WHERE NOT excluido
+            AND ativo
+            AND exige_popup = false
+            AND data_inicio <= ${hoje}::date
+            AND (data_fim IS NULL OR data_fim >= ${hoje}::date)
+        `,
+        db`
+          SELECT aviso_id
+          FROM avisos_leituras
+          WHERE usuario_login = ${login}
+        `,
+      ]);
+      const jaLidos = new Set((leiturasRows || []).map(r => r.aviso_id));
+      const idsAlvo = [];
+      for (const row of vigentesRows || []) {
+        if (jaLidos.has(row.id)) continue;
+        if (!avisoAplicaAoUsuario(row, u)) continue;
+        idsAlvo.push(row.id);
+      }
+      for (const id of idsAlvo) {
+        await db`
+          INSERT INTO avisos_leituras (aviso_id, usuario_login, usuario_nome)
+          VALUES (${id}, ${login}, ${nome})
+          ON CONFLICT (aviso_id, usuario_login) DO NOTHING
+        `;
+      }
+      return ok(res, { marcadas: idsAlvo.length, ids: idsAlvo });
+    } catch (e) {
+      if (ehErroTabelaAusente(e)) {
+        return ok(res, { marcadas: 0, ids: [] });
+      }
+      throw e;
+    }
+  }
+
   // ---------- Rotas da Gestão (03 Administrativo > Avisos) ----------
   async function inicio(u, req, res) {
     const usuarios = await carregarUsuariosLimpos();
@@ -583,6 +628,7 @@ export function criarRotasAvisos({
   return {
     feed: comSessao("GET", feed),
     ler: comSessao("POST", ler),
+    "ler-todos": comSessao("POST", lerTodos),
     inicio: comGestao("GET", inicio),
     listar: comGestao("GET", listar),
     salvar: comGestao("POST", salvar),
