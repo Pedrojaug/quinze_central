@@ -408,115 +408,60 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
-      id: "2026-12-18-v3",
-      versao: "Edição #16",
+      id: "2026-12-18",
+      revisao: 3,
+      versao: "Edição #11",
       data: "18/12/2026",
-      dataCurta: "Hoje · 18 dez",
-      tituloCurto: "Design (Por Status), Em andamento nas tarefas, progresso real e Chat mais fluido!",
-      titulo: "O Kanban ganhou a aba Design (Por Status), o status Em andamento para designers, progresso real nos Planejamentos e envio contínuo no Chat!",
-      resumo: "Ajustamos o fluxo de produção do Kanban com base no retorno da equipe: agora os designers sinalizam quando começam uma demanda, acompanham tudo agrupado por status e o progresso do Planejamento sobe assim que a arte vai para revisão.",
+      dataCurta: "18 dez 2026",
+      tituloCurto: "Planejamentos e Design por Status no Kanban + Sons e Chamar atenção no Chat",
+      titulo: "Grande evolução no Kanban (Planejamentos, Design por Status e Pauta Designers) e no Chat (Sons, Chamar atenção e envio contínuo)!",
+      resumo: "Reunimos em uma única edição todas as novidades de hoje: o Kanban ganhou organização completa por Planejamentos e status de produção para os designers, e o Chat ficou mais rápido, visível e sonoro.",
       itens: [
-        { emoji: "📑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Design (Por Status)", titulo: "Nova aba Design (Por Status) em lista agrupada", texto: "Agora todas as demandas que chegaram para os designers aparecem reunidas em lista e separadas em quatro blocos claros: Para fazer, Em andamento, Para alteração e Em revisão — com troca rápida de status e envio da arte direto na linha." },
-        { emoji: "◔", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban (dentro da tarefa e na Pauta Designers)", titulo: "Status “Em andamento” visível dentro da tarefa e em 1 clique nos cards", texto: "Ao receber uma demanda, o designer pode clicar em “▶ Iniciar” no card ou escolher o status dentro da própria tarefa para sinalizar à coordenação que já começou a produção. Quando envia a arte para Aprovação de Peças, a tarefa muda automaticamente para “Em revisão”." },
-        { emoji: "📊", destaque: false, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Planejamentos", titulo: "Progresso do Planejamento conta a partir de “Em revisão” e marca quem realmente produziu", texto: "Cada subtarefa passa a contar no percentual do Planejamento assim que é produzida pelo designer e entra em revisão (se voltar para alteração, o progresso recua até o reenvio). Além disso, o selo do designer só aparece na tarefa depois que ele efetivamente produz e sobe a arte." },
-        { emoji: "💬", destaque: false, area: "geral", abas: [], onde: "Chat Interno › Caixa de mensagem", titulo: "Envio rápido de várias mensagens seguidas sem travar", texto: "Corrigimos o bloqueio ao mandar várias mensagens em sequência rápida no Chat: agora cada Enter entra em fila ordenada sem perder o foco do campo de digitação." },
+        { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Planejamentos", titulo: "Planejamentos mensais com subtarefas, progresso real e autoria do designer", texto: "Organize o mês de cada cliente em Planejamentos (MÊS - CLIENTE) gerados manualmente ou em 1 clique pela Carteira, adicione subtarefas ao longo do mês e acompanhe o progresso subindo assim que cada peça entra em “Em revisão”. O selo do designer só aparece depois que ele efetivamente produz e envia a arte." },
+        { emoji: "📑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Design (Por Status) e Pauta Designers", titulo: "Nova aba Design (Por Status), status “Em andamento” e Pauta Designers", texto: "Veja todas as demandas que chegaram para os designers agrupadas em Para fazer, Em andamento, Para alteração e Em revisão, ou em colunas por designer na Pauta Designers (arrastando cards para redistribuir). Designers podem clicar em “▶ Iniciar” no card ou dentro da tarefa para sinalizar que já começaram." },
+        { emoji: "🔊", destaque: true, area: "geral", abas: [], onde: "Chat Interno, Sininho 🔔 e Área de trabalho", titulo: "Sons de notificação, alertas no PC e destaque azul nos chats não lidos", texto: "A Central agora toca alertas distintos para grupos, mensagens diretas/@menções e avisos do Sininho, com controle de volume e opção de alertas na área de trabalho mesmo em outros programas. Conversas não lidas ganham destaque azul reforçado e divisor “Novas mensagens”." },
+        { emoji: "👋", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Conversas e lista de Equipe", titulo: "Botão “Chamar atenção” com toque contínuo e retorno rápido", texto: "Precisa falar urgente com um colega? Use 👋 Chamar atenção na conversa ou ao passar o mouse sobre a pessoa na lista da equipe. Quem recebe vê um aviso em destaque com toque contínuo estilo telefone até responder “👍 Já vi / Estou indo” ou abrir a conversa." },
+        { emoji: "⚑", area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Prioridade, horário no prazo, tags coloridas e datas corrigidas", texto: "Defina prioridade (Urgente, Alta, Normal ou Baixa) e horário opcional no prazo interno com alerta de atraso, além de tags coloridas por cliente e selos de alteração. Também corrigimos o bug que fazia a Data da peça sumir ou bloquear o envio para Direção de arte." },
+        { emoji: "💬", area: "geral", abas: [], onde: "Chat Interno › Caixa de mensagem e Seletor de emojis", titulo: "Envio rápido sem travar e múltiplos emojis sem fechar o painel", texto: "Agora você pode mandar várias mensagens seguidas rapidamente em fila ordenada sem perder o foco do campo de texto, e clicar em vários emojis em sequência no painel sem precisar reabri-lo a cada clique." },
+        { emoji: "👥", area: "geral", abas: [], onde: "Chat Interno › Grupos e Equipe", titulo: "Visualização de membros nos grupos e status Online em segundo plano", texto: "Todos os grupos (incluindo grupos por cargo, exceto #Geral) agora mostram a lista de participantes em 1 clique. Além disso, quem estiver com a Central aberta em outra aba ou trabalhando no Photoshop continua aparecendo como Online." },
       ],
     },
     {
-      id: "2026-12-18-v2",
-      versao: "Edição #15",
-      data: "18/12/2026",
-      dataCurta: "18 dez 2026",
-      tituloCurto: "Sons de alerta, destaque nos chats não lidos e Chamar atenção!",
-      titulo: "Agora a Central tem sons de notificação, destaque visual nos chats não lidos, alertas no PC e o botão Chamar atenção!",
-      resumo: "Chegou o som para o Chat e para o Sininho, um destaque bem mais visível nas conversas com mensagens novas e o recurso Chamar atenção para avisar colegas em segundos — sem precisar de ligação.",
-      itens: [
-        { emoji: "🔊", destaque: true, area: "geral", abas: [], onde: "Chat Interno e Sininho 🔔", titulo: "Sons de notificação para Chat, Sininho e controle de volume", texto: "Agora a Central toca alertas distintos para mensagens de grupo, mensagens diretas/@menções, notificações do Sininho (Peças, Kanban, Repasses, Avisos e Suporte) e chamados urgentes — mesmo com a gaveta do chat fechada. Você pode silenciar, ajustar o volume (Baixo, Médio ou Alto) e testar o som direto pelo Sininho ou pelo Chat." },
-        { emoji: "👋", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Conversas e lista de Equipe", titulo: "Novo botão “Chamar atenção” em tempo real com retorno rápido", texto: "Precisa falar urgente com alguém? Clique em 👋 Chamar atenção na conversa ou ao lado da pessoa na lista da equipe (com motivo opcional ou atalhos em 1 clique). O colega recebe um alerta flutuante animado com som exclusivo em qualquer tela e pode responder na hora com “👍 Já vi / Estou indo” ou abrir a conversa." },
-        { emoji: "💬", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Barra lateral e topo da tela", titulo: "Destaque reforçado em chats com mensagens não visualizadas", texto: "Conversas com mensagens novas agora ganham fundo azul realçado, barra lateral azul, ponto indicador, prévia legível com horário, contador em seções recolhidas e a linha divisória “Novas mensagens” dentro da conversa." },
-        { emoji: "🖥️", destaque: false, area: "geral", abas: [], onde: "Sininho 🔔 e Chat Interno › 🖥️", titulo: "Alertas na área de trabalho e contador no título da aba", texto: "Ative os alertas na área de trabalho em 1 clique para ser avisado mesmo quando estiver no Photoshop, Canva ou em outra aba do navegador. O título da aba também exibe o total de pendências e pisca quando alguém chamar sua atenção." },
-      ]
-    },
-    {
-      id: "2026-12-18-v1",
-      versao: "Edição #14",
-      data: "18/12/2026",
-      dataCurta: "18 dez 2026",
-      tituloCurto: "Planejamentos mensais, Pauta Designers e correção de datas no Kanban",
-      titulo: "O Kanban evoluiu para substituir o ClickUp: Planejamentos mensais com subtarefas, Pauta de Designers em colunas e datas corrigidas!",
-      resumo: "Agora você organiza todo o mês de cada cliente em Planejamentos com subtarefas e progresso automático, distribui a fila visualmente na nova Pauta Designers e trabalha com prioridade, horário de prazo e datas corrigidas.",
-      itens: [
-        { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Planejamentos", titulo: "Planejamentos mensais com subtarefas e barra de progresso", texto: "Crie planejamentos no padrão MÊS - CLIENTE (ou gere o mês inteiro em 1 clique a partir da Carteira ativa já vinculado ao Social Media), adicione novas subtarefas ao longo do mês e acompanhe a porcentagem concluída agrupada por responsável — mantendo o quadro Kanban limpo, exibindo apenas as subtarefas." },
-        { emoji: "🎨", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Pauta Designers", titulo: "Nova visão Pauta Designers com colunas por designer", texto: "Visualize todas as subtarefas separadas por Diretor de Arte, com destaque vermelho para peças em PARA ALTERAÇÃO, filtros rápidos (Todas ativas, Na fila do DA e Para alteração) e arraste cards entre colunas para redistribuir a pauta na hora." },
-        { emoji: "⚑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Prioridade, horário no prazo, tags coloridas e contador de alterações", texto: "Defina prioridade (Urgente, Alta, Normal ou Baixa) e horário opcional no prazo interno com aviso visual de atraso ou entregas do dia, além de tags coloridas por cliente e selos automáticos de alteração (alteração, 2ª alteração)." },
-        { emoji: "🛠️", destaque: false, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Correção nas datas da peça e prazos internos", texto: "Corrigido o bug que fazia a Data da peça aparecer como pendente (“Falta no padrão: Data da peça”) ou voltar em branco ao reabrir o card após salvar, destravando o envio para Direção de arte e garantindo a atualização do nome padronizado." },
-      ]
-    },
-    {
-      id: "2026-12-17-v4",
-      versao: "Edição #13",
-      data: "17/12/2026",
-      dataCurta: "17 dez 2026",
-      tituloCurto: "Chegou o Chat Interno da Central!",
-      titulo: "Novo Chat Interno em tempo real: canais gerais, grupos por cargo, grupos personalizados, clientes, DMs e mensagens de áudio!",
-      resumo: "Agora toda a comunicação da equipe acontece direto dentro da Central Quinze — sem precisar alternar abas! Clique no ícone 💬 ao lado do sininho em qualquer tela (ou aperte Alt+C) para abrir o chat.",
-      itens: [
-        { emoji: "💬", destaque: true, area: "geral", abas: [], onde: "Topo de qualquer tela › 💬 (ou Alt+C)", titulo: "Gaveta rápida de chat sempre à mão, em tempo real", texto: "Abra e feche o chat sem perder o que estava fazendo na Carteira, no Kanban ou nas Peças. Mensagens chegam na hora, com indicador de quem está online, aviso de “digitando…” e contador numérico de não lidas." },
-        { emoji: "👥", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Barra lateral", titulo: "Grupo Geral, grupos por cargo, grupos personalizados, clientes e conversas 1 a 1", texto: "Converse no #Geral, nos canais de cada cargo (Atendimento, Social media, Direção de arte e Gestão), nos canais criados automaticamente para cada cliente da Carteira, em grupos personalizados (crie, edite, adicione ou remova participantes) ou em conversas individuais." },
-        { emoji: "🎙️", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Caixa de mensagem", titulo: "Envio de áudios gravados na hora, prints com Ctrl+V e anexos", texto: "Grave mensagens de áudio direto pelo microfone (com player 1x, 1.5x e 2x), cole prints da tela com Ctrl+V ou envie imagens, vídeos curtos e documentos — tudo protegido para a equipe." },
-        { emoji: "🔥", destaque: false, area: "geral", abas: [], onde: "Chat Interno › Mensagens", titulo: "Reações com qualquer emoji, respostas citadas, @menções e busca", texto: "Reaja às mensagens com qualquer emoji, responda citando mensagens específicas, mencione colegas com @, silencie canais quando quiser foco e pesquise palavras em todo o histórico." },
-        { emoji: "🔔", destaque: false, area: "geral", abas: [], onde: "Topo da tela › 💬 e 🔔", titulo: "Notificações inteligentes sem excesso de barulho", texto: "O botão 💬 mostra o total de não lidas (vermelho quando há mensagem direta ou @menção, azul para canais comuns) e só avisa no sininho 🔔 quando alguém falar com você no privado ou mencionar você." },
-      ]
-    },
-    {
-      id: "2026-12-17-v3",
-      versao: "Edição #12",
-      data: "17/12/2026",
-      dataCurta: "17 dez 2026",
-      tituloCurto: "Reações, seletor de emojis e novas notificações",
-      titulo: "Agora dá para reagir com qualquer emoji, usar seletor de emojis nos campos de texto e receber alertas de Kanban, Peças e Suporte!",
-      resumo: "Trouxemos o clima colaborativo do Discord para Aprovação de Peças com reações de qualquer emoji, seletor completo em português nas caixas de texto (Peças, Kanban, Avisos e Suporte) e ampliamos o sininho de notificações.",
-      itens: [
-        { emoji: "🔥", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Reações com qualquer emoji nas peças e em cada comentário", texto: "Curtiu uma arte ou comentário de um colega? Clique no ícone de carinha + para escolher um dos 16 emojis rápidos ou abra “+ Mais emojis…” para buscar qualquer emoji em português, ver quem reagiu e acompanhar o resumo na visão em grade." },
-        { emoji: "😊", destaque: true, area: "geral", abas: [], onde: "Peças, Kanban, Avisos e Suporte", titulo: "Botão de seletor de emojis em português nas caixas de texto", texto: "Não precisa decorar atalhos de teclado: clique no ícone de carinha ao lado de comentários, legendas no Kanban, comunicados de Avisos e chamados de Suporte para buscar e inserir emojis direto onde está o cursor." },
-        { emoji: "💬", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Comentários liberados também em peças aprovadas", texto: "Agora você pode elogiar, comentar ou @mencionar colegas mesmo depois de a peça já estar aprovada — sem alterar o status de aprovação." },
-        { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Alertas automáticos de atribuição, Direção de arte e aprovação do cliente", texto: "Quando uma tarefa é atribuída a você, enviada para Direção de arte, devolvida com ajuste ou aprovada pelo cliente, o sininho avisa na hora com atalho direto para o Kanban." },
-        { emoji: "📤", destaque: false, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila", titulo: "Notificação de novas peças e novas versões para aprovadores", texto: "Ao enviar uma peça ou nova versão para a fila, os aprovadores selecionados (ou a coordenação/gestão quando não houver seleção específica) recebem um alerta no sininho — que desaparece sozinho assim que a peça é decidida." },
-        { emoji: "🛠️", destaque: false, area: "geral", abas: [], onde: "Suporte e Painel Dev", titulo: "Avisos de novos chamados e respostas do suporte", texto: "Chamados abertos ou reabertos notificam a equipe técnica, e toda mudança de status ou resposta no seu chamado aparece direto no sininho." },
-        { emoji: "🔔", destaque: true, area: "geral", abas: [], onde: "Topo de todas as telas › 🔔", titulo: "Contador numérico mais visível e botão “Marcar tudo como lido”", texto: "O indicador do sininho ficou maior e mais nítido para mostrar a quantidade exata de itens não lidos, e agora o topo do painel tem o botão “Marcar tudo como lido” para limpar atualizações e menções de uma vez (mantendo avisos obrigatórios e repasses pendentes)." }
-      ]
-    },
-    {
-      id: "2026-12-14-v2",
-      versao: "Edição #11",
-      data: "14/12/2026",
-      dataCurta: "14 dez 2026",
-      tituloCurto: "Clima de Natal na Central Quinze",
-      titulo: "A Central Quinze entrou no clima de Natal — com visual festivo leve e controle para reduzir ou desativar!",
-      resumo: "Preparamos uma ambientação natalina sutil e leve para o fim de ano, sem interferir nas cores nem no ritmo do seu trabalho — e com opção em 1 clique para escolher o nível dos efeitos.",
-      itens: [
-        { emoji: "🎄", destaque: true, area: "geral", abas: [], onde: "Login, Módulos e Cabeçalho", titulo: "Luzinhas natalinas, gorrinho no logo e neve suave", texto: "O topo das telas ganhou um fio delicado de luzinhas coloridas, o logo da Quinze e o avatar da tela inicial receberam um gorrinho de Papai Noel e flocos leves caem suavemente tanto na tela inicial quanto dentro dos módulos." },
-        { emoji: "🌲", destaque: true, area: "geral", abas: [], onde: "Tela de Login e Módulos", titulo: "Cenário natalino no painel da Quinze", texto: "O painel azul da tela inicial recebeu uma silhueta discreta de pinheirinhos e colinas nevadas, harmonizando com o visual da Central nos temas claro e escuro." },
-        { emoji: "❄️", destaque: true, area: "geral", abas: [], onde: "Topo da Home e Menu do Perfil", titulo: "Botão para reduzir ou desativar os efeitos", texto: "Prefere a tela mais calma ou sem enfeites? Clique no botão 🎄 na tela inicial (junto a Novidades, Notificações e Tema) ou abra o menu do seu avatar dentro dos módulos para alternar entre Completo, Reduzido (sem animações) e Desativado." }
-      ]
-    },
-    {
-      id: "2026-12-14-v1",
+      id: "2026-12-17",
       versao: "Edição #10",
-      data: "14/12/2026",
-      dataCurta: "14 dez 2026",
-      tituloCurto: "Repasse no Meu to-do e destaque em Peças",
-      titulo: "Meu to-do agora permite repassar atividades com aceite e Peças destaca materiais com alteração solicitada!",
-      resumo: "Atendemos duas melhorias pedidas pela equipe: repasse de tarefas entre colegas com notificação de aceite/recusa e contorno amarelo nos materiais aguardando ajuste.",
+      data: "17/12/2026",
+      dataCurta: "17 dez 2026",
+      tituloCurto: "Chegou o Chat Interno, reações com emoji e novas notificações!",
+      titulo: "Novo Chat Interno em tempo real, reações e seletor de emojis em toda a Central e alertas ampliados no Sininho!",
+      resumo: "Toda a comunicação da equipe passou a acontecer dentro da Central Quinze (ícone 💬 ou Alt+C), junto com reações de qualquer emoji nas Peças, seletor de emojis em português e alertas automáticos de Kanban, Peças e Suporte.",
       itens: [
-        { emoji: "🤝", destaque: true, area: "operacao", abas: ["tarefas"], onde: "Agenda e Tarefas › Meu to-do", titulo: "Repasse de atividades para outro responsável com confirmação", texto: "Ao editar (ou criar) uma atividade no Meu to-do, agora você pode escolher outro colega como responsável. A pessoa convidada recebe uma notificação no sininho, em pop-up e no topo do Meu to-do para aceitar ou recusar." },
-        { emoji: "🔔", destaque: true, area: "operacao", abas: ["tarefas"], onde: "Sininho › Notificações e Meu to-do", titulo: "Retorno automático de aceite, recusa ou cancelamento", texto: "Enquanto o colega não responde, a atividade segue visível com você sinalizada como aguardando aceite (e pode ser cancelada). Ao aceitar, ela migra para o Meu to-do dele e você recebe confirmação; se recusar, ela permanece com você junto do motivo informado." },
-        { emoji: "🟡", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Contorno amarelo também para materiais com alteração solicitada", texto: "Peças com alteração solicitada agora exibem o mesmo contorno esquerdo amarelo dos materiais pendentes — tanto na revisão detalhada quanto na visão em grade — para sinalizar rapidamente o que pede atenção." }
-      ]
+        { emoji: "💬", destaque: true, area: "geral", abas: [], onde: "Topo de qualquer tela › 💬 (ou Alt+C)", titulo: "Chat Interno em tempo real com canais, grupos por cargo, clientes e DMs", texto: "Abra e feche a gaveta do chat sem sair da sua tela. Converse no #Geral, nos canais de cada cargo, nos canais criados automaticamente para cada cliente da Carteira, em grupos personalizados ou em mensagens diretas 1 a 1, com indicador de quem está online e aviso de “digitando…”." },
+        { emoji: "🎙️", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Caixa de mensagem", titulo: "Áudios gravados na hora, prints com Ctrl+V, reações, respostas e busca", texto: "Grave mensagens de áudio direto pelo microfone (com velocidade 1x, 1.5x e 2x), cole prints da tela com Ctrl+V ou envie arquivos, reaja às mensagens com qualquer emoji, cite respostas, mencione colegas com @ e pesquise no histórico." },
+        { emoji: "🔥", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Reações com qualquer emoji e comentários liberados em peças aprovadas", texto: "Reaja às artes e comentários com emojis rápidos ou buscando qualquer emoji em português, veja quem reagiu na grade e continue comentando ou @mencionando colegas mesmo depois de a peça estar aprovada." },
+        { emoji: "🔔", destaque: true, area: "geral", abas: [], onde: "Topo de todas as telas › 🔔 e 💬", titulo: "Notificações mais claras com contador reforçado e “Marcar tudo como lido”", texto: "O indicador do sininho ficou maior e mais visível, ganhou botão para limpar atualizações em 1 clique e mostra alertas inteligentes do Chat apenas para mensagens diretas e @menções." },
+        { emoji: "😊", area: "geral", abas: [], onde: "Peças, Kanban, Avisos e Suporte", titulo: "Botão de seletor de emojis em português nas caixas de texto", texto: "Clique no ícone de carinha ao lado de comentários, legendas no Kanban, comunicados de Avisos e chamados de Suporte para buscar e inserir emojis direto onde está o cursor." },
+        { emoji: "📋", area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Alertas automáticos de atribuição, Direção de arte e aprovação do cliente", texto: "Quando uma tarefa é atribuída a você, enviada para Direção de arte, devolvida com ajuste ou aprovada pelo cliente, o sininho avisa na hora com atalho direto para o Kanban." },
+        { emoji: "📤", area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila", titulo: "Notificação de novas peças e novas versões para aprovadores", texto: "Ao enviar uma peça ou nova versão para a fila, os aprovadores selecionados (ou a coordenação/gestão) recebem um alerta no sininho que desaparece sozinho assim que a peça é decidida." },
+        { emoji: "🛠️", area: "geral", abas: [], onde: "Suporte e Painel Dev", titulo: "Avisos de novos chamados e respostas do suporte", texto: "Chamados abertos ou reabertos notificam a equipe técnica, e toda mudança de status ou resposta no seu chamado aparece direto no sininho." },
+      ],
     },
     {
-      id: "2026-12-09-v1",
+      id: "2026-12-14",
       versao: "Edição #09",
+      data: "14/12/2026",
+      dataCurta: "14 dez 2026",
+      tituloCurto: "Repasse no Meu to-do, destaque em Peças e clima de Natal",
+      titulo: "Meu to-do ganhou repasse com aceite, Peças destaca materiais em alteração e a Central entrou no clima de Natal!",
+      resumo: "Atendemos melhorias pedidas pela equipe no Meu to-do e em Aprovação de Peças, e trouxemos uma ambientação natalina leve com opção para reduzir ou desativar em 1 clique.",
+      itens: [
+        { emoji: "🤝", destaque: true, area: "operacao", abas: ["tarefas"], onde: "Agenda e Tarefas › Meu to-do", titulo: "Repasse de atividades para outro responsável com aceite ou recusa", texto: "Ao criar ou editar uma atividade no Meu to-do, escolha outro colega como responsável. A pessoa recebe um convite no sininho e no topo do Meu to-do para aceitar (migrando a tarefa) ou recusar com motivo, mantendo você informado de cada retorno." },
+        { emoji: "🟡", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Contorno amarelo também para materiais com alteração solicitada", texto: "Peças com alteração solicitada agora exibem o mesmo contorno esquerdo amarelo dos materiais pendentes — tanto na revisão detalhada quanto na visão em grade — para sinalizar rapidamente o que pede atenção." },
+        { emoji: "🎄", destaque: true, area: "geral", abas: [], onde: "Tela inicial, Módulos e Menu do Perfil", titulo: "Ambientação de Natal leve com controle de intensidade", texto: "A Central ganhou luzinhas delicadas, gorrinho no logo, cenário natalino no painel inicial e neve suave nos temas claro e escuro — com botão 🎄 para alternar entre Completo, Reduzido ou Desativado quando preferir." },
+      ],
+    },
+    {
+      id: "2026-12-09",
+      versao: "Edição #08",
       data: "09/12/2026",
       dataCurta: "09 dez 2026",
       tituloCurto: "Nova aba Relatórios no Financeiro",
@@ -525,41 +470,28 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
       itens: [
         { emoji: "📊", destaque: true, area: "administrativo", abas: ["relatorios"], onde: "Financeiro › Relatórios", titulo: "Resumo financeiro completo por período", texto: "Veja receitas, despesas (com destaque para o peso de pessoal), resultado líquido, margem, caixa realizado e inadimplência por mês, trimestre, semestre, ano ou competência personalizada." },
         { emoji: "👥", destaque: true, area: "administrativo", abas: ["relatorios"], onde: "Financeiro › Relatórios", titulo: "Desempenho de cada pessoa no Kanban", texto: "Acompanhe peças entregues (online e offline), tarefas em andamento, recusas internas e do cliente, taxa de aprovação de primeira e cumprimento de prazos por profissional — filtrando por Direção de arte, Responsável ou todos os papéis." },
-        { emoji: "📄", destaque: true, area: "administrativo", abas: ["relatorios"], onde: "Financeiro › Relatórios", titulo: "Exportação em PDF executivo e planilha CSV", texto: "Com um clique você baixa o relatório consolidado em PDF com o logo da Quinze ou exporta a planilha em CSV para abrir direto no Excel." }
-      ]
+        { emoji: "📄", destaque: true, area: "administrativo", abas: ["relatorios"], onde: "Financeiro › Relatórios", titulo: "Exportação em PDF executivo e planilha CSV", texto: "Com um clique você baixa o relatório consolidado em PDF com o logo da Quinze ou exporta a planilha em CSV para abrir direto no Excel." },
+      ],
     },
     {
-      id: "2026-12-07-v2",
-      versao: "Edição #08",
-      data: "07/12/2026",
-      dataCurta: "07 dez 2026",
-      tituloCurto: "Nova Fila de aprovação e Envio remodelados",
-      titulo: "Fila de aprovação e Envio ganharam visual novo: carrossel real, comparador de versões e preview ordenável!",
-      resumo: "Deixamos a revisão e o envio de materiais muito mais leves, diretos e agradáveis de usar — com foco total na arte e menos rolagem no dia a dia.",
-      itens: [
-        { emoji: "🎨", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Barra limpa de status, busca rápida e visão em Grade", texto: "Os filtros agora ficam em uma barra enxuta com contagem real por status (Todas, Pendentes, Aprovadas, Alteração e Reprovadas), busca instantânea por peça ou cliente e botão para alternar entre Revisão Detalhada (padrão) e Grade compacta." },
-        { emoji: "🖼️", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Cartão da peça", titulo: "Carrossel navegável, legenda copiável e visual mais leve", texto: "Peças com várias imagens agora abrem em carrossel real com tira de miniaturas e destaque automático da redação por página, além do botão “Copiar legenda” em 1 clique e barra de decisão mais elegante." },
-        { emoji: "⇄", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Peças reenviadas (v2+)", titulo: "Comparador lado a lado entre versões", texto: "Quando uma peça recebe uma nova versão, o botão “Comparar com v1” coloca a versão anterior e a atual lado a lado já exibindo no topo o ajuste que havia sido solicitado." },
-        { emoji: "📤", area: "pecas", abas: ["envio"], onde: "Aprovação de Peças › Envio", titulo: "Miniaturas antes de enviar, ordem das lâminas e Ctrl+V", texto: "Ao anexar um carrossel, você já vê as miniaturas numeradas e pode ajustar a ordem das páginas antes de enviar — e também dá para colar imagens direto com Ctrl+V e acompanhar no topo as suas peças com pedido de ajuste." }
-      ]
-    },
-    {
-      id: "2026-12-07-v1",
+      id: "2026-12-07",
       versao: "Edição #07",
       data: "07/12/2026",
       dataCurta: "07 dez 2026",
-      tituloCurto: "Cadastro único de clientes com Briefing integrado",
-      titulo: "Chegou o Cadastro único de clientes: dados, contatos, links, Briefing e Contratos no mesmo lugar!",
-      resumo: "Chega de procurar dados de um cliente em vários lugares! Agora cada cliente tem uma ficha completa e única conectada à Carteira, ao Onboarding, aos Contratos e ao Kanban.",
+      tituloCurto: "Cadastro único de clientes com Briefing + nova Fila de aprovação",
+      titulo: "Cadastro único de clientes com Briefing integrado e Fila de aprovação/Envio de cara nova!",
+      resumo: "Unificamos todos os dados, contatos, Briefing e Contratos de cada cliente em uma ficha única e remodelamos Aprovação de Peças com carrossel real, comparador de versões e visão em grade.",
       itens: [
-        { emoji: "🏢", destaque: true, area: "atendimento", abas: ["briefings", "cli"], onde: "Atendimento › Cadastro de clientes", titulo: "Ficha única com dados cadastrais, contatos e links", texto: "Reunimos razão social, CNPJ/CPF, endereço, contatos separados (Decisor, Aprovação de peças e Financeiro), responsáveis e links (Instagram, Drive e apenas o link do documento de acessos, sem senhas). Os clientes atuais já foram trazidos automaticamente!" },
-        { emoji: "📝", destaque: true, area: "atendimento", abas: ["briefings"], onde: "Atendimento › Cadastro de clientes › Briefing", titulo: "Ficha de Briefing agora mora dentro do Cadastro do cliente", texto: "As 9 seções do Briefing, a organização por IA e o histórico de versões agora ficam na aba Briefing dentro da própria ficha do cliente — e a aba mensal passou a se chamar Carteira com atalho rápido para abrir a ficha." },
+        { emoji: "🏢", destaque: true, area: "atendimento", abas: ["briefings", "cli"], onde: "Atendimento › Cadastro de clientes", titulo: "Ficha única com dados cadastrais, contatos, links e Briefing integrado", texto: "Reunimos razão social, CNPJ/CPF, endereço, contatos separados, links e as 9 seções do Briefing (com IA e histórico de versões) na mesma ficha — conectada à Carteira, Onboarding, Contratos e Kanban." },
+        { emoji: "🎨", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila e Envio", titulo: "Barra limpa de status, busca rápida e visão em Grade", texto: "Os filtros agora ficam em uma barra enxuta com contagem real por status (Todas, Pendentes, Aprovadas, Alteração e Reprovadas), busca instantânea por peça ou cliente e alternância entre Revisão Detalhada e Grade compacta." },
+        { emoji: "🖼️", destaque: true, area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Cartão da peça", titulo: "Carrossel navegável, legenda copiável e comparador entre versões", texto: "Peças com várias imagens abrem em carrossel com tira de miniaturas, redação por página, botão “Copiar legenda” em 1 clique e comparador lado a lado entre a versão anterior e a nova." },
         { emoji: "🔐", destaque: true, area: "administrativo", abas: ["clientes_adm", "contratos"], onde: "Administrativo › Clientes e Contratos", titulo: "Nova aba Clientes no Administrativo + Comercial exclusivo da Gestão", texto: "A Gestão agora acessa o cadastro completo direto no Administrativo, com dados comerciais, propostas e contratos vinculados (que continuam ocultos para os demais perfis)." },
-        { emoji: "🔗", area: "atendimento", abas: ["onb", "cli"], onde: "Onboarding, Carteira e Contratos", titulo: "Tudo apontando para o mesmo cliente", texto: "O Onboarding já preenche o Cadastro automaticamente ao anexar ou ler o contrato, e Contratos e Carteira agora apontam para o mesmo cliente com atalhos diretos entre si." }
-      ]
+        { emoji: "📤", area: "pecas", abas: ["envio"], onde: "Aprovação de Peças › Envio", titulo: "Miniaturas antes de enviar, ordem das lâminas e Ctrl+V", texto: "Ao anexar um carrossel, veja as miniaturas numeradas, ajuste a ordem das páginas antes de enviar, cole imagens direto com Ctrl+V e acompanhe no topo as suas peças com pedido de ajuste." },
+        { emoji: "🔗", area: "atendimento", abas: ["onb", "cli"], onde: "Onboarding, Carteira e Contratos", titulo: "Tudo apontando para o mesmo cliente", texto: "O Onboarding já preenche o Cadastro automaticamente ao anexar ou ler o contrato, e Contratos e Carteira agora apontam para o mesmo cliente com atalhos diretos entre si." },
+      ],
     },
     {
-      id: "2026-12-04-v1",
+      id: "2026-12-04",
       versao: "Edição #06",
       data: "04/12/2026",
       dataCurta: "04 dez 2026",
@@ -571,11 +503,11 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
         { emoji: "✨", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban", titulo: "Padrão guiado para Online e Offline + Briefing no card", texto: "Peças online trazem campos por página para carrossel e CTA na legenda; peças offline trazem os 5 campos próprios. O botão “Ver briefing” abre a ficha do cliente sem sair do quadro." },
         { emoji: "🚀", destaque: true, area: "pecas", abas: ["fila", "pecasdash"], onde: "Aprovação de Peças › Fila e Dashboard", titulo: "Integração automática com Aprovação de Peças", texto: "Ao anexar a arte na etapa Direção de arte, a peça vai sozinha para a Fila. Aprovou internamente? Vai para Aprovação do cliente. Voltou para ajuste? Retorna para Direção de arte com o motivo em destaque." },
         { emoji: "📊", area: "pecas", abas: ["pecasdash"], onde: "Aprovação de Peças › Dashboard mensal", titulo: "Entrega oficial da carteira por aprovação do cliente", texto: "O Dashboard mensal passa a exibir a barra oficial de entregas online do Kanban aprovadas pelo cliente em relação aos conteúdos da carteira (peças offline ficam fora do percentual)." },
-        { emoji: "🛡️", area: "atendimento", abas: ["cli"], onde: "Atendimento › Clientes", titulo: "Cuidado extra ao retirar cliente da carteira", texto: "Ao retirar um cliente que ainda tenha tarefas abertas no Kanban, a Central pergunta na hora se elas devem seguir até o fim ou se serão excluídas." }
-      ]
+        { emoji: "🛡️", area: "atendimento", abas: ["cli"], onde: "Atendimento › Clientes", titulo: "Cuidado extra ao retirar cliente da carteira", texto: "Ao retirar um cliente que ainda tenha tarefas abertas no Kanban, a Central pergunta na hora se elas devem seguir até o fim ou se serão excluídas." },
+      ],
     },
     {
-      id: "2026-12-03-v1",
+      id: "2026-12-03",
       versao: "Edição #05",
       data: "03/12/2026",
       dataCurta: "03 dez 2026",
@@ -583,32 +515,32 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
       titulo: "Fila de aprovação agora abre mostrando todas as peças por padrão!",
       resumo: "Ajustamos o filtro inicial da Fila de aprovação para facilitar o acompanhamento completo das peças assim que você abre a tela.",
       itens: [
-        { emoji: "📋", destaque: true, area: "pecas", abas: ["fila"], onde: "Aprovação de Peças › Fila", titulo: "Filtro inicial alterado para “Todas”", texto: "Ao abrir a Fila de aprovação, todas as peças (pendentes, aprovadas, em alteração e reprovadas) já aparecem listadas por padrão, mantendo o filtro de Pendentes disponível sempre que quiser focar só nas pendências." }
-      ]
+        { emoji: "📋", destaque: true, area: "pecas", abas: ["fila"], onde: "Aprovação de Peças › Fila", titulo: "Filtro inicial alterado para “Todas”", texto: "Ao abrir a Fila de aprovação, todas as peças (pendentes, aprovadas, em alteração e reprovadas) já aparecem listadas por padrão, mantendo o filtro de Pendentes disponível sempre que quiser focar só nas pendências." },
+      ],
     },
     {
-      id: "2026-12-02-v1",
+      id: "2026-12-02",
       versao: "Edição #04",
       data: "02/12/2026",
       dataCurta: "02 dez 2026",
       tituloCurto: "Onboarding automático e Carteira ajustada",
       titulo: "Proposta aceita abre o Onboarding sozinha e o contrato já coloca o cliente na Carteira!",
-      resumo: "Menos trabalho repetitivo ao fechar um cliente novo! Hoje automatizamos a passagem de Propostas para o Onboarding, Contratos e Carteira, além de corrigir a carteira de novembro.",
+      resumo: "Menos trabalho repetitivo ao fechar um cliente novo! Automatizamos a passagem de Propostas para o Onboarding, Contratos e Carteira, além de corrigir a carteira de novembro.",
       itens: [
         { emoji: "🚀", destaque: true, area: "atendimento", abas: ["prop", "onb"], onde: "Atendimento › Propostas e Onboarding", titulo: "Proposta aceita abre o Onboarding sozinha", texto: "Ao marcar uma proposta de contrato como Aceita, a Central já cria o Onboarding do cliente com a primeira etapa concluída e libera um botão rápido para abrir o acompanhamento." },
         { emoji: "📄", destaque: true, area: "atendimento", abas: ["onb", "cli"], onde: "Atendimento › Onboarding", titulo: "Contrato assinado já inclui o cliente na Carteira", texto: "Anexou o PDF do contrato assinado? O arquivo vai para Contratos, o cliente entra na Carteira do mês e o Onboarding continua aberto para você concluir boas-vindas, briefing e planejamento." },
         { emoji: "🗂️", area: "atendimento", abas: ["cli"], onde: "Atendimento › Clientes", titulo: "Carteira de novembro corrigida e proteção de ano", texto: "Corrigimos a carteira de novembro (ajustada para 2026) e adicionamos uma confirmação extra ao abrir meses muito distantes, evitando cadastro no ano errado." },
-        { emoji: "🔗", area: "administrativo", abas: ["contratos"], onde: "Administrativo › Contratos", titulo: "Contratos do Onboarding já chegam ligados à Carteira", texto: "Quando o PDF assinado sobe pelo Onboarding, ele já entra em Contratos vinculado ao cliente na Carteira e atualiza na hora a lista de clientes sem contrato." }
-      ]
+        { emoji: "🔗", area: "administrativo", abas: ["contratos"], onde: "Administrativo › Contratos", titulo: "Contratos do Onboarding já chegam ligados à Carteira", texto: "Quando o PDF assinado sobe pelo Onboarding, ele já entra em Contratos vinculado ao cliente na Carteira e atualiza na hora a lista de clientes sem contrato." },
+      ],
     },
     {
-      id: "2026-12-01-v8",
+      id: "2026-12-01",
       versao: "Edição #03",
       data: "01/12/2026",
       dataCurta: "01 dez 2026",
       tituloCurto: "Avisos, Agenda e Tarefas, Briefings e NPS",
       titulo: "Central mais organizada: novo módulo Agenda e Tarefas, Avisos, Briefings e NPS ligado à carteira!",
-      resumo: "Muita coisa boa chegou hoje! Use o filtro abaixo para ver só o que faz parte da sua rotina ou explorar todas as novidades por setor.",
+      resumo: "Muita coisa boa chegou! Use o filtro abaixo para ver só o que faz parte da sua rotina ou explorar todas as novidades por setor.",
       itens: [
         { emoji: "📅", destaque: true, area: "operacao", abas: ["tarefas", "pendencias", "agenda", "relatorio20h"], onde: "Tela inicial › Agenda e Tarefas", titulo: "Novo módulo Agenda e Tarefas", texto: "Separamos a rotina diária do Atendimento! Agora Meu to-do, Pendências, Agenda e Relatório das 20h têm espaço próprio na tela inicial." },
         { emoji: "🔔", destaque: true, area: "geral", onde: "Topo da tela › 🔔", titulo: "Sininho de notificações em toda a Central", texto: "O sininho agora aparece também na tela inicial e reúne avisos da gestão, menções em peças e alertas do dia a dia em um só lugar." },
@@ -624,11 +556,11 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
         { emoji: "🗂️", area: "atendimento", abas: ["cli"], onde: "Atendimento › Clientes", titulo: "Aviso de nova carteira no fim do mês", texto: "No penúltimo dia do mês, a coordenação recebe um pop-up e um lembrete no WhatsApp para conferir a carteira do mês seguinte." },
         { emoji: "📢", area: "administrativo", abas: ["avisos"], onde: "Administrativo › Avisos", titulo: "Nova aba Avisos para comunicados", texto: "Cadastre comunicados por equipe ou pessoa com prazo de exibição e acompanhe quem já confirmou leitura." },
         { emoji: "📄", area: "administrativo", abas: ["contratos"], onde: "Administrativo › Contratos", titulo: "Alerta de clientes sem contrato", texto: "Veja quais clientes da carteira estão sem contrato salvo, anexe direto pelo atalho e receba um lembrete toda segunda até zerar a lista." },
-        { emoji: "👤", area: "administrativo", abas: ["pessoal", "ferias", "team", "users"], onde: "Administrativo › Pessoal e Férias", titulo: "Pessoal, Férias, Usuários e Equipe integrados", texto: "Pessoal ganhou Estágio e Freelancer, Férias calcula vencimento e saldo CLT, e Equipe/Usuários puxam direto de Pessoal com bloqueio automático na saída." }
-      ]
+        { emoji: "👤", area: "administrativo", abas: ["pessoal", "ferias", "team", "users"], onde: "Administrativo › Pessoal e Férias", titulo: "Pessoal, Férias, Usuários e Equipe integrados", texto: "Pessoal ganhou Estágio e Freelancer, Férias calcula vencimento e saldo CLT, e Equipe/Usuários puxam direto de Pessoal com bloqueio automático na saída." },
+      ],
     },
     {
-      id: "2026-11-30-unificada",
+      id: "2026-11-30",
       versao: "Edição #02",
       data: "30/11/2026",
       dataCurta: "30 nov 2026",
@@ -641,8 +573,8 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
         { emoji: "🗓️", area: "operacao", abas: ["agenda"], onde: "Agenda e Tarefas › Agenda", titulo: "4 visões (Mês, Semana, Dia e Lista) e 7 dias", texto: "Grade limpa de domingo a sábado, resumo ao vivo do dia, categorias coloridas e botão rápido para entrar em reuniões online." },
         { emoji: "⚠️", area: "operacao", abas: ["agenda"], onde: "Agenda e Tarefas › Agenda", titulo: "Aviso de conflito de horário", texto: "A Central avisa na hora se alguém já tiver outro compromisso no mesmo horário, além de trazer filtros e agendas externas." },
         { emoji: "🟣", area: "operacao", abas: ["tarefas"], onde: "Agenda e Tarefas › Meu to-do", titulo: "Prioridade Urgente no Meu to-do", texto: "As tarefas ganharam a opção Urgente em roxo, que aparece no topo da fila para resolver o que precisa de atenção imediata." },
-        { emoji: "🧭", area: "geral", onde: "Todos os módulos", titulo: "Mesmo cabeçalho e menu da conta em toda a Central", texto: "Todos os módulos agora seguem o mesmo visual, com abas confortáveis e menu da conta logo abaixo do seu nome." }
-      ]
+        { emoji: "🧭", area: "geral", onde: "Todos os módulos", titulo: "Mesmo cabeçalho e menu da conta em toda a Central", texto: "Todos os módulos agora seguem o mesmo visual, com abas confortáveis e menu da conta logo abaixo do seu nome." },
+      ],
     },
     {
       id: "2026-11-27",
@@ -658,9 +590,9 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
         { emoji: "✅", area: "operacao", abas: ["tarefas"], onde: "Agenda e Tarefas › Meu to-do", titulo: "“Minhas tarefas” agora é “Meu to-do”", texto: "Nome novo no menu e no resumo das 20h no WhatsApp para separar sua lista pessoal das tarefas de produção." },
         { emoji: "💛", area: "atendimento", abas: ["npsmedia", "reclamacoes"], onde: "Atendimento › NPS e Reclamações", titulo: "NPS e Reclamações dentro de Atendimento", texto: "Trouxemos NPS Média e Reclamações para dentro de Atendimento, deixando tudo sobre clientes no mesmo lugar." },
         { emoji: "🚀", area: "pecas", abas: ["fila", "envio"], onde: "Aprovação de Peças › Fila", titulo: "Aprovação de Peças mais direta", texto: "Botões maiores e mais claros para aprovar, pedir ajuste e reprovar com mais velocidade na fila." },
-        { emoji: "🧹", area: "administrativo", onde: "Administrativo", titulo: "Administrativo mais enxuto", texto: "Tiramos Assinatura de documentos do menu para deixar só o que a equipe usa no dia a dia, mantendo os arquivos antigos guardados." }
-      ]
-    }
+        { emoji: "🧹", area: "administrativo", onde: "Administrativo", titulo: "Administrativo mais enxuto", texto: "Tiramos Assinatura de documentos do menu para deixar só o que a equipe usa no dia a dia, mantendo os arquivos antigos guardados." },
+      ],
+    },
   ];
   const qs = new URLSearchParams(location.search);
   const next = qs.get("next");
@@ -863,10 +795,14 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   function novidadeMaisRecente(){
     return NOVIDADES[0] || null;
   }
+  function marcadorNovidade(rec){
+    if (!rec) return "";
+    return rec.revisao ? `${rec.id}#r${rec.revisao}` : rec.id;
+  }
   function temNovidadeNaoLida(){
     const rec = novidadeMaisRecente();
     if (!rec) return false;
-    try { return localStorage.getItem(chaveNovidades()) !== rec.id; } catch { return true; }
+    try { return localStorage.getItem(chaveNovidades()) !== marcadorNovidade(rec); } catch { return true; }
   }
   function atualizarBotaoNovidades(){
     const btn = $("#homeNovBtn"), dot = $("#homeNovDot");
@@ -906,7 +842,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
       list.innerHTML = NOVIDADES.map((n, idx) => {
         const sel = rec && n.id === rec.id;
         return `<button type="button" class="nov-ver-item${sel ? " is-sel" : ""}" data-nov-id="${esc(n.id)}" role="tab" aria-selected="${sel ? "true" : "false"}">
-          <div class="nov-ver-top"><span class="nov-ver-tag">${esc(n.versao || `Edição #${NOVIDADES.length - idx}`)}</span>${idx === 0 ? `<span class="nov-ver-new">Novo</span>` : ""}</div>
+          <div class="nov-ver-top"><span class="nov-ver-tag">${esc(n.versao || `Edição #${NOVIDADES.length - idx}`)}</span>${idx === 0 ? `<span class="nov-ver-new">Mais recente</span>` : ""}</div>
           <div class="nov-ver-title">${esc(n.tituloCurto || n.titulo)}</div>
           <div class="nov-ver-date">${esc(n.dataCurta || n.data)}</div>
         </button>`;
@@ -953,7 +889,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     }
 
     box.innerHTML = `<div class="nov-hero">
-      <div class="nov-meta">${ehMaisRecente ? `<span class="nov-badge">✨ Mais recente</span>` : `<span class="nov-badge">${esc(rec.versao || "Edição anterior")}</span>`}<span class="nov-date">${esc(rec.data)}</span></div>
+      <div class="nov-meta">${ehMaisRecente ? `<span class="nov-badge">✨ Mais recente</span><span class="nov-date">${esc(rec.versao)} · ${esc(rec.data)}</span>` : `<span class="nov-badge">${esc(rec.versao || "Edição anterior")}</span><span class="nov-date">${esc(rec.data)}</span>`}</div>
       <h4>${esc(rec.titulo)}</h4>
       ${rec.resumo ? `<p class="nov-sum">${esc(rec.resumo)}</p>` : ""}
     </div>
@@ -981,7 +917,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
     novFiltro = "mim";
     renderNovidades();
     const rec = novidadeMaisRecente();
-    if (rec) { try { localStorage.setItem(chaveNovidades(), rec.id); } catch {} }
+    if (rec) { try { localStorage.setItem(chaveNovidades(), marcadorNovidade(rec)); } catch {} }
     atualizarBotaoNovidades();
     const dlg = $("#novDlg");
     if (!dlg) return;
@@ -1000,7 +936,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   $("#novClose")?.addEventListener("click", fecharNovidades);
   $("#novOk")?.addEventListener("click", fecharNovidades);
   $("#novDlg")?.addEventListener("click", ev => { if (ev.target === $("#novDlg")) fecharNovidades(); });
-  window.__qzNovidades = { NOVIDADES, chaveNovidades, temNovidadeNaoLida, atualizarBotaoNovidades, selecionarNovidade, filtrarNovidades, abrirNovidades, fecharNovidades };
+  window.__qzNovidades = { NOVIDADES, chaveNovidades, marcadorNovidade, temNovidadeNaoLida, atualizarBotaoNovidades, selecionarNovidade, filtrarNovidades, abrirNovidades, fecharNovidades };
 
   fetch("/api/me", {credentials:"same-origin"}).then(r => {
     if (r.ok) showHome();
