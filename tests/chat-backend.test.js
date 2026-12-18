@@ -343,14 +343,15 @@ test("rotas de api/_chat.js cobrem grupos, DMs, mensagens, reações, menções 
   const uEdu = { login: "edu", nome: "Eduardo", funcao: "mestre" };
   const uArtur = { login: "artur", nome: "Artur", funcao: "diretor_arte" };
 
-  // 1. Listar canais para Ana (deve ver geral, eq:atendimento, cli:ipp; NÃO eq:diretor_arte)
+  // 1. Listar canais para Ana (deve ver geral e eq:atendimento; NÃO eq:diretor_arte nem canais de cliente)
   const rCanaisAna = criarResMock();
   await rotas.canais(uAna, { method: "GET" }, rCanaisAna);
   assert.equal(rCanaisAna.statusCode, 200);
   const idsAna = rCanaisAna.body.canais.map(c => c.id);
   assert.ok(idsAna.includes("geral"));
   assert.ok(idsAna.includes("eq:atendimento"));
-  assert.ok(idsAna.includes("cli:ipp"));
+  assert.ok(!idsAna.includes("cli:ipp"));
+  assert.ok(!rCanaisAna.body.canais.some(c => c.tipo === "cliente"));
   assert.ok(!idsAna.includes("eq:diretor_arte"));
 
   // Mestre vê todos os grupos de cargo

@@ -74,7 +74,7 @@ export const MODULOS = [
   { id: "briefings", modulo: "atendimento", nome: "Cadastro de clientes", ordem: 25, funcoes: TODOS, arquivo: "/modulos/clientes.js", colecoes: [] },
 
   // Agenda e Tarefas (id: operacao): dados continuam em m/atendimento/... e tabelas SQL próprias, só pela /api/m.
-  { id: "tarefas", modulo: "operacao", nome: "Meu to-do", ordem: 10, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/tarefas.js", colecoes: [],
+  { id: "tarefas", modulo: "operacao", nome: "Meu to-do", ordem: 10, funcoes: TODOS, arquivo: "/modulos/tarefas.js", colecoes: [],
     card: { titulo: "Meu to-do", texto: "Lista pessoal, não é tarefa de produção · relatório das 20h" } },
   { id: "kanban", modulo: "operacao", nome: "Kanban", ordem: 15, funcoes: TODOS, arquivo: "/modulos/kanban.js", colecoes: [],
     card: { titulo: "Tarefas · Kanban", texto: "Fluxo de produção em 6 colunas integrado à Aprovação de Peças" } },
@@ -83,7 +83,7 @@ export const MODULOS = [
   { id: "agenda", modulo: "operacao", nome: "Agenda", ordem: 30, funcoes: TODOS, arquivo: "/modulos/agenda.js", colecoes: [] },
   { id: "relatorio20h", modulo: "operacao", nome: "Relatório das 20h", ordem: 90, funcoes: ["mestre", "gestao", "coordenador"], arquivo: "/modulos/tarefas.js", colecoes: [] },
   // Aprovação de peças: dados em m/pecas/..., só pela /api/m.
-  { id: "envio", modulo: "pecas", nome: "Envio", ordem: 10, funcoes: ["mestre", "gestao", "coordenador", "diretor_arte"], arquivo: "/modulos/pecas.js", colecoes: [] },
+  { id: "envio", modulo: "pecas", nome: "Envio", ordem: 10, funcoes: TODOS, livre: true, arquivo: "/modulos/pecas.js", colecoes: [] },
   { id: "fila", modulo: "pecas", nome: "Fila de aprovação", ordem: 20, funcoes: TODOS, livre: true, arquivo: "/modulos/pecas.js", colecoes: [] },
   { id: "pecasdash", modulo: "pecas", nome: "Dashboard mensal", ordem: 30, funcoes: ["mestre", "gestao", "coordenador", "atendimento", "social"], livre: true, arquivo: "/modulos/pecas.js", colecoes: [] },
   // Instrução 10: "Dados consolidados" saiu do Atendimento (mesmo id, mesmos dados em producao/).
@@ -100,7 +100,7 @@ export const MODULOS = [
   { id: "team", modulo: "administrativo", nome: "Equipe e ajustes", ordem: 49, funcoes: GESTAO, grupo: "Equipe",
     colecoes: ["meses/", "config/geral"] },
   { id: "users", modulo: "administrativo", nome: "Usuários", ordem: 50, funcoes: GESTAO, grupo: "Equipe",
-    colecoes: [] },
+    arquivo: "/modulos/usuarios.js", colecoes: [] },
   // Instrução 09: POPs em m/administrativo/pops e pop_versoes, só pela /api/m?r=pop/... (edição só do Mestre).
   { id: "pop", modulo: "administrativo", nome: "POP operacional", ordem: 60, funcoes: GESTAO, arquivo: "/modulos/pop.js", colecoes: [] },
   // Avisos pop-up da gestão (tabelas SQL avisos e avisos_leituras, só pela /api/m?r=avi/...).
@@ -150,48 +150,95 @@ export function perfilDe(u) {
   return f || "personalizado";
 }
 export const ehGestao = u => ["mestre", "gestao"].includes(perfilDe(u));
-// Envio de peças: proibido para Social Media e Atendimento; liberado para Mestre, Gestão, Coordenador, Diretor de Arte ou quem tiver a permissão expressa pode_enviar_pecas.
-export const podeEnviarPecas = u => {
-  if (!u) return false;
-  const p = perfilDe(u);
-  if (["social", "atendimento"].includes(p)) return false;
-  if (["mestre", "gestao", "coordenador", "diretor_arte"].includes(p)) return true;
-  return !!(u.pode_enviar_pecas || u.podeEnviarPecas);
-};
-const ajustarPecas = (u, abas) => { const sem = abas.filter(id => id !== "envio"); return podeEnviarPecas(u) ? [...sem, "envio"] : sem; };
 
-// Abas e módulos que cada perfil fixo recebe (o Personalizado escolhe na mão).
+// Perfis operacionais cujas abas padrão podem ser ajustadas pelo painel Administrativo (Mestre e Gestão mantêm acesso total).
+export const PERFIS_EDITAVEIS = ["coordenador", "atendimento", "social", "diretor_arte"];
+
+// Abas e módulos padrão que cada perfil fixo recebe no código (fallback quando não há override no banco).
 export const FUNCOES = Object.fromEntries(Object.keys(PERFIS).filter(p => p !== "personalizado").map(p => [p, [
   ...MODULOS.filter(m => funcoesDe(m).includes(p) && area(m.modulo)?.funcoes.includes(p)).map(m => m.id),
   ...AREAS.filter(a => a.funcoes.includes(p) && !MODULOS.some(m => m.modulo === a.id)).map(a => a.id),
 ]]));
 export const FUNCOES_NOMES = PERFIS;
 
-// Itens que o Personalizado pode marcar: abas de módulos não restritos (ou marcadas "livre") e módulos sem abas ("em breve").
+// Itens configuráveis pelo painel (matriz de perfis, exceções por usuário e perfil Personalizado):
+// abas de módulos não restritos (ou marcadas "livre") e módulos sem abas ("em breve").
 export const ESCOLHAS = [
   ...MODULOS.filter(m => !area(m.modulo)?.restrito || m.livre).map(m => m.id),
   ...AREAS.filter(a => !a.restrito && !MODULOS.some(m => m.modulo === a.id)).map(a => a.id),
 ];
 
-// Abas efetivas de um usuário (linha da tabela usuarios).
-export function abasDe(u) {
+export function sanitizarAbasConfiguraveis(lista) {
+  if (!Array.isArray(lista)) return [];
+  return [...new Set(lista.map(x => String(x || "").trim()).filter(id => ESCOLHAS.includes(id)))];
+}
+
+export function sanitizarOverridesPerfis(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const p of PERFIS_EDITAVEIS) {
+    if (Array.isArray(raw[p])) {
+      out[p] = sanitizarAbasConfiguraveis(raw[p]);
+    }
+  }
+  return out;
+}
+
+// Matriz efetiva de abas por perfil fixo, mesclando defaults do código com overrides salvos pela Gestão/Mestre.
+export function resolverFuncoes(overridesPerfis = null) {
+  const overrides = sanitizarOverridesPerfis(overridesPerfis);
+  const res = {};
+  for (const [p, padrao] of Object.entries(FUNCOES)) {
+    res[p] = PERFIS_EDITAVEIS.includes(p) && Array.isArray(overrides[p]) ? overrides[p].slice() : padrao.slice();
+  }
+  return res;
+}
+
+// Abas efetivas de um usuário (linha da tabela usuarios + overrides opcionais da matriz de perfis).
+export function abasDe(u, overridesPerfis = null) {
   if (!u) return [];
   const p = perfilDe(u);
-  if (p === "mestre") return ajustarPecas(u, ALL_TABS);
-  if (FUNCOES[p]) return ajustarPecas(u, FUNCOES[p].filter(id => ALL_TABS.includes(id)));
-  return ajustarPecas(u, (u.abas || []).filter(id => ALL_TABS.includes(id) && ESCOLHAS.includes(id)));
+  if (p === "mestre") return ALL_TABS.slice();
+  if (p === "gestao") return FUNCOES.gestao.filter(id => ALL_TABS.includes(id));
+  if (PERFIS_EDITAVEIS.includes(p)) {
+    const base = resolverFuncoes(overridesPerfis)[p] || [];
+    const extras = sanitizarAbasConfiguraveis(u.abas_extras || u.abasExtras || []);
+    const bloq = new Set(sanitizarAbasConfiguraveis(u.abas_bloqueadas || u.abasBloqueadas || []));
+    return [...new Set([...base, ...extras])].filter(id => ALL_TABS.includes(id) && !bloq.has(id));
+  }
+  // Personalizado (ou cargo desconhecido): usa u.abas e mantém compatibilidade com flag legada pode_enviar_pecas.
+  const base = sanitizarAbasConfiguraveis(u.abas || []);
+  if ((u.pode_enviar_pecas || u.podeEnviarPecas) && !base.includes("envio") && ESCOLHAS.includes("envio")) {
+    base.push("envio");
+  }
+  return base.filter(id => ALL_TABS.includes(id));
 }
 
 // Módulos de topo liberados para o usuário.
-export function areasDe(u) {
+export function areasDe(u, overridesPerfis = null) {
   if (!u) return [];
   const p = perfilDe(u);
   if (p === "mestre") return AREAS.map(a => a.id);
-  const comPecas = ids => (podeEnviarPecas(u) && !ids.includes("pecas") ? AREAS.filter(a => a.id === "pecas" || ids.includes(a.id)).map(a => a.id) : ids);
-  if (FUNCOES[p]) return comPecas(AREAS.filter(a => a.funcoes.includes(p)).map(a => a.id));
-  const marcadas = (u.abas || []).filter(id => ESCOLHAS.includes(id));
-  // Uma aba "livre" marcada abre o módulo dela, mesmo restrito.
-  return comPecas(AREAS.filter(a => (!a.restrito && marcadas.includes(a.id)) || MODULOS.some(m => m.modulo === a.id && marcadas.includes(m.id) && (!a.restrito || m.livre))).map(a => a.id));
+  if (p === "gestao") return AREAS.filter(a => a.funcoes.includes("gestao")).map(a => a.id);
+  const abas = abasDe(u, overridesPerfis);
+  return AREAS.filter(a => {
+    const temAbaModulo = MODULOS.some(m => m.modulo === a.id && abas.includes(m.id) && (!a.restrito || m.livre));
+    const areaSemAbas = !a.restrito && !MODULOS.some(m => m.modulo === a.id) && abas.includes(a.id);
+    return temAbaModulo || areaSemAbas;
+  }).map(a => a.id);
+}
+
+// Verifica se o usuário tem acesso efetivo a uma aba específica (respeitando sessão pré-calculada ou calculando na hora).
+export function temAba(u, abaId, overridesPerfis = null) {
+  if (!u || !abaId) return false;
+  if (perfilDe(u) === "mestre") return true;
+  if (Array.isArray(u.abas) && Array.isArray(u.areas)) return u.abas.includes(abaId);
+  return abasDe(u, overridesPerfis).includes(abaId);
+}
+
+// Envio de peças: unificado na aba "envio" (liberada para todos os perfis por padrão e configurável no painel).
+export function podeEnviarPecas(u, overridesPerfis = null) {
+  return temAba(u, "envio", overridesPerfis);
 }
 
 const escrita = m => [...(m.colecoes || []), `m/${m.id}/`];

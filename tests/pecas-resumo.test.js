@@ -254,8 +254,9 @@ test("permissões de peças (podeEnviar, podeDecidir, veTodas, veDash)", () => {
   assert.equal(podeEnviar(mestre), true);
   assert.equal(podeEnviar(coord), true);
   assert.equal(podeEnviar(da), true);
-  assert.equal(podeEnviar(social), false);
-  assert.equal(podeEnviar(atend), false);
+  assert.equal(podeEnviar(social), true);
+  assert.equal(podeEnviar(atend), true);
+  assert.equal(podeEnviar({ funcao: "social", abas_bloqueadas: ["envio"] }), false);
 
   assert.equal(podeDecidir(mestre), true);
   assert.equal(podeDecidir(coord), true);

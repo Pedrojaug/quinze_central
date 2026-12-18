@@ -1,7 +1,7 @@
 // Cadastro único de clientes (Task #24 — Atendimento e Administrativo): rotas /api/m?r=cli/<acao>.
 // Integra dados cadastrais, contatos, responsáveis, links (sem senhas), Ficha de Briefing (#23) e Comercial/Contratos (só Gestão/Mestre).
 import { sql } from "./_lib.js";
-import { perfilDe } from "./_modules.js";
+import { perfilDe, temAba } from "./_modules.js";
 import { listar, usuariosAtivos, auditar } from "./_mdados.js";
 import { corpo, exigirMetodo, erro, negado, ok, quem } from "./_http.js";
 import { statusContrato } from "./_adm.js";
@@ -29,11 +29,8 @@ import {
 } from "./_clientes_regras.js";
 import { sincronizarCadastroClientesExistentes } from "./_clientes_sync.js";
 
-const TODOS_PERFIS = ["mestre", "gestao", "coordenador", "atendimento", "social", "diretor_arte"];
 export const podeAcessarCadastroClientes = u =>
-  TODOS_PERFIS.includes(perfilDe(u)) ||
-  (u?.abas || []).some(a => ["briefings", "clientes_adm", "cli"].includes(a)) ||
-  (u?.areas || []).some(a => ["atendimento", "administrativo"].includes(a));
+  temAba(u, "briefings") || temAba(u, "clientes_adm") || temAba(u, "cli");
 
 function ehErroTabelaAusente(e) {
   return e?.code === "42P01" || /relation ["']?clientes_cadastro["']? does not exist/i.test(String(e?.message || ""));

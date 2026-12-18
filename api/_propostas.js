@@ -1,6 +1,6 @@
 // 01 Atendimento > Propostas (Task #15): registro comercial de propostas em tabela SQL própria.
 import { sql } from "./_lib.js";
-import { perfilDe } from "./_modules.js";
+import { temAba } from "./_modules.js";
 import { novoId, clientesCarteira, auditar } from "./_mdados.js";
 import { hojeSP } from "./_datas.js";
 import { corpo, exigirMetodo, erro, negado, ok, quem } from "./_http.js";
@@ -14,7 +14,7 @@ import {
 } from "./_propostas_regras.js";
 import { garantirOnboardingDaProposta } from "./_onb_automacao.js";
 
-const podePropostas = u => ["mestre", "gestao", "atendimento"].includes(perfilDe(u)) || (u?.abas || []).includes("prop");
+const podePropostas = u => temAba(u, "prop");
 
 function ehErroTabelaAusente(e) {
   return e?.code === "42P01" || /relation ["']?propostas_registro["']? does not exist/i.test(String(e?.message || ""));

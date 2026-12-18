@@ -35,11 +35,14 @@
     const atual = p.versoes[p.versoes.length - 1], anteriores = p.versoes.slice(0, -1).reverse();
     const { mediaHtml, metaHtml, temMidia } = versaoPartes(p, atual, false);
     const meuLogin = base?.login || "";
-    const hist = (p.historico || []).map((h, idx) => ({ h, idx })).filter(({ h }) => h.tipo !== "envio" || h.comentario).map(({ h, idx }) => {
+    const hist = (p.historico || []).map((h, idx) => ({ h, idx })).filter(({ h }) => h.tipo !== "envio" || h.comentario || h.emNomeDe).map(({ h, idx }) => {
       const hidItem = h.id || `${p.id}_${idx}`;
       const ehCom = h.tipo === "comentario";
       const acao = ehCom ? "comentou" : (ACAO[h.tipo] || esc(h.tipo));
       const det = ehCom ? "" : ` a v${h.versao}`;
+      const emNomeTxt = h.emNomeDe && h.emNomeDe.login && h.emNomeDe.login !== h.por?.login
+        ? ` em nome de <b>${esc(resolverInfoUsuario(h.emNomeDe).nome)}</b>`
+        : "";
       const mencoesEv = Array.isArray(h.mencoes) ? h.mencoes : [];
       const mencionouEu = mencoesEv.some(m => (m.login || m) === meuLogin);
       const autorInfo = resolverInfoUsuario(h.por);
@@ -55,7 +58,7 @@
         <div class="pc-hist-item">
           ${avatarHtml(autorInfo, "md")}
           <div class="pc-hist-body">
-            <div><b>${esc(autorInfo.nome)}</b> ${acao}${det} · <span class="pc-sub">${brHora(h.em)}</span>${pillsExtras ? ` ${pillsExtras}` : ""}</div>
+            <div><b>${esc(autorInfo.nome)}</b> ${acao}${det}${emNomeTxt} · <span class="pc-sub">${brHora(h.em)}</span>${pillsExtras ? ` ${pillsExtras}` : ""}</div>
             ${h.comentario ? `<span class="c">${formatarTextoComMencoes(h.comentario, mencoesEv)}</span>` : ""}
             ${renderBarraReacoes(h.reacoes, { pecaId: p.id, hid: hidItem, compacto: true })}
           </div>
@@ -67,9 +70,8 @@
       ? ` · Aprovador: <b>${esc(p.aprovadores.map(a => resolverInfoUsuario(a).nome).join(", "))}</b>`
       : "";
     const podeApagarPeca = !!(base && (base.ehGestao || base.funcao === "mestre"));
-    const ehBloqueado = ["social", "atendimento"].includes(base && base.funcao);
-    const souRemetente = !!(p.minha || (base && p.remetente && p.remetente.login === base.login));
-    const podeEditarPeca = !ehBloqueado && (souRemetente || (base && (base.podeDecidir || base.ehGestao || base.funcao === "mestre")));
+    const souRemetente = !!(p.minha || (base && p.remetente && p.remetente.login === base.login) || (base && p.enviadoPor && p.enviadoPor.login === base.login));
+    const podeEditarPeca = Boolean((base?.podeEnviar && souRemetente) || (base && (base.podeDecidir || base.ehGestao || base.funcao === "mestre")));
     const podeComentar = true;
     const mencoesNaoLidas = mencoesNaoLidasDaPecaNoCliente(p);
     const temAlteracaoNaoLida = mencoesNaoLidas.some(h => h.tipo === "alteracao_solicitada" || h.tipo === "recusada_cliente");
@@ -123,6 +125,9 @@
       : `<div class="pc-info-pane" style="margin-top:10px">${infoCol}</div>`;
 
     const remInfo = resolverInfoUsuario(p.remetente);
+    const envPorTxt = p.enviadoPor && p.enviadoPor.login && p.enviadoPor.login !== p.remetente?.login
+      ? ` · <span title="Enviado fisicamente por ${esc(resolverInfoUsuario(p.enviadoPor).nome)}">enviado por <b>${esc(resolverInfoUsuario(p.enviadoPor).nome)}</b></span>`
+      : "";
     const clsEstado = classeEstadoCardPeca(p.status);
     const seloCliente = p.kanbanTarefaId && p.status === "aprovada"
       ? (p.statusCliente === "aprovada_cliente" ? `<span class="st aprovada">✓ Aprovado pelo cliente</span>`
@@ -141,7 +146,7 @@
           </div>
           <div class="pc-top-meta">
             ${avatarHtml(remInfo, "sm")}
-            <span><b>${esc(remInfo.nome)}</b> · ${brHora(atual.enviadaEm)}${p.versao > 1 ? ` · <b>v${p.versao}</b>` : ""}${exp}${aprovTxt}</span>
+            <span><b>${esc(remInfo.nome)}</b>${envPorTxt} · ${brHora(atual.enviadaEm)}${p.versao > 1 ? ` · <b>v${p.versao}</b>` : ""}${exp}${aprovTxt}</span>
           </div>
         </div>
         <div class="pc-top-acts">
@@ -220,7 +225,7 @@
 
   function assinaturaCardPeca(p, extraSig = "") {
     atualizarMapaPerfis();
-    const autores = new Set([p?.remetente?.login, ...(p?.aprovadores || []).map(a => a?.login), ...(p?.historico || []).map(h => h?.por?.login)].filter(Boolean));
+    const autores = new Set([p?.remetente?.login, p?.enviadoPor?.login, ...(p?.aprovadores || []).map(a => a?.login), ...(p?.historico || []).map(h => h?.por?.login)].filter(Boolean));
     const avSig = [...autores].sort().map(lg => {
       const info = mapaPerfisUsuarios[lg];
       return `${lg}:${info?.nome || ""}:${(info?.avatar || "").length}`;

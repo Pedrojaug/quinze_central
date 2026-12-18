@@ -1,4 +1,79 @@
 // Montagem global da gaveta, delegação de eventos, atalhos (Alt+C / Esc) e API window.QZ_Chat.
+function chatAplicarLarguraDrawer(drawer, px = CHAT_ST.larguraPx) {
+  if (!drawer || !drawer.style) return;
+  const vw = Number(window.innerWidth) || 1440;
+  if (vw <= 760) {
+    drawer.style.width = "";
+    return;
+  }
+  if (!px || px <= 0) {
+    drawer.style.width = "";
+    return;
+  }
+  const minW = Math.min(640, Math.round(vw * 0.85));
+  const maxW = Math.round(vw * 0.98);
+  const clamped = Math.max(minW, Math.min(maxW, Math.round(px)));
+  drawer.style.width = `${clamped}px`;
+}
+
+function chatVincularRedimensionamento(drawer) {
+  const handle = document.getElementById("qzcResizer");
+  if (!handle || handle.dataset?.bound) return;
+  if (handle.dataset) handle.dataset.bound = "1";
+
+  let arrastando = false;
+  let pointerId = null;
+
+  handle.addEventListener("pointerdown", ev => {
+    const vw = Number(window.innerWidth) || 1440;
+    if (vw <= 760) return;
+    ev.preventDefault();
+    arrastando = true;
+    pointerId = ev.pointerId;
+    drawer.classList.add("is-resizing");
+    if (document.body?.style) document.body.style.cursor = "ew-resize";
+    try { handle.setPointerCapture(pointerId); } catch {}
+  });
+
+  handle.addEventListener("pointermove", ev => {
+    if (!arrastando || !drawer.style) return;
+    const vw = Number(window.innerWidth) || 1440;
+    const novaLargura = vw - ev.clientX;
+    const minW = Math.min(640, Math.round(vw * 0.85));
+    const maxW = Math.round(vw * 0.98);
+    const clamped = Math.max(minW, Math.min(maxW, Math.round(novaLargura)));
+    CHAT_ST.larguraPx = clamped;
+    drawer.style.width = `${clamped}px`;
+  });
+
+  const encerrar = () => {
+    if (!arrastando) return;
+    arrastando = false;
+    drawer.classList.remove("is-resizing");
+    if (document.body?.style) document.body.style.cursor = "";
+    try { if (pointerId !== null) handle.releasePointerCapture(pointerId); } catch {}
+    pointerId = null;
+    if (CHAT_ST.larguraPx > 0) {
+      try { localStorage.setItem("qz-chat-width", String(CHAT_ST.larguraPx)); } catch {}
+    }
+  };
+
+  handle.addEventListener("pointerup", encerrar);
+  handle.addEventListener("pointercancel", encerrar);
+
+  handle.addEventListener("dblclick", () => {
+    CHAT_ST.larguraPx = 0;
+    if (drawer.style) drawer.style.width = "";
+    try { localStorage.removeItem("qz-chat-width"); } catch {}
+  });
+
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("resize", () => {
+      if (CHAT_ST.aberto) chatAplicarLarguraDrawer(drawer);
+    });
+  }
+}
+
 function chatGarantirDrawer() {
   let drawer = document.getElementById("qzChatDrawer");
   if (drawer) return drawer;
@@ -15,6 +90,7 @@ function chatGarantirDrawer() {
   drawer.setAttribute("role", "dialog");
   drawer.setAttribute("aria-label", "Chat Interno da Central Quinze");
   drawer.innerHTML = `
+    <div class="qzc-resizer" id="qzcResizer" title="Arraste para redimensionar o chat (duplo clique restaura)"></div>
     <div class="qzc-side">
       <div class="qzc-side-top">
         <div class="qzc-side-title">
@@ -42,6 +118,8 @@ function chatGarantirDrawer() {
     </div>
   `;
   document.body.appendChild(drawer);
+  chatAplicarLarguraDrawer(drawer);
+  chatVincularRedimensionamento(drawer);
 
   document.getElementById("qzcSideFiltro")?.addEventListener("input", ev => {
     CHAT_ST.filtroSidebar = ev.target.value || "";
@@ -60,12 +138,6 @@ function chatGarantirDrawer() {
     if (t.closest("[data-qzc-voltar]")) {
       CHAT_ST.mobileChat = false;
       drawer.classList.remove("is-mobile-chat");
-      return;
-    }
-    if (t.closest("[data-qzc-expandir]")) {
-      CHAT_ST.expandido = !CHAT_ST.expandido;
-      drawer.classList.toggle("is-wide", CHAT_ST.expandido);
-      chatRenderizarHeader();
       return;
     }
 
@@ -94,6 +166,7 @@ function chatGarantirDrawer() {
       const lg = bDm.dataset.qzcIniciarDm;
       const r = await chatApiPost("dm", { login: lg }).catch(() => null);
       CHAT_ST.modal = "";
+      if ((Number(window.innerWidth) || 1440) <= 760) CHAT_ST.painel = "";
       chatRenderizarModal();
       if (r?.canal?.id) {
         await chatCarregarCanais({ preservarAtual: true });
@@ -111,7 +184,16 @@ function chatGarantirDrawer() {
     const bPainel = t.closest("[data-qzc-painel]");
     if (bPainel) {
       const alvo = bPainel.dataset.qzcPainel;
-      CHAT_ST.painel = CHAT_ST.painel === alvo ? "" : alvo;
+      if (!alvo) {
+        CHAT_ST.painel = "";
+        CHAT_ST.painelFechadoManual = true;
+      } else if (CHAT_ST.painel === alvo) {
+        CHAT_ST.painel = alvo === "usuarios" ? "" : ((Number(window.innerWidth) || 1440) > 900 && !CHAT_ST.painelFechadoManual ? "usuarios" : "");
+        if (!CHAT_ST.painel) CHAT_ST.painelFechadoManual = true;
+      } else {
+        CHAT_ST.painel = alvo;
+        if (alvo === "usuarios") CHAT_ST.painelFechadoManual = false;
+      }
       chatRenderizarHeader();
       chatRenderizarPainelLateral();
       if (CHAT_ST.painel === "membros" && CHAT_ST.canalAtualId) chatCarregarMembros(CHAT_ST.canalAtualId);
@@ -345,7 +427,15 @@ async function chatSelecionarCanal(canalId) {
   drawer.classList.add("is-mobile-chat");
   chatRenderizarTudo();
   await chatCarregarMensagens(canalId);
-  if (CHAT_ST.painel === "membros") chatCarregarMembros(canalId);
+  if (CHAT_ST.painel === "membros") {
+    const c = chatObterCanal(canalId);
+    if (c && c.tipo === "grupo") chatCarregarMembros(canalId);
+    else {
+      CHAT_ST.painel = (Number(window.innerWidth) || 1440) > 900 && !CHAT_ST.painelFechadoManual ? "usuarios" : "";
+      chatRenderizarHeader();
+      chatRenderizarPainelLateral();
+    }
+  }
 }
 
 function chatRenderizarTudo() {
@@ -361,6 +451,10 @@ function chatRenderizarTudo() {
 async function chatAbrirDrawer({ canalId = "" } = {}) {
   const drawer = chatGarantirDrawer();
   CHAT_ST.aberto = true;
+  if (!CHAT_ST.painel && !CHAT_ST.painelFechadoManual && (Number(window.innerWidth) || 1440) > 900) {
+    CHAT_ST.painel = "usuarios";
+  }
+  chatAplicarLarguraDrawer(drawer);
   drawer.classList.add("open");
   document.getElementById("qzChatBackdrop")?.classList.add("open");
   document.getElementById("qzChatToast")?.remove();
