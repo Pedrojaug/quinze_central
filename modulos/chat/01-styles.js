@@ -57,9 +57,9 @@ function chatInjetarEstilos() {
     .qzc-sec-unread{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#2563EB;color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-left:4px}
     .qzc-ch.is-muted{opacity:.68}
     .qzc-ch-ico{width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;position:relative;color:var(--ink2)}
-    .qzc-ch-av{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;position:relative}
-    .qzc-ch-av img{width:100%;height:100%;object-fit:cover;display:block}
-    .qzc-av-dot{position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:#22C55E;border:2px solid var(--surface)}
+    .qzc-ch-av{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;overflow:visible;flex-shrink:0;position:relative}
+    .qzc-ch-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+    .qzc-av-dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#22C55E;border:2px solid var(--surface);z-index:1}
     .qzc-av-dot.off{background:#64748B}
     .qzc-ch-txt{flex:1;min-width:0;display:flex;flex-direction:column}
     .qzc-ch-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
