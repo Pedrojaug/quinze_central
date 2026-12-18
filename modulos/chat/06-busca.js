@@ -7,10 +7,10 @@ let chatBuscaTimer = null;
 function chatRenderizarPainelBusca(slot) {
   const c = chatObterCanal(CHAT_ST.canalAtualId);
   slot.innerHTML = `
-    <aside class="qzc-panel">
+    <aside class="qzc-panel is-wide-panel">
       <h3>
         <span>🔍 Buscar mensagens</span>
-        <button type="button" class="qzc-icbtn" data-qzc-painel="">✕</button>
+        <button type="button" class="qzc-icbtn" data-qzc-painel="${(Number(window.innerWidth) || 1440) > 900 ? "usuarios" : ""}" title="Fechar busca">✕</button>
       </h3>
       <input class="qzc-filter" id="qzcBuscaInp" value="${chatEsc(chatBuscaTermo)}" placeholder="Digite uma palavra ou assunto…">
       <div style="display:flex;gap:6px">

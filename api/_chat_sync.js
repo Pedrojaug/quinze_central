@@ -1,8 +1,7 @@
 // Sincronização idempotente dos canais-base do Chat Interno:
-// #geral, grupos por cargo (GRUPOS_CARGO) e canais por cliente ativo da Carteira.
+// #geral e grupos por cargo (GRUPOS_CARGO). Canais de clientes legados são desativados.
 import { sql } from "./_lib.js";
-import { clientesCarteira } from "./_mdados.js";
-import { GRUPOS_CARGO, idCanalCliente } from "./_chat_regras.js";
+import { GRUPOS_CARGO } from "./_chat_regras.js";
 
 const INTERVALO_SYNC_MS = 60_000;
 let ultimoSyncMs = 0;
@@ -15,7 +14,6 @@ export function resetarCacheSyncChat() {
 
 export async function sincronizarCanaisBase({
   db = sql,
-  listarCarteira = clientesCarteira,
   forcar = false,
 } = {}) {
   const agora = Date.now();
@@ -46,48 +44,15 @@ export async function sincronizarCanaisBase({
       `;
     }
 
-    // 3. Canais por cliente ativo da Carteira
-    const clientes = (await listarCarteira().catch(() => [])) || [];
-    const idsAtivos = new Set();
-    let criadosOuAtualizados = 0;
-
-    for (const c of clientes) {
-      if (!c || !c.id || c.inativo || c.retirado) continue;
-      const canalId = idCanalCliente(c.id);
-      if (!canalId) continue;
-      idsAtivos.add(canalId);
-      const nome = String(c.nome || c.id).trim().slice(0, 80);
-      await db`
-        INSERT INTO chat_canais (id, tipo, nome, descricao, cliente_id, privado, arquivado, excluido, criado_por_login, criado_por_nome)
-        VALUES (${canalId}, 'cliente', ${nome}, ${`Canal do cliente ${nome}`}, ${String(c.id)}, false, false, false, 'sistema', 'Central Quinze')
-        ON CONFLICT (id) DO UPDATE SET
-          nome = EXCLUDED.nome,
-          cliente_id = EXCLUDED.cliente_id,
-          arquivado = false,
-          excluido = false
-      `;
-      criadosOuAtualizados++;
-    }
-
-    // Arquiva (sem apagar histórico) canais de clientes que saíram da carteira ativa
-    if (clientes.length > 0) {
-      const existentes = await db`
-        SELECT id FROM chat_canais
-        WHERE tipo = 'cliente' AND NOT excluido AND NOT arquivado
-      `;
-      for (const row of existentes || []) {
-        if (!idsAtivos.has(row.id)) {
-          await db`
-            UPDATE chat_canais
-            SET arquivado = true, atualizado_em = now()
-            WHERE id = ${row.id}
-          `;
-        }
-      }
-    }
+    // 3. Remove canais legados de clientes (descontinuados)
+    await db`
+      UPDATE chat_canais
+      SET excluido = true, arquivado = true, atualizado_em = now()
+      WHERE tipo = 'cliente' AND NOT excluido
+    `;
 
     ultimoSyncMs = Date.now();
-    return { sincronizado: true, clientesAtivos: criadosOuAtualizados };
+    return { sincronizado: true };
   })().finally(() => {
     syncEmAndamento = null;
   });

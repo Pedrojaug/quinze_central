@@ -159,6 +159,8 @@
       p?.clienteNome,
       p?.remetente?.nome,
       p?.remetente?.login,
+      p?.enviadoPor?.nome,
+      p?.enviadoPor?.login,
       p?.versao ? `v${p.versao}` : "",
       atual?.obs || "",
     ].join(" "));

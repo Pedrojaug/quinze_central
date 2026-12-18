@@ -7,7 +7,7 @@
 // Os metadados da peça (com arquivada: true) e os contadores mensais permanecem para preservar o histórico do dashboard.
 import crypto from "node:crypto";
 import { sql, conferirSenhaMestre } from "./_lib.js";
-import { perfilDe, podeEnviarPecas, ehGestao } from "./_modules.js";
+import { perfilDe, podeEnviarPecas, ehGestao, temAba } from "./_modules.js";
 import { listar, ler, gravar, apagar, novoId, clientesCarteira, clientesCarteiraComMes, txt, usuariosAtivos } from "./_mdados.js";
 import { tokenEnvioDireto, guardar, infoArquivo, apagarArquivos, linkTemporario, enviar, nomeSeguro } from "./_arquivos.js";
 import { hojeSP } from "./_datas.js";
@@ -35,22 +35,25 @@ const mesAtual = () => hojeSP().slice(0, 7);
 // ---------- Permissões ----------
 export const podeEnviar = u => podeEnviarPecas(u);
 export const podeDecidir = u => ["coordenador", "mestre", "gestao"].includes(perfilDe(u));
-export const veTodas = u => {
-  if (!u) return false;
-  const p = perfilDe(u);
-  if (["coordenador", "mestre", "gestao", "atendimento", "social"].includes(p)) return true;
-  const abas = u.abas || [];
-  return abas.includes("fila") || abas.includes("pecasdash") || (u.areas || []).includes("pecas");
-};
-export const veDash = u => {
-  if (!u) return false;
-  const p = perfilDe(u);
-  if (["mestre", "gestao", "coordenador", "atendimento", "social"].includes(p)) return true;
-  const abas = u.abas || [];
-  return abas.includes("pecasdash") || abas.includes("fila") || (u.areas || []).includes("pecas");
-};
-const podeVer = (u, p) => veTodas(u) || (podeEnviar(u) && p.remetente?.login === u.login) || (p.aprovadores || []).some(a => a.login === u.login);
+export const veTodas = u => temAba(u, "fila") || temAba(u, "pecasdash");
+export const veDash = u => temAba(u, "pecasdash");
+const podeVer = (u, p) => veTodas(u) || (podeEnviar(u) && (p.remetente?.login === u.login || p.enviadoPor?.login === u.login)) || (p.aprovadores || []).some(a => a.login === u.login);
 const prefixoDe = u => `pecas/${nomeSeguro(u.login).toLowerCase()}/`;
+
+export function resolverRemetenteEnvio(u, remetenteLoginRaw, todosUsuarios = []) {
+  const loginSolicitado = String(remetenteLoginRaw || "").trim().toLowerCase();
+  const autor = quem(u);
+  if (!loginSolicitado || loginSolicitado === String(u?.login || "").trim().toLowerCase()) {
+    return { ok: true, remetente: autor, enviadoPor: null, delegado: false };
+  }
+  const alvo = (todosUsuarios || []).find(
+    x => String(x?.login || "").trim().toLowerCase() === loginSolicitado && String(x?.login || "").trim().toLowerCase() !== "equipe.inteligentte"
+  );
+  if (!alvo) {
+    return { ok: false, code: "remetente_invalido", msg: "Escolha um usuário ativo válido para atribuir o envio." };
+  }
+  return { ok: true, remetente: quem(alvo), enviadoPor: autor, delegado: true };
+}
 
 // ---------- Contadores mensais (atualizados no momento de cada evento, numa só instrução: sem perder contagem) ----------
 async function contar(mes, inc, nomes) {
@@ -110,9 +113,9 @@ export async function sincronizarContadoresNoBanco(mes, dadosDinamicos) {
 // ---------- Peça vista pela página (sem as chaves internas dos arquivos) ----------
 function publica(p, u) {
   const expira = v => new Date(Date.parse(v.enviadaEm) + RETENCAO_DIAS * DIA).toISOString();
-  return { id: p.id, titulo: p.titulo, clienteId: p.clienteId, clienteNome: p.clienteNome, remetente: p.remetente, aprovadores: p.aprovadores || [], status: p.status, versao: p.versao, tipoMidia: p.tipoMidia || "online",
+  return { id: p.id, titulo: p.titulo, clienteId: p.clienteId, clienteNome: p.clienteNome, remetente: p.remetente, enviadoPor: p.enviadoPor || null, aprovadores: p.aprovadores || [], status: p.status, versao: p.versao, tipoMidia: p.tipoMidia || "online",
     kanbanTarefaId: p.kanbanTarefaId || "", mesProducao: p.mesProducao || "", statusCliente: p.statusCliente || "", aprovadoClienteEm: p.aprovadoClienteEm || null, motivoRecusaCliente: p.motivoRecusaCliente || "",
-    criadoEm: p.criadoEm, atualizadoEm: p.atualizadoEm, minha: p.remetente?.login === u.login,
+    criadoEm: p.criadoEm, atualizadoEm: p.atualizadoEm, minha: p.remetente?.login === u.login || p.enviadoPor?.login === u.login,
     reacoes: normalizarReacoes(p.reacoes),
     versoes: p.versoes.map(v => ({ n: v.n, enviadaEm: v.enviadaEm, expiraEm: expira(v), obs: v.obs, links: v.links, linksMeta: v.linksMeta || {},
       arquivos: v.arquivos.map((a, i) => ({ i, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, expirado: !!a.expirado, temThumb: Boolean(a.thumbChave) })) })),
@@ -272,6 +275,10 @@ async function pecaEnviar(u, req, res) {
   const loginsAprovadores = Array.isArray(b.aprovadores) ? b.aprovadores.map(s => String(s).trim()) : [];
   const aprovadores = todos.filter(x => loginsAprovadores.includes(x.login) && podeDecidir(x)).map(quem);
 
+  // Envio em nome de outra pessoa (opcional): atribui a peça e métricas ao remetente indicado, mantendo auditoria em enviadoPor.
+  const rem = resolverRemetenteEnvio(u, b.remetenteLogin, todos);
+  if (!rem.ok) return res.status(400).json({ code: rem.code, msg: rem.msg });
+
   const em = agora(), id = novoId();
   const numPeca = await proximoNumeroPeca(cli.id);
   const titulo = tituloInformado || `Peça #${numPeca} | ${cli.nome}`;
@@ -280,14 +287,26 @@ async function pecaEnviar(u, req, res) {
   if (l.links.length) {
     try { linksMeta = await inspecionarLinksDrive(l.links); } catch {}
   }
-  const p = { titulo, clienteId: cli.id, clienteNome: cli.nome, tipoMidia, remetente: quem(u), aprovadores, status: "pendente", versao: 1,
+  const p = {
+    titulo, clienteId: cli.id, clienteNome: cli.nome, tipoMidia,
+    remetente: rem.remetente,
+    ...(rem.delegado ? { enviadoPor: rem.enviadoPor } : {}),
+    aprovadores, status: "pendente", versao: 1,
     versoes: [{ n: 1, enviadaEm: em, obs, arquivos: a.arquivos, links: l.links, linksMeta }],
-    historico: [{ id: novoId(), tipo: "envio", versao: 1, em, por: quem(u), comentario: obs, mencoes: mencoesEnvio, vistoPor: [u.login] }], criadoEm: em, atualizadoEm: em };
+    historico: [{
+      id: novoId(), tipo: "envio", versao: 1, em, por: quem(u),
+      ...(rem.delegado ? { emNomeDe: rem.remetente } : {}),
+      comentario: obs, mencoes: mencoesEnvio, vistoPor: [u.login],
+    }],
+    criadoEm: em, atualizadoEm: em,
+  };
   await gravar(M, "pecas", id, p);
+  const remLogin = rem.remetente.login;
+  const remNome = rem.remetente.nome || remLogin;
   await contar(mesAtual(), {
-    pecas: 1, versoes: 1, [`enviadas:${u.login}`]: 1, [`versoes:${u.login}`]: 1,
-    [`cli_pecas:${cli.id}`]: 1, [`cli_versoes:${cli.id}`]: 1, [`cli_env:${cli.id}:${u.login}`]: 1, [`cli_ver:${cli.id}:${u.login}`]: 1,
-  }, { [u.login]: u.nome || u.login, [`cli:${cli.id}`]: cli.nome });
+    pecas: 1, versoes: 1, [`enviadas:${remLogin}`]: 1, [`versoes:${remLogin}`]: 1,
+    [`cli_pecas:${cli.id}`]: 1, [`cli_versoes:${cli.id}`]: 1, [`cli_env:${cli.id}:${remLogin}`]: 1, [`cli_ver:${cli.id}:${remLogin}`]: 1,
+  }, { [remLogin]: remNome, [`cli:${cli.id}`]: cli.nome });
   return res.json({ ok: true, seqCliente: numPeca, peca: publica({ ...p, id }, u) });
 }
 
@@ -297,7 +316,9 @@ async function pecaReenviar(u, req, res) {
   const b = corpo(req);
   const p = await ler(M, "pecas", b.id);
   if (!p) return res.status(404).json({ code: "nao_encontrado", msg: "Peça não encontrada (pode ter expirado)." });
-  if (p.remetente?.login !== u.login && !podeDecidir(u)) return negado(res, "Só quem enviou a peça ou a coordenação/gestão pode reenviar ou editar.");
+  if (p.remetente?.login !== u.login && p.enviadoPor?.login !== u.login && !podeDecidir(u)) {
+    return negado(res, "Só quem enviou a peça, o responsável ou a coordenação/gestão pode reenviar ou editar.");
+  }
   if (!["aprovada", "reprovada", "alteracao_solicitada", "pendente"].includes(p.status)) {
     return res.status(409).json({ code: "status", msg: "Status da peça não permite nova versão." });
   }
@@ -329,11 +350,13 @@ async function pecaReenviar(u, req, res) {
   p.arquivada = false;
   delete p.arquivadaEm;
   await gravar(M, "pecas", p.id, p);
-  const incReenvio = { versoes: 1, [`versoes:${u.login}`]: 1 };
-  const nomesReenvio = { [u.login]: u.nome || u.login };
+  const remLoginRe = p.remetente?.login || u.login;
+  const remNomeRe = p.remetente?.nome || u.nome || remLoginRe;
+  const incReenvio = { versoes: 1, [`versoes:${remLoginRe}`]: 1 };
+  const nomesReenvio = { [remLoginRe]: remNomeRe };
   if (p.clienteId) {
     incReenvio[`cli_versoes:${p.clienteId}`] = 1;
-    incReenvio[`cli_ver:${p.clienteId}:${u.login}`] = 1;
+    incReenvio[`cli_ver:${p.clienteId}:${remLoginRe}`] = 1;
     if (p.clienteNome) nomesReenvio[`cli:${p.clienteId}`] = p.clienteNome;
   }
   await contar(mesAtual(), incReenvio, nomesReenvio);

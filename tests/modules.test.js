@@ -30,15 +30,17 @@ test("perfilDe normaliza cargos e grafias variadas", () => {
   assert.equal(perfilDe({ funcao: "personalizado" }), "personalizado");
 });
 
-test("podeEnviarPecas bloqueia social/atendimento e respeita flag no personalizado", () => {
+test("podeEnviarPecas libera todos os cargos por padrão e respeita bloqueio/personalizado", () => {
   assert.equal(podeEnviarPecas(null), false);
   assert.equal(podeEnviarPecas({ funcao: "mestre" }), true);
   assert.equal(podeEnviarPecas({ funcao: "gestao" }), true);
   assert.equal(podeEnviarPecas({ funcao: "coordenador" }), true);
   assert.equal(podeEnviarPecas({ funcao: "diretor_arte" }), true);
-  assert.equal(podeEnviarPecas({ funcao: "social", pode_enviar_pecas: true }), false);
-  assert.equal(podeEnviarPecas({ funcao: "atendimento", pode_enviar_pecas: true }), false);
+  assert.equal(podeEnviarPecas({ funcao: "social" }), true);
+  assert.equal(podeEnviarPecas({ funcao: "atendimento" }), true);
+  assert.equal(podeEnviarPecas({ funcao: "social", abas_bloqueadas: ["envio"] }), false);
   assert.equal(podeEnviarPecas({ funcao: "personalizado" }), false);
+  assert.equal(podeEnviarPecas({ funcao: "personalizado", abas: ["envio"] }), true);
   assert.equal(podeEnviarPecas({ funcao: "personalizado", pode_enviar_pecas: true }), true);
 });
 
@@ -47,10 +49,11 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   assert.deepEqual(new Set(abasDe(mestre)), new Set(ALL_TABS));
   assert.deepEqual(areasDe(mestre), AREAS.map(a => a.id));
 
-  const social = { funcao: "social", pode_enviar_pecas: true };
+  const social = { funcao: "social" };
   const abasSocial = abasDe(social);
   const areasSocial = areasDe(social);
-  assert.equal(abasSocial.includes("envio"), false);
+  assert.equal(abasSocial.includes("envio"), true);
+  assert.equal(abasSocial.includes("tarefas"), true);
   assert.equal(abasSocial.includes("cli"), true);
   assert.equal(abasSocial.includes("fila"), true);
   assert.equal(abasSocial.includes("pecasdash"), true);
@@ -106,11 +109,12 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
 
   const da = { funcao: "diretor_arte" };
   assert.equal(abasDe(da).includes("agenda"), true);
+  assert.equal(abasDe(da).includes("tarefas"), true);
+  assert.equal(abasDe(da).includes("envio"), true);
   assert.equal(abasDe(da).includes("npsmedia"), false);
   assert.equal(abasDe(da).includes("reclamacoes"), false);
   assert.equal(abasDe(da).includes("cli"), false);
   assert.equal(abasDe(da).includes("dash"), false);
-  assert.equal(abasDe(da).includes("tarefas"), false);
   assert.equal(abasDe(da).includes("briefings"), true);
   assert.deepEqual(areasDe(da), ["atendimento", "operacao", "pecas"]);
 

@@ -79,7 +79,7 @@ export function criarRotasChat({
 
   function calcularDestinatariosCanal(canal, membrosSet, equipe) {
     if (!canal) return [];
-    if (canal.tipo === "geral" || canal.tipo === "cliente") return null;
+    if (canal.tipo === "geral") return null;
     if (canal.tipo === "dm") {
       const partes = String(canal.dm_chave || "").split("|").map(normLoginChat).filter(Boolean);
       return [...new Set([...membrosSet, ...partes])];
@@ -92,7 +92,7 @@ export function criarRotasChat({
   }
 
   async function listarCanaisEnriquecidos(u, { incluirEquipe = false } = {}) {
-    await sincronizarCanaisBase({ db, listarCarteira });
+    await sincronizarCanaisBase({ db });
     const login = normLoginChat(u.login);
     const [canaisRows, membrosRows, leiturasRows, equipe] = await Promise.all([
       db`
@@ -100,7 +100,7 @@ export function criarRotasChat({
                privado, arquivado, excluido, criado_por_login, criado_por_nome,
                ultima_msg_em, ultima_msg_preview, ultima_msg_autor, criado_em, atualizado_em
         FROM chat_canais
-        WHERE NOT excluido
+        WHERE NOT excluido AND tipo <> 'cliente'
         ORDER BY tipo ASC, nome ASC
       `,
       db`SELECT canal_id, usuario_login, papel, silenciado FROM chat_membros WHERE usuario_login = ${login}`,

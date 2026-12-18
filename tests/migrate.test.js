@@ -133,12 +133,12 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   assert.equal(rPulo.ok, true);
   assert.equal(rPulo.pulado, true);
 
-  // Com DATABASE_URL e versões 8 a 17 já aplicadas -> aplica somente 018_criar_chat.sql
+  // Com DATABASE_URL e versões 8 a 18 já aplicadas -> aplica somente 019_usuarios_permissoes_extras.sql
   const executadas = [];
   const criarSqlMock = () => {
     const fn = async () => [
       { versao: 7 }, { versao: 8 }, { versao: 9 }, { versao: 10 }, { versao: 11 },
-      { versao: 12 }, { versao: 13 }, { versao: 14 }, { versao: 15 }, { versao: 16 }, { versao: 17 },
+      { versao: 12 }, { versao: 13 }, { versao: 14 }, { versao: 15 }, { versao: 16 }, { versao: 17 }, { versao: 18 },
     ];
     fn.transaction = async cb => {
       const txn = { query: (sql, params) => ({ sql, params }) };
@@ -158,14 +158,14 @@ test("aplicarMigrations executa pendentes em transação e registra versão em s
   });
   assert.equal(rOk.ok, true);
   assert.equal(rOk.pulado, false);
-  assert.deepEqual(rOk.aplicadas, ["018_criar_chat.sql"]);
+  assert.deepEqual(rOk.aplicadas, ["019_usuarios_permissoes_extras.sql"]);
   assert.equal(executadas.length, 1);
-  assert.equal(executadas[0].length, 13); // 12 comandos da 018 + INSERT em schema_migrations
+  assert.equal(executadas[0].length, 3); // 2 comandos da 019 + INSERT em schema_migrations
   const ultimoCmd = executadas[0].at(-1);
   assert.match(ultimoCmd.sql, /INSERT INTO schema_migrations/i);
   assert.match(ultimoCmd.sql, /\$1::int/);
   assert.match(ultimoCmd.sql, /\$2::text/);
-  assert.deepEqual(ultimoCmd.params, [18, "criar_chat"]);
+  assert.deepEqual(ultimoCmd.params, [19, "usuarios_permissoes_extras"]);
 });
 
 test("migration 015 move meses/2027-11 para meses/2026-11 com tombstones e seq para /api/sync", () => {
