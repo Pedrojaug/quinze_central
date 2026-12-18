@@ -11,8 +11,8 @@
 // abaixo das tarefas daquela pessoa. Ex.: a instrução 08 registra "Pendências de clientes sem retorno".
 // Ganchos para tarefas automáticas: garantirTarefaOrigem() e concluirTarefaOrigem() (campo "origem").
 import crypto from "node:crypto";
-import { sql } from "./_lib.js";
-import { perfilDe } from "./_modules.js";
+import { sql, obterOverridesPerfis } from "./_lib.js";
+import { perfilDe, abasDe, areasDe, temAba } from "./_modules.js";
 import { listar, ler, gravar, apagar, novoId, idValido, criarSeNovo, clientesCarteira, txt, dataIso } from "./_mdados.js";
 import { hojeLocal, horaLocal, dataLocal, diaSemana, diasEntre, proximoDiaUtil, somarDias, somarMeses, br, brCurta } from "./_datas.js";
 import { enviarTexto, whatsappConfigurado, numeros, mascarar, dividir } from "./_whatsapp.js";
@@ -33,12 +33,25 @@ const REPETICOES = ["", "diaria", "semanal", "mensal"];
 const agora = () => new Date().toISOString();
 
 export const veTodas = u => ["mestre", "gestao", "coordenador"].includes(perfilDe(u));
-export const usaTarefas = u => ["mestre", "gestao", "coordenador", "atendimento"].includes(perfilDe(u));
+export const usaTarefas = u => temAba(u, "tarefas");
+export const podeRelatorio20h = u => veTodas(u) || temAba(u, "relatorio20h");
 
 // Pessoas com lista de tarefas: todos os usuários ativos aptos a ter/receber tarefas
 export async function pessoasTarefas() {
-  const r = await sql`SELECT login, nome, funcao FROM usuarios WHERE ativo ORDER BY nome`;
-  return r.map(x => ({ login: x.login, nome: x.nome || x.login, funcao: x.funcao }));
+  const [r, overridesPerfis] = await Promise.all([
+    sql`SELECT login, nome, funcao, abas,
+               coalesce(abas_extras, '[]'::jsonb) AS abas_extras,
+               coalesce(abas_bloqueadas, '[]'::jsonb) AS abas_bloqueadas
+        FROM usuarios WHERE ativo ORDER BY nome`,
+    obterOverridesPerfis(),
+  ]);
+  return r.map(x => ({
+    login: x.login,
+    nome: x.nome || x.login,
+    funcao: perfilDe(x),
+    abas: abasDe(x, overridesPerfis),
+    areas: areasDe(x, overridesPerfis),
+  }));
 }
 export const atendimentos = pessoasTarefas;
 
@@ -165,7 +178,7 @@ export function criarRotasTarefas({
   notificarRespostaFn = notificarRespostaPadrao,
 } = {}) {
   async function inicio(u, req, res) {
-    if (!usaTarefas(u)) return negado(res, "Meu to-do é do Atendimento, da Coordenação, do Mestre e da gestão.");
+    if (!usaTarefas(u)) return negado(res, "Sem acesso ao Meu to-do.");
     const pessoas = filtrarPessoasRepasse(await listarPessoasFn(), usaTarefas);
     return res.json({ login: u.login, nome: u.nome || u.login, veTodas: veTodas(u), pessoas,
       clientes: await listarClientesFn(), hoje: hojeFn(), prioridades: PRIORIDADES });
@@ -502,14 +515,14 @@ async function relatorioCron(req, res) {
 }
 
 async function relConfig(u, req, res) {
-  if (!veTodas(u)) return negado(res, "A configuração do relatório é do Mestre e da gestão.");
+  if (!podeRelatorio20h(u)) return negado(res, "Sem acesso à configuração do relatório das 20h.");
   const cfg = await configRelatorio();
   return res.json({ config: cfg, horas: HORAS, whatsapp: whatsappConfigurado(), producao: process.env.VERCEL_ENV === "production" || !process.env.VERCEL_ENV,
     destinoVercel: numeros(process.env.WHATSAPP_DESTINO).map(mascarar), testeVercel: numeros(process.env.WHATSAPP_TESTE).map(mascarar) });
 }
 async function relConfigSalvar(u, req, res) {
   if (!so(req, res, "POST")) return;
-  if (!veTodas(u)) return negado(res);
+  if (!podeRelatorio20h(u)) return negado(res);
   const b = corpo(req);
 
   const dias = [...new Set((Array.isArray(b.dias) ? b.dias : []).map(Number).filter(n => n >= 0 && n <= 6))].sort();
@@ -525,14 +538,14 @@ async function relConfigSalvar(u, req, res) {
   return res.json({ ok: true, config: cfg });
 }
 async function relPrevia(u, req, res) {
-  if (!veTodas(u)) return negado(res);
+  if (!podeRelatorio20h(u)) return negado(res);
   const r = await montarRelatorio();
   return res.json(r);
 }
 // "Enviar agora (teste)": só para o número de teste (da tela ou da Vercel). Não conta como o envio do dia.
 async function relTeste(u, req, res) {
   if (!so(req, res, "POST")) return;
-  if (!veTodas(u)) return negado(res);
+  if (!podeRelatorio20h(u)) return negado(res);
   const cfg = await configRelatorio();
   const n = numeros(cfg.numeroTeste || process.env.WHATSAPP_TESTE)[0];
   if (!n) return res.status(400).json({ code: "sem_teste", msg: "Informe o número de teste na configuração (ou WHATSAPP_TESTE na Vercel)." });
@@ -546,7 +559,7 @@ async function relTeste(u, req, res) {
 // "Enviar relatório oficial": dispara o relatório oficial do dia para os números de Destino e grava no histórico diário.
 async function relEnviar(u, req, res) {
   if (!so(req, res, "POST")) return;
-  if (!veTodas(u)) return negado(res);
+  if (!podeRelatorio20h(u)) return negado(res);
   if (!whatsappConfigurado()) return res.status(503).json({ code: "whatsapp", msg: "WhatsApp não configurado: faltam WHATSAPP_API_URL e WHATSAPP_TOKEN na Vercel." });
   const cfg = await configRelatorio();
   const dest = await destinos(cfg);
@@ -556,14 +569,14 @@ async function relEnviar(u, req, res) {
   return res.json({ ok: true, ...r });
 }
 async function relHistorico(u, req, res) {
-  if (!veTodas(u)) return negado(res);
+  if (!podeRelatorio20h(u)) return negado(res);
   const envios = (await listar(M, "relatorio_envios")).map(e => ({ ...e, tipo: "diario" }));
   const testes = (await listar(M, "relatorio_testes")).map(e => ({ ...e, tipo: "teste" }));
   const lista = [...envios, ...testes].sort((a, b) => (b.fim || b.em || b.inicio || "").localeCompare(a.fim || a.em || a.inicio || "")).slice(0, 60);
   return res.json({ historico: lista });
 }
 async function relVer(u, req, res) {
-  if (!veTodas(u)) return negado(res);
+  if (!podeRelatorio20h(u)) return negado(res);
   const b = req.method === "POST" ? corpo(req) : req.query;
   const col = b.tipo === "teste" ? "relatorio_testes" : "relatorio_envios";
   const docId = String(b.id || b.data || "");

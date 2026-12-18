@@ -166,8 +166,8 @@ function criarDbCompletoMock() {
   return { db, tarefas, planejamentos, eventos };
 }
 
-test("migration 019_kanban_planejamentos.sql cria kanban_planejamentos, colunas de prioridade/hora, índices e GRANTs", () => {
-  const sqlText = fs.readFileSync(path.join(process.cwd(), "migrations/019_kanban_planejamentos.sql"), "utf8");
+test("migration 020_kanban_planejamentos.sql cria kanban_planejamentos, colunas de prioridade/hora, índices e GRANTs", () => {
+  const sqlText = fs.readFileSync(path.join(process.cwd(), "migrations/020_kanban_planejamentos.sql"), "utf8");
   assert.match(sqlText, /CREATE TABLE IF NOT EXISTS kanban_planejamentos/i);
   assert.match(sqlText, /ADD COLUMN IF NOT EXISTS prioridade/i);
   assert.match(sqlText, /ADD COLUMN IF NOT EXISTS prazo_hora/i);

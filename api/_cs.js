@@ -1,7 +1,7 @@
 // 01 Atendimento > NPS Média e Reclamações (antes em 04 CS).
 // Dados continuam em m/cs/<colecao>/<id>, servidos só por aqui. A IA roda no servidor (api/_ia.js).
 import { ehGestao } from "./_lib.js";
-import { perfilDe } from "./_modules.js";
+import { perfilDe, temAba } from "./_modules.js";
 import { listar, ler, gravar, apagar, criarSeNovo, novoId, idValido, clientesCarteira, clientesCarteiraComMes, usuariosAtivos, txt, dataIso } from "./_mdados.js";
 import { analisarCarteiraNps, resolverMesReferenciaNps } from "./_cs_carteira.js";
 import { googleConfigurado, lerRespostas, lerArquivoDrive, ErroGoogle } from "./_google.js";
@@ -695,13 +695,10 @@ async function reclamacaoExcluir(u, req, res) {
   return res.json({ ok: true });
 }
 
-// Guarda por aba e perfil: diretor de arte não acessa NPS nem Reclamações; demais perfis precisam da aba liberada.
+// Guarda por aba: respeita as permissões efetivas da sessão/matriz (por padrão DA não tem NPS/Reclamações, mas Gestão pode liberar no painel).
 export const podeVerCs = (u, aba) => {
   if (!u) return false;
-  const p = perfilDe(u);
-  if (p === "diretor_arte") return false;
-  if (p === "mestre") return true;
-  return (u.abas || []).includes(aba);
+  return temAba(u, aba);
 };
 const exigirAba = (aba, msg, fn) => (u, req, res) => (podeVerCs(u, aba) ? fn(u, req, res) : negado(res, msg));
 

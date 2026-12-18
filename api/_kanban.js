@@ -1,7 +1,7 @@
 // Agenda e Tarefas > Kanban (Task #9): rotas /api/m?r=kan/<acao>.
 import crypto from "node:crypto";
 import { sql } from "./_lib.js";
-import { perfilDe, ehGestao, podeEnviarPecas } from "./_modules.js";
+import { perfilDe, ehGestao, podeEnviarPecas, temAba } from "./_modules.js";
 import { novoId, clientesCarteiraComMes, usuariosAtivos, ler, gravar, auditar, txt } from "./_mdados.js";
 import { tokenEnvioDireto, guardar } from "./_arquivos.js";
 import { MAX_BYTES_DIRETO, MAX_BYTES_SERVIDOR, montarChavePeca, validarUploadBase64 } from "./_pecas_upload.js";
@@ -41,10 +41,9 @@ import { SECOES_BRIEFING } from "./_briefings_regras.js";
 import { publicarAvisoSistema } from "./_avisos.js";
 import { montarNotificacoesKanbanSalvar, montarNotificacoesKanbanMover } from "./_notificacoes_eventos.js";
 
-const TODOS_PERFIS = ["mestre", "gestao", "coordenador", "atendimento", "social", "diretor_arte"];
-const podeKanban = u => TODOS_PERFIS.includes(perfilDe(u)) || (u?.abas || []).includes("kanban");
+const podeKanban = u => temAba(u, "kanban");
 const podeDecidirCliente = u => ["mestre", "gestao", "coordenador", "atendimento", "social"].includes(perfilDe(u));
-const podeGerirCarteira = u => ["mestre", "gestao", "atendimento", "social"].includes(perfilDe(u)) || (u?.abas || []).includes("cli");
+const podeGerirCarteira = u => temAba(u, "cli");
 
 function ehErroTabelaAusente(e) {
   return e?.code === "42P01" || /relation ["']?kanban_(tarefas|eventos)["']? does not exist/i.test(String(e?.message || ""));

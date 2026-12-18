@@ -4,7 +4,7 @@ import { ehContaTecnicaAviso } from "./_avisos_regras.js";
 import { alternarReacao, normalizarReacoes } from "./_pecas_reacoes.js";
 import { resolverMencoes } from "./_pecas_mencoes.js";
 
-export const TIPOS_CANAL = ["geral", "equipe", "cliente", "grupo", "dm"];
+export const TIPOS_CANAL = ["geral", "equipe", "grupo", "dm"];
 export const MAX_TEXTO_MSG = 4000;
 export const MAX_ANEXOS_MSG = 5;
 export const MAX_NOME_GRUPO = 80;
@@ -68,7 +68,8 @@ export function podeAcessarCanal(canal, u, membrosSet = new Set()) {
   const perfil = perfilDe(u);
   const tipo = String(canal.tipo || "");
 
-  if (tipo === "geral" || tipo === "cliente") return true;
+  if (tipo === "cliente") return false;
+  if (tipo === "geral") return true;
 
   if (tipo === "dm") {
     if (membrosSet instanceof Set && membrosSet.has(login)) return true;

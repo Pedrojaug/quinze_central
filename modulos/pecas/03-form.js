@@ -322,7 +322,20 @@
                 <span>${esc(u.nome || u.login)}</span>
               </label>`).join("") || '<span class="pc-sub" style="padding:4px 0">Qualquer coordenador poderá aprovar.</span>'}
             </div>
-          </div>` : ""}
+          </div>
+          <label class="full">Esta peça deveria ser enviada por outra pessoa? <span class="pc-sub">(opcional)</span>
+            <select data-f="remetente-alvo">
+              <option value="">Não — enviar em meu nome (${esc(base.nome || base.login || "você")})</option>
+              ${(base.equipe || [])
+                .filter(u => u && u.login && u.login !== base.login)
+                .sort((a, b) => (a.nome || a.login).localeCompare(b.nome || b.login, "pt-BR"))
+                .map(u => {
+                  const cargoLbl = { mestre: "Mestre", gestao: "Gestão", coordenador: "Coordenador", atendimento: "Atendimento", social: "Social media", diretor_arte: "Diretor de arte", personalizado: "Personalizado" }[u.funcao] || u.funcao || "";
+                  return `<option value="${esc(u.login)}">${esc(u.nome || u.login)}${cargoLbl ? ` (${esc(cargoLbl)})` : ""}</option>`;
+                }).join("")}
+            </select>
+            <span class="pc-sub" data-f="remetente-hint" hidden></span>
+          </label>` : ""}
         </div>
       </div></div>
       <div class="pc-bar"><button class="btn primary" type="button" data-f="ok">${nova ? "Enviar peça" : "Enviar nova versão"}</button><button class="btn" type="button" data-f="cancelar">Cancelar</button><span class="pc-sub" data-f="msg"></span></div>
@@ -444,6 +457,21 @@
         if ($("cliente").value && $("msg").textContent.includes("cliente")) msg("");
       };
       atualizarTituloPadrao();
+      const selRem = $("remetente-alvo");
+      const hintRem = $("remetente-hint");
+      if (selRem && hintRem) {
+        selRem.onchange = () => {
+          const lg = selRem.value;
+          if (!lg) {
+            hintRem.hidden = true;
+            hintRem.innerHTML = "";
+            return;
+          }
+          const pessoa = (base.equipe || []).find(x => x.login === lg);
+          hintRem.hidden = false;
+          hintRem.innerHTML = `A peça será atribuída a <b>${esc(pessoa?.nome || lg)}</b> (aparecerá nas peças, notificações e métricas dele), com registro de que o envio foi feito por você.`;
+        };
+      }
     }
     $("cancelar").onclick = () => { encerrarForm(); aoCancelar && aoCancelar(); };
     $("ok").onclick = async () => {
@@ -477,7 +505,8 @@
       if (nova) {
         const aprovadores = [...alvo.querySelectorAll('[data-f="aprovador"]:checked')].map(cb => cb.value);
         const tituloFinal = $("titulo").value.trim() || tituloPadraoCliente($("cliente").value);
-        Object.assign(corpo, { titulo: tituloFinal, clienteId: $("cliente").value, aprovadores });
+        const remetenteLogin = $("remetente-alvo")?.value || "";
+        Object.assign(corpo, { titulo: tituloFinal, clienteId: $("cliente").value, aprovadores, ...(remetenteLogin ? { remetenteLogin } : {}) });
       } else {
         corpo.id = peca.id;
         const tit = $("titulo") ? $("titulo").value.trim() : "";

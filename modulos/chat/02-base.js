@@ -99,16 +99,18 @@ const CHAT_ST = {
   membrosCache: {},  // canalId -> { podeGerenciar, membros }
   digitando: {},     // canalId -> Map<login, { nome, exp }>
   aberto: false,
-  expandido: false,
+  larguraPx: 0,      // 0 = largura padrão ampla; salvo em localStorage ao arrastar
   mobileChat: false,
-  painel: "",        // "" | "membros" | "busca"
+  painel: "",        // "" | "usuarios" | "membros" | "busca"
+  painelFechadoManual: false,
   modal: "",         // "" | "novo-grupo" | "nova-dm"
   replyTo: null,     // { id, autorNome, preview }
   editandoId: "",
   anexosPendentes: [],
   enviando: false,
   filtroSidebar: "",
-  colapsados: { clientes: false },
+  filtroUsuarios: "",
+  colapsados: {},
   sse: null,
   sseConectado: false,
   sseRetryMs: 2000,
@@ -121,6 +123,8 @@ const CHAT_ST = {
 
 try {
   CHAT_ST.somAtivo = localStorage.getItem("qz-chat-som") !== "0";
+  const wSalva = Number(localStorage.getItem("qz-chat-width") || 0);
+  if (Number.isFinite(wSalva) && wSalva >= 640) CHAT_ST.larguraPx = Math.round(wSalva);
 } catch {}
 
 function chatTocarSom() {
@@ -257,7 +261,11 @@ function chatConectarSse() {
         const d = JSON.parse(ev.data || "{}");
         if (Array.isArray(d.online)) CHAT_ST.onlineSet = new Set(d.online);
       } catch {}
-      if (CHAT_ST.aberto) chatRenderizarSidebar();
+      if (CHAT_ST.aberto) {
+        chatRenderizarSidebar();
+        chatRenderizarHeader();
+        if (CHAT_ST.painel === "usuarios" || CHAT_ST.painel === "membros") chatRenderizarPainelLateral();
+      }
     });
 
     es.addEventListener("presenca", ev => {
@@ -270,7 +278,8 @@ function chatConectarSse() {
         }
         if (CHAT_ST.aberto) {
           chatRenderizarSidebar();
-          if (CHAT_ST.painel === "membros") chatRenderizarPainelLateral();
+          chatRenderizarHeader();
+          if (CHAT_ST.painel === "usuarios" || CHAT_ST.painel === "membros") chatRenderizarPainelLateral();
         }
       } catch {}
     });

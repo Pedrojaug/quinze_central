@@ -1,9 +1,8 @@
-// Barra lateral de canais (Geral, Cargos, Grupos, Clientes e DMs) + modais de Novo Grupo e Nova DM.
+// Barra lateral de canais (Geral, Cargos, Grupos e DMs) + modais de Novo Grupo e Nova DM.
 function chatIconeCanal(c) {
   if (c.tipo === "geral") return "🌐";
   if (c.tipo === "equipe") return "🏷️";
   if (c.tipo === "grupo") return "👥";
-  if (c.tipo === "cliente") return "#";
   return "💬";
 }
 
@@ -110,11 +109,10 @@ function chatRenderizarSidebar() {
   }
   if (!nav) return;
 
-  const filtrados = chatFiltrarCanais(CHAT_ST.canais);
+  const filtrados = chatFiltrarCanais(CHAT_ST.canais.filter(c => c.tipo !== "cliente"));
   const geral = filtrados.filter(c => c.tipo === "geral");
   const cargos = filtrados.filter(c => c.tipo === "equipe");
   const grupos = chatOrdenarPorAtividade(filtrados.filter(c => c.tipo === "grupo"));
-  const clientes = chatOrdenarPorAtividade(filtrados.filter(c => c.tipo === "cliente"));
   const dms = chatOrdenarPorAtividade(filtrados.filter(c => c.tipo === "dm"));
 
   nav.innerHTML = [
@@ -122,7 +120,6 @@ function chatRenderizarSidebar() {
     chatRenderizarSecao("cargos", "Cargos", cargos),
     chatRenderizarSecao("grupos", "Grupos", grupos, { acaoAdd: "novo-grupo", mostrarVazio: "Crie um grupo clicando em +" }),
     chatRenderizarSecao("dms", "Conversas individuais", dms, { acaoAdd: "nova-dm", mostrarVazio: "Clique em + para iniciar uma conversa" }),
-    chatRenderizarSecao("clientes", "Clientes", clientes, { mostrarVazio: "Nenhum cliente ativo encontrado" }),
   ].join("");
 }
 

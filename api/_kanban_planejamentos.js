@@ -260,7 +260,7 @@ export function criarHandlersPlanejamentos({
       }
     } catch (e) {
       if (ehErroTabelaPlanejamentoAusente(e)) {
-        return erro(res, 503, "migration_pendente", "Os planejamentos aguardam a aplicação da migration 019 no banco de dados.");
+        return erro(res, 503, "migration_pendente", "Os planejamentos aguardam a aplicação da migration 020 no banco de dados.");
       }
       throw e;
     }
@@ -294,7 +294,7 @@ export function criarHandlersPlanejamentos({
       `;
     } catch (e) {
       if (ehErroTabelaPlanejamentoAusente(e)) {
-        return erro(res, 503, "migration_pendente", "Os planejamentos aguardam a aplicação da migration 019 no banco de dados.");
+        return erro(res, 503, "migration_pendente", "Os planejamentos aguardam a aplicação da migration 020 no banco de dados.");
       }
       throw e;
     }
@@ -350,7 +350,7 @@ export function criarHandlersPlanejamentos({
       rows = await db`SELECT id, cliente_nome, criado_por_login FROM kanban_planejamentos WHERE id = ${id} AND NOT excluido LIMIT 1`;
     } catch (e) {
       if (ehErroTabelaPlanejamentoAusente(e)) {
-        return erro(res, 503, "migration_pendente", "Os planejamentos aguardam a aplicação da migration 019 no banco de dados.");
+        return erro(res, 503, "migration_pendente", "Os planejamentos aguardam a aplicação da migration 020 no banco de dados.");
       }
       throw e;
     }

@@ -6,7 +6,7 @@
 // Ligações com a instrução 07: pendência atrasada vira tarefa do responsável (concluída sozinha quando há retorno)
 // e o relatório das 20h ganha o bloco "Pendências de clientes sem retorno".
 import { sql } from "./_lib.js";
-import { perfilDe } from "./_modules.js";
+import { perfilDe, temAba } from "./_modules.js";
 import { listar, ler, gravar, apagar, novoId, clientesCarteira, txt, dataIso } from "./_mdados.js";
 import { hojeLocal, hojeSP, horaLocal, dataLocal, diasEntre, somarDiasUteis, br, brCurta } from "./_datas.js";
 import { garantirTarefaOrigem, atualizarPrazoOrigem, concluirTarefaOrigem, registrarBlocoRelatorio, registrarSincronizador } from "./_tarefas.js";
@@ -19,7 +19,7 @@ export const STATUS = { aguardando_retorno: "Aguardando retorno", respondida: "R
 const RETORNOS = ["respondida", "aprovada", "recusada"];
 const agora = () => new Date().toISOString();
 const ehGestao = u => ["mestre", "gestao", "coordenador"].includes(perfilDe(u));
-export const usaPendencias = u => ["mestre", "gestao", "coordenador", "atendimento"].includes(perfilDe(u));
+export const usaPendencias = u => temAba(u, "pendencias");
 const podeEditar = (u, p) => ehGestao(u) || p.criadoPor?.login === u.login || p.responsavel?.login === u.login;
 
 // ---------- Prazos e situação ----------

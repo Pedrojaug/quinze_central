@@ -76,9 +76,9 @@ test("regras de acesso do chat: Geral, Cargos (com supervisão em todos), Grupos
   assert.equal(podeAcessarCanal(dm, da), true);
   assert.equal(podeAcessarCanal(dm, mestre), false);
 
-  // Canal de cliente arquivado: pode ler, não pode enviar
-  const cliArq = { id: idCanalCliente("cli_1"), tipo: "cliente", arquivado: true };
-  assert.equal(podeAcessarCanal(cliArq, da), true);
+  // Canal de cliente foi descontinuado: não é mais acessível nem enviável
+  const cliArq = { id: idCanalCliente("cli_1"), tipo: "cliente", arquivado: false };
+  assert.equal(podeAcessarCanal(cliArq, da), false);
   assert.equal(podeEnviarNoCanal(cliArq, da), false);
 });
 
@@ -117,21 +117,18 @@ test("validações de grupo, mensagem, anexos, áudios e permissões de edição
   assert.equal(podeExcluirMensagem(msg, { login: "artur", funcao: "diretor_arte" }), false);
 });
 
-test("sincronizarCanaisBase cria geral, cargos, clientes ativos e arquiva clientes removidos", async () => {
+test("sincronizarCanaisBase cria geral e cargos e desativa canais legados de clientes", async () => {
   resetarCacheSyncChat();
   const inseridos = [];
-  const arquivados = [];
+  let desativouClientes = false;
   const fakeDb = async (strings, ...values) => {
     const q = strings.join(" ");
     if (/INSERT INTO chat_canais/i.test(q)) {
       inseridos.push({ q, values });
       return [];
     }
-    if (/SELECT id FROM chat_canais/i.test(q)) {
-      return [{ id: "cli:c1" }, { id: "cli:c-antigo" }];
-    }
-    if (/UPDATE chat_canais\s+SET arquivado = true/i.test(q)) {
-      arquivados.push(values[0]);
+    if (/UPDATE chat_canais\s+SET excluido = true/i.test(q) && /tipo = 'cliente'/i.test(q)) {
+      desativouClientes = true;
       return [];
     }
     return [];
@@ -139,13 +136,11 @@ test("sincronizarCanaisBase cria geral, cargos, clientes ativos e arquiva client
 
   const res = await sincronizarCanaisBase({
     db: fakeDb,
-    listarCarteira: async () => [{ id: "c1", nome: "IPP" }, { id: "c2", nome: "Gentil", retirado: true }],
     forcar: true,
   });
 
   assert.equal(res.sincronizado, true);
-  assert.equal(res.clientesAtivos, 1);
-  // 1 geral + 4 cargos + 1 cliente ativo = 6 inserts
-  assert.equal(inseridos.length, 6);
-  assert.deepEqual(arquivados, ["cli:c-antigo"]);
+  // 1 geral + 4 cargos = 5 inserts (sem canais de clientes)
+  assert.equal(inseridos.length, 5);
+  assert.equal(desativouClientes, true);
 });

@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import crypto from "node:crypto";
 import { abasDe, areasDe, podeCaminho, perfilDe, ehGestao as ehGestaoDe } from "./_modules.js";
+import { carregarOverridesPerfis, limparCacheOverridesPerfis } from "./_permissoes.js";
 
 // Conexão. Nos deploys de PREVIEW, DB_ENDPOINT_PREVIEW (ex.: "ep-xxx-yyy-123") troca só o
 // endereço do banco para um branch de teste do Neon; usuário e senha continuam os da DATABASE_URL.
@@ -248,24 +249,34 @@ export async function loadUser(login) {
   await garantirContasPadrao();
   const c = cache.get(login);
   if (c && Date.now() - c.at < 15000 && !(c.u && c.u.trocarSenha)) return c.u; // senha temporária: sempre confere de novo
-  const [rows, avatar] = await Promise.all([
-    sql`SELECT u.login, u.nome, u.papel, u.funcao, u.abas, u.ativo, u.auth, u.pode_enviar_pecas,
+  const [rows, avatar, overridesPerfis] = await Promise.all([
+    sql`SELECT u.login, u.nome, u.papel, u.funcao, u.abas,
+               coalesce(u.abas_extras, '[]'::jsonb) AS abas_extras,
+               coalesce(u.abas_bloqueadas, '[]'::jsonb) AS abas_bloqueadas,
+               u.ativo, u.auth, u.pode_enviar_pecas,
                coalesce(a.trocar, false) AS trocar
         FROM usuarios u LEFT JOIN app_users a ON u.auth = 'senha' AND lower(a.username) = u.login
         WHERE u.login = ${login}`,
     carregarAvatarUsuario(login),
+    carregarOverridesPerfis(sql),
   ]);
   const r = rows[0];
+  const abas = r && r.ativo ? abasDe(r, overridesPerfis) : [];
+  const areas = r && r.ativo ? areasDe(r, overridesPerfis) : [];
   const u = r && r.ativo ? {
     login: r.login, nome: r.nome, papel: r.papel, funcao: perfilDe(r), auth: r.auth,
     avatar: avatar || null,
-    abas: abasDe(r), areas: areasDe(r), podeEnviarPecas: !!r.pode_enviar_pecas,
+    abas, areas, podeEnviarPecas: abas.includes("envio"),
+    abasExtras: Array.isArray(r.abas_extras) ? r.abas_extras : [],
+    abasBloqueadas: Array.isArray(r.abas_bloqueadas) ? r.abas_bloqueadas : [],
     trocarSenha: r.auth === "senha" && !!r.trocar,
   } : null;
   cache.set(login, { u, at: Date.now() });
   return u;
 }
 export function forgetUser(login) { cache.delete(login); }
+export function forgetAllUsers() { cache.clear(); limparCacheOverridesPerfis(); }
+export function obterOverridesPerfis(opts) { return carregarOverridesPerfis(sql, opts); }
 export async function session(req) {
   const s = await verify(cookies(req)[COOKIE]);
   return s ? loadUser(s.u) : null;
