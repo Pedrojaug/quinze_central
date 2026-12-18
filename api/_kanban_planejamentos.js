@@ -4,7 +4,7 @@ import { sql } from "./_lib.js";
 import { perfilDe } from "./_modules.js";
 import { novoId, auditar, txt } from "./_mdados.js";
 import { corpo, erro, negado, ok, quem } from "./_http.js";
-import { mesIsoValido, progressoSubtarefa, emAlteracaoAtiva } from "./_kanban_regras.js";
+import { mesIsoValido, progressoSubtarefa, emAlteracaoAtiva, resolverStatusDesignEfetivo } from "./_kanban_regras.js";
 
 const MESES_UPPER = [
   "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
@@ -108,20 +108,34 @@ export function calcularProgressoPlanejamentos(planejamentos = [], tarefas = [],
     if (!pid) continue;
     let st = porPlan.get(pid);
     if (!st) {
-      st = { totalSubtarefas: 0, concluidas: 0, aguardandoCliente: 0, emAlteracao: 0, emProducao: 0, onlineConcluidas: 0, offlineConcluidas: 0 };
+      st = {
+        totalSubtarefas: 0,
+        concluidas: 0,
+        aprovadasCliente: 0,
+        emRevisao: 0,
+        aguardandoCliente: 0,
+        emAndamento: 0,
+        emAlteracao: 0,
+        emProducao: 0,
+        onlineConcluidas: 0,
+        offlineConcluidas: 0,
+      };
       porPlan.set(pid, st);
     }
     st.totalSubtarefas++;
+    const col = String(t.coluna || "");
     const prog = progressoSubtarefa(t);
     const ehOff = String(t.tipoMidia ?? t.tipo_midia ?? "online").toLowerCase() === "offline";
     if (prog === 100) {
       st.concluidas++;
       if (ehOff) st.offlineConcluidas++;
       else st.onlineConcluidas++;
-    } else if (String(t.coluna || "") === "aprovacao_cliente") {
-      st.aguardandoCliente++;
+      if (col === "aprovado_cliente") st.aprovadasCliente++;
+      else if (col === "aprovacao_cliente") st.aguardandoCliente++;
+      else st.emRevisao++;
     } else {
       st.emProducao++;
+      if (col === "direcao_arte" && resolverStatusDesignEfetivo(t) === "em_andamento") st.emAndamento++;
       if (emAlteracaoAtiva(t)) st.emAlteracao++;
     }
   }
@@ -130,7 +144,10 @@ export function calcularProgressoPlanejamentos(planejamentos = [], tarefas = [],
     const st = porPlan.get(p.id) || {
       totalSubtarefas: 0,
       concluidas: 0,
+      aprovadasCliente: 0,
+      emRevisao: 0,
       aguardandoCliente: 0,
+      emAndamento: 0,
       emAlteracao: 0,
       emProducao: 0,
       onlineConcluidas: 0,

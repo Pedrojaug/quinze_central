@@ -21,8 +21,9 @@ window.QZ.modulo({
       </div>
       <div class="kb-views" role="tablist" aria-label="Visualizações do Kanban">
         <button type="button" class="kb-view-btn" data-kb-visao="planejamentos" role="tab">📋 Planejamentos <span class="kb-view-cnt">0</span></button>
-        <button type="button" class="kb-view-btn" data-kb-visao="etapas" role="tab">🗂️ Kanban (Etapas) <span class="kb-view-cnt">0</span></button>
+        <button type="button" class="kb-view-btn" data-kb-visao="design" role="tab">📑 Design (Por Status) <span class="kb-view-cnt">0</span></button>
         <button type="button" class="kb-view-btn" data-kb-visao="designers" role="tab">🎨 Pauta Designers <span class="kb-view-cnt">0</span></button>
+        <button type="button" class="kb-view-btn" data-kb-visao="etapas" role="tab">🗂️ Etapas (6 colunas) <span class="kb-view-cnt">0</span></button>
       </div>
       <div class="kb-fbar">
         <select id="kbFCli" aria-label="Filtrar por cliente"><option value="">Todos os clientes</option></select>
@@ -138,6 +139,32 @@ window.QZ.modulo({
         return;
       }
 
+      // Controles da visão Design (Por Status)
+      const desToggle = ev.target.closest("[data-kb-des-toggle]");
+      if (desToggle) {
+        const gid = desToggle.dataset.kbDesToggle;
+        if (kbState.designColapsados.has(gid)) kbState.designColapsados.delete(gid);
+        else kbState.designColapsados.add(gid);
+        kbRenderDesignStatus();
+        return;
+      }
+      if (ev.target.closest("[data-kb-des-expandir]")) {
+        kbState.designColapsados.clear();
+        kbRenderDesignStatus();
+        return;
+      }
+      if (ev.target.closest("[data-kb-des-recolher]")) {
+        KB_DES_GRUPOS.forEach(g => kbState.designColapsados.add(g));
+        kbRenderDesignStatus();
+        return;
+      }
+      const sdBtn = ev.target.closest("[data-kb-status-design]");
+      if (sdBtn) {
+        ev.stopPropagation();
+        await kbAlterarStatusDesign(sdBtn.dataset.kbStatusDesign, sdBtn.dataset.status);
+        return;
+      }
+
       // Ações comuns em cards (Etapas, Pauta Designers e Subtarefas)
       const briefBtn = ev.target.closest("[data-kb-brief]");
       if (briefBtn) {
@@ -175,6 +202,14 @@ window.QZ.modulo({
       }
       const card = ev.target.closest("[data-kb-card]");
       if (card) kbAbrirModalCard(card.dataset.kbCard);
+    });
+
+    stage.addEventListener("change", async ev => {
+      const selSd = ev.target.closest("[data-kb-sd-sel]");
+      if (selSd) {
+        ev.stopPropagation();
+        await kbAlterarStatusDesign(selSd.dataset.kbSdSel, selSd.value);
+      }
     });
 
     // Drag-and-drop unificado para Kanban (Etapas) e Pauta Designers

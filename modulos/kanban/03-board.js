@@ -38,6 +38,11 @@ function kbCardHtml(t) {
 
   const prioHtml = kbPrioHtml(t.prioridade, true);
   const altHtml = kbAlteracaoBadgeHtml(t);
+  const sdMeta = t.coluna === "direcao_arte" ? kbStatusDesignMeta(t) : null;
+  const sdCls = sdMeta
+    ? (sdMeta.id === "em_andamento" ? "andamento" : (sdMeta.id === "para_alteracao" ? "alteracao" : ""))
+    : "";
+  const sdBadge = sdMeta ? `<span class="kb-status-pill ${sdCls}">${sdMeta.icone} ${esc(sdMeta.rotulo)}</span>` : "";
   const prazoRel = t.prazo ? kbFormatarDataRelativa(t.prazo, t.prazoHora || "") : null;
   const prazoBadge = prazoRel
     ? `<span class="kb-prazo-pill ${prazoRel.classe}" title="Prazo interno">📅 ${esc(prazoRel.texto)}</span>`
@@ -48,8 +53,14 @@ function kbCardHtml(t) {
     acoes = `<button type="button" class="btn small" data-kb-mover="${esc(t.id)}" data-destino="elaborando">Elaborar →</button>`;
   } else if (t.coluna === "elaborando") {
     acoes = `<button type="button" class="btn small" data-kb-mover="${esc(t.id)}" data-destino="direcao_arte">Enviar p/ DA →</button>`;
-  } else if (t.coluna === "direcao_arte" && perms.podeEnviarAprovacao) {
-    acoes = `<button type="button" class="btn small primary" data-kb-subir="${esc(t.id)}">📎 Subir arte</button>`;
+  } else if (t.coluna === "direcao_arte") {
+    const btnIniciar = sdMeta && sdMeta.id !== "em_andamento"
+      ? `<button type="button" class="btn small" data-kb-status-design="${esc(t.id)}" data-status="em_andamento" title="Marcar como Em andamento">▶ Iniciar</button>`
+      : "";
+    const btnSubir = perms.podeEnviarAprovacao
+      ? `<button type="button" class="btn small primary" data-kb-subir="${esc(t.id)}">📎 Subir arte</button>`
+      : "";
+    acoes = `${btnIniciar}${btnSubir}`;
   } else if (t.coluna === "aprovacao_interna") {
     acoes = `<a class="btn small" href="/app?m=pecas#fila" style="text-decoration:none" data-kb-stop>Ver na Fila ↗</a>`;
   } else if (t.coluna === "aprovacao_cliente" && perms.podeDecidirCliente) {
@@ -67,7 +78,7 @@ function kbCardHtml(t) {
       <span class="kb-midia ${ehOff ? "offline" : "online"}">${ehOff ? "📦 Offline" : "🌐 Online"}${pags > 1 ? ` · ${pags} págs` : ""}</span>
     </div>
     <div class="kb-card-tit">${t.planejamentoId ? `<span class="kb-da-sub-icon" title="Subtarefa de planejamento">↳</span>` : ""}${esc(t.tituloCard || "Rascunho sem título")}</div>
-    ${(prioHtml || altHtml) ? `<div class="kb-card-badges">${altHtml}${prioHtml}</div>` : ""}
+    ${(sdBadge || prioHtml || altHtml) ? `<div class="kb-card-badges">${sdBadge}${altHtml}${prioHtml}</div>` : ""}
     ${recusaHtml}
     ${faltaTxt}
     <div class="kb-card-meta">
@@ -127,6 +138,7 @@ function kbAtualizarCabecalhoEAbas() {
 
   const planCnt = (d.planejamentos || []).length;
   const tarCnt = (d.tarefas || []).length;
+  const desCnt = (d.tarefas || []).filter(kbTarefaNoDesign).length;
   const daAtivasCnt = (d.tarefas || []).filter(t => t.coluna !== "aprovado_cliente").length;
 
   el.querySelectorAll("[data-kb-visao]").forEach(btn => {
@@ -134,7 +146,13 @@ function kbAtualizarCabecalhoEAbas() {
     btn.classList.toggle("ativo", v === kbState.visao);
     const badge = btn.querySelector(".kb-view-cnt");
     if (badge) {
-      badge.textContent = v === "planejamentos" ? String(planCnt) : (v === "designers" ? String(daAtivasCnt) : String(tarCnt));
+      badge.textContent = v === "planejamentos"
+        ? String(planCnt)
+        : v === "design"
+          ? String(desCnt)
+          : v === "designers"
+            ? String(daAtivasCnt)
+            : String(tarCnt);
     }
   });
 }
@@ -143,6 +161,8 @@ function kbRenderAtual() {
   kbAtualizarCabecalhoEAbas();
   if (kbState.visao === "planejamentos") {
     kbRenderPlanejamentos();
+  } else if (kbState.visao === "design") {
+    kbRenderDesignStatus();
   } else if (kbState.visao === "designers") {
     kbRenderPautaDesigners();
   } else {
@@ -225,5 +245,22 @@ async function kbMoverColuna(id, destino) {
     if (e.code === "padrao_incompleto" || e.code === "sem_diretor_arte") {
       kbAbrirModalCard(id);
     }
+  }
+}
+
+async function kbAlterarStatusDesign(id, statusDesign) {
+  const t = (kbState.dados?.tarefas || []).find(x => x.id === id);
+  if (!t) return;
+  if (statusDesign === "em_revisao") {
+    kbAbrirModalCard(id, { focarEnvio: true });
+    return;
+  }
+  try {
+    await kbApi.post("status-design", { id, statusDesign });
+    const meta = KB_STATUS_DESIGN_META[statusDesign];
+    kbState.ctx.toast(`Status atualizado para ${meta ? meta.nomeCurto : statusDesign}`);
+    await kbCarregar();
+  } catch (e) {
+    kbState.ctx.toast(e.message);
   }
 }

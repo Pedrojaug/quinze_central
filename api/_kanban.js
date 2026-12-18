@@ -10,12 +10,14 @@ import { hojeSP } from "./_datas.js";
 import { corpo, exigirMetodo, erro, negado, ok, quem } from "./_http.js";
 import {
   COLUNAS_KANBAN,
+  STATUS_DESIGN_KANBAN,
   PRIORIDADES_KANBAN,
   FORMATOS_PADRAO,
   INSTRUCOES_CAMPOS,
   idKanbanValido,
   mesIsoValido,
   normalizarFormatos,
+  resolverStatusDesignEfetivo,
   validarEntradaTarefa,
   validarTransicaoColuna,
   calcularEntregaKanbanMes,
@@ -137,6 +139,7 @@ export function criarRotasKanban({
       meses,
       hoje,
       colunas: COLUNAS_KANBAN,
+      statusDesign: STATUS_DESIGN_KANBAN,
       prioridades: PRIORIDADES_KANBAN,
       formatos,
       formatosPadrao: FORMATOS_PADRAO,
@@ -263,6 +266,21 @@ export function criarRotasKanban({
 
     let salva;
     if (atual) {
+      const sdInformado = String(b.statusDesign || "").trim().toLowerCase();
+      let proximoStatusDesign = atual.status_design || "para_fazer";
+      if (["aprovacao_interna", "aprovacao_cliente", "aprovado_cliente"].includes(colunaDesejada)) {
+        proximoStatusDesign = "em_revisao";
+      } else if (colunaDesejada === "direcao_arte") {
+        if (["para_fazer", "em_andamento", "para_alteracao"].includes(sdInformado)) {
+          proximoStatusDesign = sdInformado;
+        } else if (["a_fazer", "elaborando"].includes(atual.coluna)) {
+          proximoStatusDesign = "para_fazer";
+        } else if (["aprovacao_interna", "aprovacao_cliente"].includes(atual.coluna)) {
+          proximoStatusDesign = "para_alteracao";
+        }
+      } else {
+        proximoStatusDesign = "para_fazer";
+      }
       const [row] = await db`
         UPDATE kanban_tarefas
         SET mes_producao = ${d.mesProducao},
@@ -270,6 +288,8 @@ export function criarRotasKanban({
             cliente_nome = ${clienteNome},
             planejamento_id = ${planejamentoId},
             coluna = ${colunaDesejada},
+            status_design = ${proximoStatusDesign},
+            iniciado_design_em = CASE WHEN ${proximoStatusDesign} = 'em_andamento' AND iniciado_design_em IS NULL THEN now() ELSE iniciado_design_em END,
             tipo_midia = ${d.tipoMidia},
             data_peca = ${dataPecaSql}::date,
             formato = ${d.formato},
@@ -360,9 +380,18 @@ export function criarRotasKanban({
     }
 
     const autor = quem(u);
+    const motivoLimpo = txt(b.motivo, 1000);
+    const voltandoParaAlteracao = ["aprovacao_interna", "aprovacao_cliente"].includes(atual.coluna) && destino === "direcao_arte";
+    const proximoStatusDesign = ["aprovacao_interna", "aprovacao_cliente", "aprovado_cliente"].includes(destino)
+      ? "em_revisao"
+      : voltandoParaAlteracao
+        ? "para_alteracao"
+        : "para_fazer";
     const [salva] = await db`
       UPDATE kanban_tarefas
       SET coluna = ${destino},
+          status_design = ${proximoStatusDesign},
+          ultimo_motivo_recusa = CASE WHEN ${voltandoParaAlteracao} THEN ${motivoLimpo} ELSE ultimo_motivo_recusa END,
           atualizado_por_login = ${autor.login},
           atualizado_por_nome = ${autor.nome},
           atualizado_em = now()
@@ -371,7 +400,7 @@ export function criarRotasKanban({
     `;
     await db`
       INSERT INTO kanban_eventos (id, tarefa_id, tipo, de_coluna, para_coluna, motivo, autor_login, autor_nome)
-      VALUES (${`kev-${novoId()}`}, ${id}, 'mover', ${atual.coluna}, ${destino}, ${txt(b.motivo, 1000)}, ${autor.login}, ${autor.nome})
+      VALUES (${`kev-${novoId()}`}, ${id}, 'mover', ${atual.coluna}, ${destino}, ${motivoLimpo}, ${autor.login}, ${autor.nome})
     `;
     await registrarAuditoria(u, "operacao", "kanban.mover", id, { de: atual.coluna, para: destino });
     await dispararNotificacoes(
@@ -447,6 +476,65 @@ export function criarRotasKanban({
     return ok(res, { tarefa: serializarTarefaKanban(salva) });
   }
 
+  async function alterarStatusDesign(u, req, res) {
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    const novoStatus = String(b.statusDesign || b.status || "").trim().toLowerCase();
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+    if (novoStatus === "em_revisao") {
+      return erro(
+        res,
+        400,
+        "em_revisao_requer_arte",
+        "Para mudar para Em revisão, anexe a arte ou link pelo botão “Subir arte”."
+      );
+    }
+    if (!["para_fazer", "em_andamento", "para_alteracao"].includes(novoStatus)) {
+      return erro(res, 400, "status_design_invalido", "Status de design inválido.");
+    }
+
+    const rows = await db`SELECT * FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!rows.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const atual = rows[0];
+
+    if (atual.coluna === "aprovado_cliente") {
+      return erro(res, 400, "ja_aprovado_cliente", "Esta tarefa já foi aprovada pelo cliente.");
+    }
+    if (atual.coluna !== "direcao_arte") {
+      return erro(
+        res,
+        400,
+        "fora_direcao_arte",
+        "O status de produção do designer só pode ser alterado quando a tarefa estiver em Direção de arte."
+      );
+    }
+
+    const statusAnterior = resolverStatusDesignEfetivo(atual);
+    if (statusAnterior === novoStatus && atual.status_design === novoStatus) {
+      return ok(res, { tarefa: serializarTarefaKanban(atual) });
+    }
+
+    const autor = quem(u);
+    const [salva] = await db`
+      UPDATE kanban_tarefas
+      SET status_design = ${novoStatus},
+          iniciado_design_em = CASE WHEN ${novoStatus} = 'em_andamento' AND iniciado_design_em IS NULL THEN now() ELSE iniciado_design_em END,
+          atualizado_por_login = ${autor.login},
+          atualizado_por_nome = ${autor.nome},
+          atualizado_em = now()
+      WHERE id = ${id} AND NOT excluido
+      RETURNING *
+    `;
+
+    const rotuloNovo = STATUS_DESIGN_KANBAN.find(s => s.id === novoStatus)?.nome || novoStatus;
+    await db`
+      INSERT INTO kanban_eventos (id, tarefa_id, tipo, de_coluna, para_coluna, motivo, autor_login, autor_nome)
+      VALUES (${`kev-${novoId()}`}, ${id}, 'status_design', ${atual.coluna}, ${atual.coluna}, ${`Status de design: ${rotuloNovo}`}, ${autor.login}, ${autor.nome})
+    `;
+    await registrarAuditoria(u, "operacao", "kanban.status_design", id, { de: statusAnterior, para: novoStatus });
+    return ok(res, { tarefa: serializarTarefaKanban(salva) });
+  }
+
   async function enviarAprovacao(u, req, res) {
     if (!podeEnviarPecas(u)) {
       return negado(res, "Apenas Direção de arte, Coordenação, Gestão e Mestre podem anexar artes e enviar para Aprovação interna.");
@@ -487,8 +575,12 @@ export function criarRotasKanban({
     const [salva] = await db`
       UPDATE kanban_tarefas
       SET coluna = 'aprovacao_interna',
+          status_design = 'em_revisao',
           peca_id = ${envio.pecaId},
           enviado_aprovacao_em = now(),
+          produzido_por_login = ${autor.login},
+          produzido_por_nome = ${autor.nome},
+          produzido_em = now(),
           ultimo_motivo_recusa = '',
           ultima_origem_recusa = '',
           atualizado_por_login = ${autor.login},
@@ -654,6 +746,7 @@ export function criarRotasKanban({
     salvar: comAcesso("POST", salvar),
     mover: comAcesso("POST", mover),
     "atribuir-da": comAcesso("POST", atribuirDa),
+    "status-design": comAcesso("POST", alterarStatusDesign),
     "enviar-aprovacao": comAcesso("POST", enviarAprovacao),
     "decisao-cliente": comAcesso("POST", decisaoCliente),
     excluir: comAcesso("POST", excluir),

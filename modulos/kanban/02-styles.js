@@ -50,12 +50,15 @@ function kbInjetarEstilos() {
     .kb-alt-chip.ativa{background:rgba(220,38,38,.12);color:var(--danger)}
     .kb-tag-chip{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:999px;white-space:nowrap}
     .kb-tag-chip.da{background:rgba(219,39,119,.13);color:#be185d}
+    .kb-tag-chip.da-ok{background:rgba(124,58,237,.15);color:#7c3aed;border:1px solid rgba(124,58,237,.28)}
     .kb-tag-chip.sm{background:rgba(239,68,68,.11);color:#dc2626}
     .kb-prazo-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
     .kb-prazo-pill.atrasado{background:rgba(220,38,38,.09);border-color:rgba(220,38,38,.28);color:var(--danger)}
     .kb-prazo-pill.hoje{background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.35);color:#b45309}
     .kb-status-pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);width:fit-content}
-    .kb-status-pill.alteracao{background:rgba(220,38,38,.1);border-color:rgba(220,38,38,.3);color:var(--danger)}
+    .kb-status-pill.alteracao{background:rgba(220,38,38,.12);border-color:rgba(220,38,38,.35);color:var(--danger)}
+    .kb-status-pill.andamento{background:rgba(37,99,235,.14);border-color:rgba(37,99,235,.35);color:#2563eb}
+    .kb-status-pill.revisao{background:rgba(124,58,237,.14);border-color:rgba(124,58,237,.35);color:#7c3aed}
     .kb-status-pill.da{background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.3);color:#7c3aed}
     .kb-status-pill.aprov{background:rgba(14,165,233,.12);border-color:rgba(14,165,233,.3);color:#0369a1}
     .kb-status-pill.ok{background:rgba(22,163,74,.12);border-color:rgba(22,163,74,.3);color:#15803d}
@@ -88,8 +91,9 @@ function kbInjetarEstilos() {
     .kb-sub-main{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
     .kb-sub-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#94a3b8}
     .kb-sub-dot.ok{background:#16a34a}
+    .kb-sub-dot.revisao{background:#7c3aed}
     .kb-sub-dot.alteracao{background:var(--danger)}
-    .kb-sub-dot.andamento{background:#0ea5e9}
+    .kb-sub-dot.andamento{background:#2563eb}
     .kb-sub-tit{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:440px}
     .kb-prog-wrap{display:flex;align-items:center;gap:8px;min-width:0}
     .kb-prog-bar{flex:1;height:7px;border-radius:999px;background:var(--line);overflow:hidden;min-width:64px}
@@ -116,6 +120,38 @@ function kbInjetarEstilos() {
     .kb-da-col-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card);border-radius:11px 11px 0 0}
     .kb-da-name-pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;background:var(--surface);border:1px solid var(--line);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .kb-da-sub-icon{color:var(--ink2);font-size:12px;margin-right:3px}
+
+    /* Visão Design (Por Status) */
+    .kb-des-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .kb-des-wrap{display:flex;flex-direction:column;gap:14px}
+    .kb-des-grp{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+    .kb-des-grp-h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+    .kb-des-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;font-size:11px;font-weight:800;letter-spacing:.03em;color:#fff;white-space:nowrap}
+    .kb-des-pill.para_fazer{background:#64748b}
+    .kb-des-pill.em_andamento{background:#2563eb}
+    .kb-des-pill.para_alteracao{background:#dc2626}
+    .kb-des-pill.em_revisao{background:#7c3aed}
+    .kb-des-cols-h{display:grid;grid-template-columns:minmax(260px,1fr) 150px 140px 125px 220px;gap:10px;padding:7px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink2);border-bottom:1px solid var(--line2);background:var(--card)}
+    .kb-des-row{display:grid;grid-template-columns:minmax(260px,1fr) 150px 140px 125px 220px;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line2);background:var(--card);cursor:pointer;transition:background .12s}
+    .kb-des-row:last-child{border-bottom:none}
+    .kb-des-row:hover{background:var(--blue-soft)}
+    .kb-des-main{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+    .kb-des-ico{font-size:13px;font-weight:800;flex-shrink:0}
+    .kb-des-acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+    .kb-des-acts .btn{font-size:11.5px;padding:4px 8px;min-height:0}
+    .kb-des-sel{font-size:11.5px;font-weight:700;padding:4px 7px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;max-width:136px}
+    .kb-modal-sd-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .kb-sd-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:12px;font-weight:700;cursor:pointer;transition:all .14s}
+    .kb-sd-btn:hover{border-color:var(--blue);color:var(--ink)}
+    .kb-sd-btn.ativo.para_fazer{background:#64748b;border-color:#64748b;color:#fff}
+    .kb-sd-btn.ativo.em_andamento{background:#2563eb;border-color:#2563eb;color:#fff}
+    .kb-sd-btn.ativo.para_alteracao{background:#dc2626;border-color:#dc2626;color:#fff}
+    .kb-sd-btn.ativo.em_revisao{background:#7c3aed;border-color:#7c3aed;color:#fff}
+    @media (max-width:1040px){
+      .kb-des-cols-h{display:none}
+      .kb-des-row{grid-template-columns:1fr;gap:6px}
+      .kb-des-acts{justify-content:flex-start}
+    }
 
     /* Modais */
     .kb-dlg{width:min(880px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;overflow:hidden}

@@ -12,6 +12,14 @@ export const COLUNAS_KANBAN = [
 
 export const IDS_COLUNAS = COLUNAS_KANBAN.map(c => c.id);
 
+export const STATUS_DESIGN_KANBAN = [
+  { id: "para_fazer", nome: "Para fazer", ordem: 1 },
+  { id: "em_andamento", nome: "Em andamento", ordem: 2 },
+  { id: "para_alteracao", nome: "Para alteração", ordem: 3 },
+  { id: "em_revisao", nome: "Em revisão", ordem: 4 },
+];
+export const IDS_STATUS_DESIGN = STATUS_DESIGN_KANBAN.map(s => s.id);
+
 export const PRIORIDADES_KANBAN = [
   { id: "urgente", nome: "Urgente", ordem: 1 },
   { id: "alta", nome: "Alta", ordem: 2 },
@@ -63,8 +71,31 @@ export function normalizarPrioridade(v) {
   return IDS_PRIORIDADES.includes(s) ? s : "normal";
 }
 
+export function normalizarStatusDesign(v) {
+  const s = String(v || "").trim().toLowerCase();
+  return IDS_STATUS_DESIGN.includes(s) ? s : "para_fazer";
+}
+
+// Considera produzida pelo designer a tarefa que já foi enviada para revisão (Aprovação interna) em diante.
+export function tarefaProduzidaPorDesign(tarefa) {
+  const col = String(tarefa?.coluna || "");
+  return ["aprovacao_interna", "aprovacao_cliente", "aprovado_cliente"].includes(col);
+}
+
+export function resolverStatusDesignEfetivo(tarefa) {
+  const col = String(tarefa?.coluna || "");
+  if (tarefaProduzidaPorDesign(tarefa)) return "em_revisao";
+  const raw = String(tarefa?.statusDesign ?? tarefa?.status_design ?? "").trim().toLowerCase();
+  if (col === "direcao_arte") {
+    if (raw === "em_andamento") return "em_andamento";
+    if (raw === "para_alteracao" || emAlteracaoAtiva(tarefa)) return "para_alteracao";
+    return "para_fazer";
+  }
+  return normalizarStatusDesign(raw);
+}
+
 export function progressoSubtarefa(tarefa) {
-  return String(tarefa?.coluna || "") === "aprovado_cliente" ? 100 : 0;
+  return tarefaProduzidaPorDesign(tarefa) ? 100 : 0;
 }
 
 export function totalAlteracoesTarefa(tarefa) {
@@ -468,6 +499,12 @@ export function serializarTarefaKanban(r) {
     prazo,
     prazoHora: r.prazo_hora || "",
     prioridade: normalizarPrioridade(r.prioridade),
+    statusDesign: resolverStatusDesignEfetivo(r),
+    iniciadoDesignEm: r.iniciado_design_em ? new Date(r.iniciado_design_em).toISOString() : null,
+    produzidoPorLogin: r.produzido_por_login || "",
+    produzidoPorNome: r.produzido_por_nome || "",
+    produzidoEm: r.produzido_em ? new Date(r.produzido_em).toISOString() : null,
+    foiProduzida: Boolean(r.produzido_por_login || tarefaProduzidaPorDesign(r)),
     progresso: progressoSubtarefa(r),
     totalAlteracoes: totalAlteracoesTarefa(r),
     emAlteracao: emAlteracaoAtiva(r),

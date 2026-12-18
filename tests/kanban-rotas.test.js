@@ -60,7 +60,8 @@ function criarDbKanbanMock() {
         prazo, prazo_hora, prioridade, conteudoJson, criado_por_login, criado_por_nome,
       ] = values;
       const row = {
-        id, mes_producao, cliente_id, cliente_nome, planejamento_id, peca_id: "", coluna, ordem: 0, tipo_midia,
+        id, mes_producao, cliente_id, cliente_nome, planejamento_id, peca_id: "", coluna, status_design: "para_fazer",
+        iniciado_design_em: null, produzido_por_login: "", produzido_por_nome: "", produzido_em: null, ordem: 0, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
         prazo, prazo_hora, prioridade, conteudo: JSON.parse(conteudoJson),
@@ -75,7 +76,7 @@ function criarDbKanbanMock() {
     }
     if (/UPDATE kanban_tarefas SET mes_producao =/i.test(q)) {
       const [
-        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
+        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, status_design, , tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
         prazo, prazo_hora, prioridade, conteudoJson, , , id,
@@ -83,29 +84,47 @@ function criarDbKanbanMock() {
       const t = tarefas.get(id);
       if (!t || t.excluido) return [];
       Object.assign(t, {
-        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
+        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, status_design, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
         prazo, prazo_hora, prioridade, conteudo: JSON.parse(conteudoJson),
       });
+      if (status_design === "em_andamento" && !t.iniciado_design_em) t.iniciado_design_em = "2026-12-04T14:30:00.000Z";
+      return [t];
+    }
+    if (/UPDATE kanban_tarefas SET status_design = \?/i.test(q)) {
+      const [status_design, , , , id] = values;
+      const t = tarefas.get(id);
+      if (!t || t.excluido) return [];
+      t.status_design = status_design;
+      if (status_design === "em_andamento" && !t.iniciado_design_em) t.iniciado_design_em = "2026-12-04T14:30:00.000Z";
       return [t];
     }
     if (/UPDATE kanban_tarefas SET coluna = 'aprovacao_interna'/i.test(q)) {
-      const [peca_id, , , id] = values;
+      const [peca_id, produzido_por_login, produzido_por_nome, , , id] = values;
       const t = tarefas.get(id);
-      Object.assign(t, { coluna: "aprovacao_interna", peca_id, ultimo_motivo_recusa: "", ultima_origem_recusa: "" });
+      Object.assign(t, {
+        coluna: "aprovacao_interna",
+        status_design: "em_revisao",
+        peca_id,
+        produzido_por_login,
+        produzido_por_nome,
+        produzido_em: "2026-12-04T14:45:00.000Z",
+        ultimo_motivo_recusa: "",
+        ultima_origem_recusa: "",
+      });
       return [t];
     }
     if (/UPDATE kanban_tarefas SET coluna = 'aprovacao_cliente'/i.test(q)) {
       const [, , id] = values;
       const t = tarefas.get(id);
-      Object.assign(t, { coluna: "aprovacao_cliente", aprovado_interno_em: "2026-12-04T15:00:00.000Z", ultimo_motivo_recusa: "", ultima_origem_recusa: "" });
+      Object.assign(t, { coluna: "aprovacao_cliente", status_design: "em_revisao", aprovado_interno_em: "2026-12-04T15:00:00.000Z", ultimo_motivo_recusa: "", ultima_origem_recusa: "" });
       return [t];
     }
     if (/UPDATE kanban_tarefas SET coluna = 'aprovado_cliente'/i.test(q)) {
       const [, , id] = values;
       const t = tarefas.get(id);
-      Object.assign(t, { coluna: "aprovado_cliente", aprovado_cliente_em: "2026-12-04T16:00:00.000Z", ultimo_motivo_recusa: "", ultima_origem_recusa: "" });
+      Object.assign(t, { coluna: "aprovado_cliente", status_design: "em_revisao", aprovado_cliente_em: "2026-12-04T16:00:00.000Z", ultimo_motivo_recusa: "", ultima_origem_recusa: "" });
       return [t];
     }
     if (/UPDATE kanban_tarefas SET coluna = 'direcao_arte'/i.test(q)) {
@@ -114,6 +133,7 @@ function criarDbKanbanMock() {
       const ehCli = /ultima_origem_recusa = 'cliente'/i.test(q);
       Object.assign(t, {
         coluna: "direcao_arte",
+        status_design: "para_alteracao",
         ultimo_motivo_recusa: motivo,
         ultima_origem_recusa: ehCli ? "cliente" : "interna",
         total_recusas_internas: t.total_recusas_internas + (ehCli ? 0 : 1),
@@ -122,9 +142,11 @@ function criarDbKanbanMock() {
       return [t];
     }
     if (/UPDATE kanban_tarefas SET coluna = \?/i.test(q)) {
-      const [coluna, , , id] = values;
+      const [coluna, status_design, voltando, motivo, , , id] = values;
       const t = tarefas.get(id);
       t.coluna = coluna;
+      t.status_design = status_design;
+      if (voltando) t.ultimo_motivo_recusa = motivo;
       return [t];
     }
     if (/UPDATE kanban_tarefas SET excluido = true.*WHERE cliente_id = \?/i.test(q)) {
@@ -241,9 +263,30 @@ test("fluxo completo do Kanban: criação, travas, envio para Aprovação de Pe�
   }, rEdit);
   assert.equal(rEdit.statusCode, 200);
   assert.equal(rEdit.body.tarefa.coluna, "direcao_arte");
+  assert.equal(rEdit.body.tarefa.statusDesign, "para_fazer");
+  assert.equal(rEdit.body.tarefa.produzidoPorLogin, "");
   assert.equal(rEdit.body.tarefa.tituloCard, "10/12 - POST - NATAL ALFA");
 
-  // 5) DA envia arte para Aprovação interna -> cria peça em Aprovação de Peças
+  // 4b) Designer marca como EM ANDAMENTO antes de subir a arte
+  const rAnd = criarResMock();
+  await rotas["status-design"](uDa, {
+    method: "POST",
+    body: { id: tid, statusDesign: "em_andamento" },
+  }, rAnd);
+  assert.equal(rAnd.statusCode, 200);
+  assert.equal(rAnd.body.tarefa.statusDesign, "em_andamento");
+  assert.ok(rAnd.body.tarefa.iniciadoDesignEm);
+
+  // Tentar mudar direto para em_revisao sem subir arte é bloqueado
+  const rRevBloq = criarResMock();
+  await rotas["status-design"](uDa, {
+    method: "POST",
+    body: { id: tid, statusDesign: "em_revisao" },
+  }, rRevBloq);
+  assert.equal(rRevBloq.statusCode, 400);
+  assert.equal(rRevBloq.body.code, "em_revisao_requer_arte");
+
+  // 5) DA envia arte para Aprovação interna -> cria peça, grava produtor real e muda status para EM REVISÃO (100% no planejamento)
   const rEnv = criarResMock();
   await rotas["enviar-aprovacao"](uDa, {
     method: "POST",
@@ -251,9 +294,13 @@ test("fluxo completo do Kanban: criação, travas, envio para Aprovação de Pe�
   }, rEnv);
   assert.equal(rEnv.statusCode, 200);
   assert.equal(rEnv.body.tarefa.coluna, "aprovacao_interna");
+  assert.equal(rEnv.body.tarefa.statusDesign, "em_revisao");
+  assert.equal(rEnv.body.tarefa.produzidoPorLogin, "artur.da");
+  assert.equal(rEnv.body.tarefa.produzidoPorNome, "Artur DA");
+  assert.equal(rEnv.body.tarefa.progresso, 100);
   assert.equal(rEnv.body.pecaId, "pec-1");
 
-  // 6) Coordenador pede alteração em Aprovação de Peças -> volta sozinho para Direção de arte com motivo
+  // 6) Coordenador pede alteração em Aprovação de Peças -> volta sozinho para Direção de arte em PARA ALTERAÇÃO
   const syncRec = await sincronizarKanbanAposDecisaoInterna({
     peca: pecasMem.get("pec-1"),
     decisao: "alteracao_solicitada",
@@ -263,6 +310,7 @@ test("fluxo completo do Kanban: criação, travas, envio para Aprovação de Pe�
   });
   assert.equal(syncRec.sincronizado, true);
   assert.equal(syncRec.paraColuna, "direcao_arte");
+  assert.equal(mock.tarefas.get(tid).status_design, "para_alteracao");
   assert.equal(mock.tarefas.get(tid).ultimo_motivo_recusa, "Aumentar contraste do logo");
 
   // 7) DA reenvia v2 -> Coordenador aprova -> anda sozinho para Aprovação do cliente

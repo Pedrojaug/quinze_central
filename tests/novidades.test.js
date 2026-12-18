@@ -111,14 +111,14 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
 
   const nov = dom.win.__qzNovidades;
   assert.ok(nov, "helpers de novidades devem estar disponíveis");
-  assert.equal(nov.NOVIDADES.length, 15, "deve conter as edições #15 (18/12) até #01 (27/11)");
+  assert.equal(nov.NOVIDADES.length, 16, "deve conter as edições #16 (18/12) até #01 (27/11)");
 
   const atual = nov.NOVIDADES[0];
-  assert.equal(atual.id, "2026-12-18-v2");
-  assert.equal(atual.versao, "Edição #15");
+  assert.equal(atual.id, "2026-12-18-v3");
+  assert.equal(atual.versao, "Edição #16");
   assert.equal(atual.data, "18/12/2026");
   assert.ok(atual.tituloCurto);
-  assert.match(atual.titulo, /Chamar atenção/i);
+  assert.match(atual.titulo, /Design \(Por Status\)/i);
   assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 4);
   for (const ed of nov.NOVIDADES) {
     for (const item of ed.itens) {
@@ -128,7 +128,7 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
     const textoEd = [ed.titulo, ed.resumo, ...ed.itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
     assert.doesNotMatch(textoEd, /\b(PR|commit|API|JSONB|SO_API|endpoint)\b/);
   }
-  const textoEd1 = [nov.NOVIDADES[14].titulo, nov.NOVIDADES[14].resumo, ...nov.NOVIDADES[14].itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
+  const textoEd1 = [nov.NOVIDADES[15].titulo, nov.NOVIDADES[15].resumo, ...nov.NOVIDADES[15].itens.map(i => `${i.titulo} ${i.texto}`)].join(" ");
   assert.match(textoEd1, /Meu to-do/);
   assert.match(textoEd1, /Suporte/);
   assert.match(textoEd1, /Aprovação de Peças/);
@@ -143,7 +143,8 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   assert.equal(nov.temNovidadeNaoLida(), false);
   assert.equal(dom.mapa["#homeNovDot"].hidden, true);
   assert.equal(dom.mapa["#novDlg"].open, true);
-  assert.equal(dom.mapa["#novCount"].textContent, "15 edições");
+  assert.equal(dom.mapa["#novCount"].textContent, "16 edições");
+  assert.match(dom.mapa["#novList"].innerHTML, /Edição #16/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #15/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #14/);
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #13/);

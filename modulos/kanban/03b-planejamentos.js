@@ -40,33 +40,62 @@ function kbBarraProgressoHtml(pct, titleTxt = "") {
   </div>`;
 }
 
+function kbRotuloStatusSubtarefa(t) {
+  if (t.coluna === "direcao_arte") {
+    const sd = kbStatusDesignEfetivo(t);
+    if (sd === "em_andamento") return "Em andamento";
+    if (sd === "para_alteracao") return "Para alteração";
+    return "Para fazer (DA)";
+  }
+  if (t.coluna === "aprovacao_interna") return "Em revisão";
+  if (t.coluna === "aprovacao_cliente") return "Aguard. cliente";
+  if (t.coluna === "aprovado_cliente") return "Aprovada";
+  return kbRotuloColuna(t.coluna);
+}
+
 function kbSubtarefaRowHtml(t) {
-  const prog = t.coluna === "aprovado_cliente" ? 100 : 0;
-  const dotCls = prog === 100 ? "ok" : (t.emAlteracao ? "alteracao" : (t.coluna !== "a_fazer" ? "andamento" : ""));
+  const produzida = kbTarefaProduzida(t);
+  const prog = produzida ? 100 : 0;
+  const sd = kbStatusDesignEfetivo(t);
+  const dotCls = t.coluna === "aprovado_cliente"
+    ? "ok"
+    : produzida
+      ? "revisao"
+      : sd === "para_alteracao"
+        ? "alteracao"
+        : (sd === "em_andamento" || t.coluna === "elaborando")
+          ? "andamento"
+          : "";
   const altHtml = kbAlteracaoBadgeHtml(t);
-  const daTag = t.diretorArteNome ? `<span class="kb-tag-chip da" title="Designer: ${esc(t.diretorArteNome)}">${esc(kbTagPessoa("d", t.diretorArteNome))}</span>` : "";
-  const smTag = t.responsavelNome ? `<span class="kb-tag-chip sm" title="Responsável: ${esc(t.responsavelNome)}">${esc(kbTagPessoa("s", t.responsavelNome))}</span>` : "";
+  // Só exibe a etiqueta d-xx quando a peça foi efetivamente produzida pelo designer.
+  const daTag = kbTagProduzidoHtml(t);
+  const daAtribuidoMini = !daTag && t.diretorArteLogin
+    ? kbAvatarMini(t.diretorArteLogin, t.diretorArteNome, "Designer atribuído (ainda não produzida)")
+    : "";
+  const smTag = t.responsavelNome ? `<span class="kb-tag-chip sm" title="Social Media / Responsável: ${esc(t.responsavelNome)}">${esc(kbTagPessoa("s", t.responsavelNome))}</span>` : "";
   const prioHtml = kbPrioHtml(t.prioridade, true);
   const dataPub = t.dataPeca ? kbFormatarDataRelativa(t.dataPeca, "") : null;
   const pubHtml = dataPub
     ? `<span class="kb-prazo-pill ${dataPub.classe === "hoje" ? "hoje" : ""}" title="Data de publicação: ${br(t.dataPeca)}">${esc(dataPub.texto)}</span>`
     : `<span class="kb-sub">—</span>`;
+  const statusLabel = kbRotuloStatusSubtarefa(t);
 
   return `<div class="kb-plan-subrow" data-kb-card="${esc(t.id)}">
     <div class="kb-sub-main">
-      <span class="kb-sub-dot ${dotCls}" title="${esc(kbRotuloColuna(t.coluna))}"></span>
+      <span class="kb-sub-dot ${dotCls}" title="${esc(statusLabel)}"></span>
       <span class="kb-sub-tit" title="${esc(t.tituloCard)}">${esc(t.tituloCard || "Rascunho sem título")}</span>
       ${t.pecaId ? `<span title="Possui arte enviada em Aprovação de Peças">📎</span>` : ""}
       ${altHtml}
       ${daTag}
+      ${daAtribuidoMini}
       ${smTag}
       ${prioHtml}
     </div>
-    <div>${kbBarraProgressoHtml(prog, `Etapa atual: ${kbRotuloColuna(t.coluna)}`)}</div>
+    <div>${kbBarraProgressoHtml(prog, `Status: ${statusLabel}${produzida ? " · Produzida pelo design" : ""}`)}</div>
     <div>${kbPillClienteHtml(t.clienteNome)}</div>
     <div>${pubHtml}</div>
     <div class="kb-plan-acts">
-      <span class="kb-sub" style="font-size:11px">${esc(kbRotuloColuna(t.coluna))}</span>
+      <span class="kb-sub" style="font-size:11px">${esc(statusLabel)}</span>
     </div>
   </div>`;
 }
@@ -74,9 +103,10 @@ function kbSubtarefaRowHtml(t) {
 function kbPlanejamentoBlocoHtml(p, subtarefas) {
   const aberto = kbState.planExpandidos.has(p.id);
   const ordenadas = kbOrdenarSubtarefas(subtarefas);
-  const concluidas = ordenadas.filter(t => t.coluna === "aprovado_cliente").length;
-  const pct = ordenadas.length > 0 ? Math.round((concluidas / ordenadas.length) * 100) : 0;
-  const tooltipProg = `${concluidas} de ${ordenadas.length} subtarefas aprovadas pelo cliente${p.metaConteudos ? ` · Meta carteira: ${p.metaConteudos}` : ""}`;
+  const produzidas = ordenadas.filter(kbTarefaProduzida).length;
+  const aprovadas = ordenadas.filter(t => t.coluna === "aprovado_cliente").length;
+  const pct = ordenadas.length > 0 ? Math.round((produzidas / ordenadas.length) * 100) : 0;
+  const tooltipProg = `${produzidas} de ${ordenadas.length} produzida(s) pelo design (${pct}%)${aprovadas ? ` · ${aprovadas} aprovada(s) pelo cliente` : ""}${p.metaConteudos ? ` · Meta carteira: ${p.metaConteudos}` : ""}`;
 
   return `
     <div class="kb-plan-row" data-kb-plan-row="${esc(p.id)}">

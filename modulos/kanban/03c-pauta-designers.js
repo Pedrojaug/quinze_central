@@ -1,13 +1,17 @@
 // Tarefas > Kanban (Task #10) — 03c-pauta-designers.js: visão Kanban em colunas por Designer (somente subtarefas).
 function kbStatusDesignerInfo(t) {
-  if (t.emAlteracao) return { rotulo: "PARA ALTERAÇÃO", classe: "alteracao", icone: "◉" };
+  if (t.coluna === "direcao_arte") {
+    const sd = kbStatusDesignEfetivo(t);
+    if (sd === "em_andamento") return { rotulo: "EM ANDAMENTO", classe: "andamento", icone: "◔" };
+    if (sd === "para_alteracao") return { rotulo: "PARA ALTERAÇÃO", classe: "alteracao", icone: "◉" };
+    return { rotulo: "PARA FAZER", classe: "", icone: "◌" };
+  }
   switch (t.coluna) {
-    case "a_fazer": return { rotulo: "PARA FAZER", classe: "", icone: "◌" };
-    case "elaborando": return { rotulo: "ELABORANDO", classe: "", icone: "◐" };
-    case "direcao_arte": return { rotulo: "PARA FAZER (DA)", classe: "da", icone: "◆" };
-    case "aprovacao_interna": return { rotulo: "APROVAÇÃO INTERNA", classe: "aprov", icone: "◈" };
-    case "aprovacao_cliente": return { rotulo: "APROVAÇÃO CLIENTE", classe: "aprov", icone: "◎" };
-    case "aprovado_cliente": return { rotulo: "APROVADO", classe: "ok", icone: "●" };
+    case "a_fazer": return { rotulo: "A FAZER (SM)", classe: "", icone: "◌" };
+    case "elaborando": return { rotulo: "ELABORANDO (SM)", classe: "", icone: "◐" };
+    case "aprovacao_interna": return { rotulo: "EM REVISÃO", classe: "revisao", icone: "✓" };
+    case "aprovacao_cliente": return { rotulo: "AGUARD. CLIENTE", classe: "aprov", icone: "◎" };
+    case "aprovado_cliente": return { rotulo: "APROVADA", classe: "ok", icone: "●" };
     default: return { rotulo: kbRotuloColuna(t.coluna).toUpperCase(), classe: "", icone: "◌" };
   }
 }
@@ -41,8 +45,15 @@ function kbCardDesignerHtml(t) {
   const podeArrastar = t.coluna !== "aprovado_cliente";
 
   let acaoExtra = "";
-  if (t.coluna === "direcao_arte" && perms.podeEnviarAprovacao) {
-    acaoExtra = `<button type="button" class="btn small primary" data-kb-subir="${esc(t.id)}">📎 Subir arte</button>`;
+  if (t.coluna === "direcao_arte") {
+    const sd = kbStatusDesignEfetivo(t);
+    const btnStatus = sd === "em_andamento"
+      ? `<button type="button" class="btn small" data-kb-status-design="${esc(t.id)}" data-status="${t.emAlteracao ? "para_alteracao" : "para_fazer"}" title="Pausar e voltar para ${t.emAlteracao ? "Para alteração" : "Para fazer"}">⏸ Pausar</button>`
+      : `<button type="button" class="btn small" data-kb-status-design="${esc(t.id)}" data-status="em_andamento" title="Sinalizar que já começou esta demanda">▶ Iniciar</button>`;
+    const btnSubir = perms.podeEnviarAprovacao
+      ? `<button type="button" class="btn small primary" data-kb-subir="${esc(t.id)}">📎 Subir arte</button>`
+      : "";
+    acaoExtra = `${btnStatus}${btnSubir}`;
   } else if (t.coluna === "aprovacao_interna") {
     acaoExtra = `<a class="btn small" href="/app?m=pecas#fila" style="text-decoration:none" data-kb-stop>Fila ↗</a>`;
   }
@@ -117,6 +128,7 @@ function kbRenderPautaDesigners() {
   const filtradas = base.filter(t => {
     if (modo === "ativas") return t.coluna !== "aprovado_cliente";
     if (modo === "direcao_arte") return t.coluna === "direcao_arte";
+    if (modo === "andamento") return t.coluna === "direcao_arte" && kbStatusDesignEfetivo(t) === "em_andamento";
     if (modo === "alteracao") return Boolean(t.emAlteracao);
     return true;
   });
@@ -124,12 +136,14 @@ function kbRenderPautaDesigners() {
   const colunas = kbColunasDesigners(filtradas);
   const cntAtivas = base.filter(t => t.coluna !== "aprovado_cliente").length;
   const cntDa = base.filter(t => t.coluna === "direcao_arte").length;
+  const cntAnd = base.filter(t => t.coluna === "direcao_arte" && kbStatusDesignEfetivo(t) === "em_andamento").length;
   const cntAlt = base.filter(t => t.emAlteracao).length;
 
   const toolbar = `
     <div class="kb-da-bar">
       <button type="button" class="kb-da-pill${modo === "ativas" ? " ativo" : ""}" data-kb-da-filtro="ativas">Todas ativas (${cntAtivas})</button>
       <button type="button" class="kb-da-pill${modo === "direcao_arte" ? " ativo" : ""}" data-kb-da-filtro="direcao_arte">Na fila do DA (${cntDa})</button>
+      <button type="button" class="kb-da-pill${modo === "andamento" ? " ativo" : ""}" data-kb-da-filtro="andamento">🔵 Em andamento (${cntAnd})</button>
       <button type="button" class="kb-da-pill${modo === "alteracao" ? " ativo" : ""}" data-kb-da-filtro="alteracao">🔴 Para alteração (${cntAlt})</button>
       <button type="button" class="kb-da-pill${modo === "todas" ? " ativo" : ""}" data-kb-da-filtro="todas">Incluir aprovadas (${base.length})</button>
       <span style="flex:1"></span>

@@ -408,10 +408,25 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   ];
   const NOVIDADES = [
     {
+      id: "2026-12-18-v3",
+      versao: "Edição #16",
+      data: "18/12/2026",
+      dataCurta: "Hoje · 18 dez",
+      tituloCurto: "Design (Por Status), Em andamento nas tarefas, progresso real e Chat mais fluido!",
+      titulo: "O Kanban ganhou a aba Design (Por Status), o status Em andamento para designers, progresso real nos Planejamentos e envio contínuo no Chat!",
+      resumo: "Ajustamos o fluxo de produção do Kanban com base no retorno da equipe: agora os designers sinalizam quando começam uma demanda, acompanham tudo agrupado por status e o progresso do Planejamento sobe assim que a arte vai para revisão.",
+      itens: [
+        { emoji: "📑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Design (Por Status)", titulo: "Nova aba Design (Por Status) em lista agrupada", texto: "Agora todas as demandas que chegaram para os designers aparecem reunidas em lista e separadas em quatro blocos claros: Para fazer, Em andamento, Para alteração e Em revisão — com troca rápida de status e envio da arte direto na linha." },
+        { emoji: "◔", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban (dentro da tarefa e na Pauta Designers)", titulo: "Status “Em andamento” visível dentro da tarefa e em 1 clique nos cards", texto: "Ao receber uma demanda, o designer pode clicar em “▶ Iniciar” no card ou escolher o status dentro da própria tarefa para sinalizar à coordenação que já começou a produção. Quando envia a arte para Aprovação de Peças, a tarefa muda automaticamente para “Em revisão”." },
+        { emoji: "📊", destaque: false, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Planejamentos", titulo: "Progresso do Planejamento conta a partir de “Em revisão” e marca quem realmente produziu", texto: "Cada subtarefa passa a contar no percentual do Planejamento assim que é produzida pelo designer e entra em revisão (se voltar para alteração, o progresso recua até o reenvio). Além disso, o selo do designer só aparece na tarefa depois que ele efetivamente produz e sobe a arte." },
+        { emoji: "💬", destaque: false, area: "geral", abas: [], onde: "Chat Interno › Caixa de mensagem", titulo: "Envio rápido de várias mensagens seguidas sem travar", texto: "Corrigimos o bloqueio ao mandar várias mensagens em sequência rápida no Chat: agora cada Enter entra em fila ordenada sem perder o foco do campo de digitação." },
+      ],
+    },
+    {
       id: "2026-12-18-v2",
       versao: "Edição #15",
       data: "18/12/2026",
-      dataCurta: "Hoje · 18 dez",
+      dataCurta: "18 dez 2026",
       tituloCurto: "Sons de alerta, destaque nos chats não lidos e Chamar atenção!",
       titulo: "Agora a Central tem sons de notificação, destaque visual nos chats não lidos, alertas no PC e o botão Chamar atenção!",
       resumo: "Chegou o som para o Chat e para o Sininho, um destaque bem mais visível nas conversas com mensagens novas e o recurso Chamar atenção para avisar colegas em segundos — sem precisar de ligação.",
