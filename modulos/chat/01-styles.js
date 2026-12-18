@@ -88,6 +88,7 @@ function chatInjetarEstilos() {
     .qzc-msg-chamar{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;background:var(--blue-soft);border:1px solid rgba(37,99,235,.28);font-weight:700;color:var(--ink);font-size:13.5px}
     .qzc-chamar-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 12px/1 var(--body,inherit);cursor:pointer;transition:all .14s;white-space:nowrap}
     .qzc-chamar-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+    .qzc-chamar-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
     .qzc-chamar-btn:disabled{opacity:.55;cursor:default}
     .qzc-u-item{display:flex;align-items:center;gap:4px;position:relative}
     .qzc-u-item .qzc-u-row{flex:1;min-width:0}

@@ -213,6 +213,7 @@ async function chatEnviarMensagemAtual() {
 
   CHAT_ST.enviando = true;
   if (inp) inp.value = "";
+  window.QZ_Emoji?.fechar();
   const replyAId = CHAT_ST.replyTo?.id || null;
   CHAT_ST.replyTo = null;
   CHAT_ST.anexosPendentes = [];

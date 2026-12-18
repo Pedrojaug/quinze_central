@@ -349,7 +349,7 @@ function chatGarantirDrawer() {
 
     const bEmoji = t.closest("[data-qzc-emoji]");
     if (bEmoji && window.QZ_Emoji && typeof window.QZ_Emoji.abrir === "function") {
-      window.QZ_Emoji.abrir(bEmoji, { campo: document.getElementById("qzcInput") });
+      window.QZ_Emoji.abrir(bEmoji, { campo: document.getElementById("qzcInput"), manterAberto: true });
       return;
     }
 
@@ -469,7 +469,7 @@ async function chatSelecionarCanal(canalId) {
   await chatCarregarMensagens(canalId);
   if (CHAT_ST.painel === "membros") {
     const c = chatObterCanal(canalId);
-    if (c && c.tipo === "grupo") chatCarregarMembros(canalId);
+    if (c && (c.tipo === "grupo" || c.tipo === "equipe")) chatCarregarMembros(canalId);
     else {
       CHAT_ST.painel = (Number(window.innerWidth) || 1440) > 900 && !CHAT_ST.painelFechadoManual ? "usuarios" : "";
       chatRenderizarHeader();
@@ -511,6 +511,7 @@ function chatFecharDrawer() {
   document.getElementById("qzChatDrawer")?.classList.remove("open");
   document.getElementById("qzChatBackdrop")?.classList.remove("open");
   document.getElementById("qzcReacPop")?.remove();
+  window.QZ_Emoji?.fechar();
 }
 
 function chatMontarBotaoHeader() {
@@ -567,6 +568,10 @@ async function chatIniciar() {
           return;
         }
         if (ev.key === "Escape") {
+          if (window.QZ_Emoji && typeof window.QZ_Emoji.estaAberto === "function" && window.QZ_Emoji.estaAberto()) {
+            window.QZ_Emoji.fechar();
+            return;
+          }
           if (document.getElementById("qzChamarModalOv")) {
             chatFecharModalChamar();
             return;

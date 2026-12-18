@@ -158,8 +158,9 @@
 
     document.addEventListener("click", ev => {
       if (!popEl || popEl.hidden) return;
-      if (popEl.contains(ev.target)) return;
-      if (ctxAtual?.anchor && ctxAtual.anchor.contains(ev.target)) return;
+      const path = typeof ev.composedPath === "function" ? ev.composedPath() : [];
+      if (popEl.contains(ev.target) || path.includes(popEl)) return;
+      if (ctxAtual?.anchor && (ctxAtual.anchor.contains(ev.target) || path.includes(ctxAtual.anchor))) return;
       fechar();
     });
 
@@ -184,12 +185,15 @@
     const hostDialog = anchorBtn && typeof anchorBtn.closest === "function" ? anchorBtn.closest("dialog[open]") : null;
     const alvoContainer = hostDialog || document.body;
     if (pop.parentElement !== alvoContainer) alvoContainer.appendChild(pop);
+    const manterAberto = opts.manterAberto !== undefined
+      ? Boolean(opts.manterAberto)
+      : Boolean(opts.campo && !opts.onSelect);
     ctxAtual = {
       anchor: anchorBtn,
       campo: opts.campo || null,
       onSelect: opts.onSelect || null,
       aoFechar: opts.aoFechar || null,
-      manterAberto: Boolean(opts.manterAberto),
+      manterAberto,
     };
 
     if (!pickerEl) {
@@ -255,6 +259,7 @@
     FALLBACK_EMOJIS,
     abrir,
     fechar,
+    estaAberto: () => Boolean(popEl && !popEl.hidden),
     inserirNoCampo,
     botaoHtml,
   };
