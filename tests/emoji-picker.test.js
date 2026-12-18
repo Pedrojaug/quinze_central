@@ -51,6 +51,67 @@ test("modulos/emoji.js expõe QZ_Emoji, insere emoji na posição do cursor e di
   assert.match(htmlBtn, /data-qz-emoji-for="#kbOnLeg"/);
   assert.match(htmlBtn, /class="qz-emoji-btn sm"/);
   assert.match(htmlBtn, /<svg/);
+  assert.equal(typeof win.QZ_Emoji.estaAberto, "function");
+});
+
+test("QZ_Emoji mantém seletor aberto ao inserir múltiplos emojis em campos e fecha ao escolher reação", async () => {
+  const src = fs.readFileSync(path.join(process.cwd(), "modulos", "emoji.js"), "utf8");
+  const popListeners = {};
+  const popElMock = {
+    id: "",
+    className: "",
+    hidden: true,
+    innerHTML: "",
+    style: {},
+    parentElement: null,
+    offsetWidth: 356,
+    offsetHeight: 380,
+    setAttribute() {},
+    contains: () => false,
+    appendChild() {},
+    addEventListener(ev, fn) { (popListeners[ev] ||= []).push(fn); },
+  };
+  const fakeDoc = {
+    documentElement: { dataset: { theme: "light" } },
+    head: { appendChild() {} },
+    body: { appendChild(el) { el.parentElement = fakeDoc.body; } },
+    getElementById: () => null,
+    createElement: tag => (tag === "div" ? popElMock : { id: "", textContent: "", setAttribute() {} }),
+    addEventListener() {},
+  };
+  const win = { innerWidth: 1200, innerHeight: 800 };
+  const ctx = vm.createContext({
+    window: win,
+    document: fakeDoc,
+    Event: class FakeEvent { constructor(type, opts) { this.type = type; this.bubbles = !!opts?.bubbles; } },
+  });
+  vm.runInContext(src, ctx, { filename: "modulos/emoji.js" });
+
+  const anchor = { getBoundingClientRect: () => ({ left: 100, right: 140, top: 200, bottom: 238 }), contains: () => false };
+  const campo = { value: "Oi ", selectionStart: 3, selectionEnd: 3, focus() {}, setSelectionRange(a) { this.selectionStart = a; this.selectionEnd = a; }, dispatchEvent() {} };
+
+  // Modo campo de mensagem: permanece aberto após vários cliques
+  await win.QZ_Emoji.abrir(anchor, { campo });
+  assert.equal(win.QZ_Emoji.estaAberto(), true);
+  const clicarEmojiFb = emoji => {
+    const btnFake = { dataset: { qzFbEmoji: emoji }, closest: sel => (sel === "[data-qz-fb-emoji]" ? btnFake : null) };
+    (popListeners.click || []).forEach(fn => fn({ target: btnFake, stopPropagation() {} }));
+  };
+  clicarEmojiFb("🔥");
+  clicarEmojiFb("🚀");
+  clicarEmojiFb("👏");
+  assert.equal(campo.value, "Oi 🔥🚀👏");
+  assert.equal(win.QZ_Emoji.estaAberto(), true, "deve continuar aberto para inserir vários emojis seguidos");
+  win.QZ_Emoji.fechar();
+  assert.equal(win.QZ_Emoji.estaAberto(), false);
+
+  // Modo reação (onSelect): fecha automaticamente após 1 clique
+  let escolhido = "";
+  await win.QZ_Emoji.abrir(anchor, { onSelect: em => { escolhido = em; } });
+  assert.equal(win.QZ_Emoji.estaAberto(), true);
+  clicarEmojiFb("❤️");
+  assert.equal(escolhido, "❤️");
+  assert.equal(win.QZ_Emoji.estaAberto(), false, "modo reação deve fechar após escolher o emoji");
 });
 
 test("build.js publica vendor self-hosted de emojis em PT-BR e injeta modulos/emoji.js nas páginas", () => {

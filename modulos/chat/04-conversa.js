@@ -86,6 +86,9 @@ function chatRenderizarHeader() {
     ? (onlineDm ? "🟢 Online agora" : (CHAT_PERFIS_LABEL[c.outroFuncao] || "Conversa individual"))
     : (c.descricao || "");
 
+  const temMembrosGrupo = c.tipo === "grupo" || c.tipo === "equipe";
+  const qtdMembros = CHAT_ST.membrosCache[c.id]?.membros?.length || 0;
+
   head.innerHTML = `
     <div class="qzc-head-l">
       <button type="button" class="qzc-icbtn qzc-back" data-qzc-voltar aria-label="Voltar para canais">←</button>
@@ -100,8 +103,8 @@ function chatRenderizarHeader() {
     </div>
     <div class="qzc-head-r">
       ${c.tipo === "dm" && c.outroLogin ? `<button type="button" class="qzc-chamar-btn" data-qzc-chamar="${chatEsc(c.outroLogin)}" data-qzc-chamar-nome="${chatEsc(c.nome)}" title="Enviar alerta de destaque imediato para ${chatEsc(c.nome)}">👋 Chamar atenção</button>` : ""}
+      ${temMembrosGrupo ? `<button type="button" class="qzc-chamar-btn${CHAT_ST.painel === "membros" ? " active" : ""}" data-qzc-painel="membros" title="${c.tipo === "grupo" ? "Ver membros e gerenciar grupo" : "Ver membros deste grupo"}">${c.tipo === "grupo" ? "⚙️" : "👤"} Membros${qtdMembros ? ` (${qtdMembros})` : ""}</button>` : ""}
       <button type="button" class="qzc-icbtn${CHAT_ST.painel === "busca" ? " active" : ""}" data-qzc-painel="busca" title="Buscar mensagens">🔍</button>
-      ${c.tipo === "grupo" ? `<button type="button" class="qzc-icbtn${CHAT_ST.painel === "membros" ? " active" : ""}" data-qzc-painel="membros" title="Gerenciar grupo e membros">⚙️</button>` : ""}
       <button type="button" class="qzc-icbtn${CHAT_ST.painel === "usuarios" ? " active" : ""}" data-qzc-painel="usuarios" title="${CHAT_ST.painel === "usuarios" ? "Ocultar lista de usuários" : "Mostrar usuários online e offline"}">👥</button>
       <button type="button" class="qzc-icbtn${c.silenciado ? " active" : ""}" data-qzc-silenciar title="${c.silenciado ? "Reativar notificações do canal" : "Silenciar notificações do canal"}">${c.silenciado ? "🔕" : "🔔"}</button>
       <button type="button" class="qzc-icbtn" data-qzc-fechar title="Fechar (Esc)">✕</button>
@@ -250,8 +253,9 @@ async function chatCarregarMembros(canalId) {
   try {
     const d = await chatApiGet("grupo.membros", { canalId });
     CHAT_ST.membrosCache[canalId] = d;
-    if (CHAT_ST.aberto && CHAT_ST.painel === "membros" && CHAT_ST.canalAtualId === canalId) {
-      chatRenderizarPainelLateral();
+    if (CHAT_ST.aberto && CHAT_ST.canalAtualId === canalId) {
+      chatRenderizarHeader();
+      if (CHAT_ST.painel === "membros") chatRenderizarPainelLateral();
     }
   } catch {}
 }
@@ -350,37 +354,52 @@ function chatRenderizarPainelLateral() {
   }
 
   const c = chatObterCanal(CHAT_ST.canalAtualId);
-  if (!c) { slot.innerHTML = ""; return; }
+  if (!c || (c.tipo !== "grupo" && c.tipo !== "equipe")) { slot.innerHTML = ""; return; }
   const dados = CHAT_ST.membrosCache[c.id];
+  const carregando = !dados;
   const membros = dados?.membros || [];
-  const podeGer = Boolean(dados?.podeGerenciar);
+  const podeGer = c.tipo === "grupo" && Boolean(dados?.podeGerenciar);
   const loginsNoGrupo = new Set(membros.filter(m => m.direto).map(m => m.login));
   const candidatosAdd = CHAT_ST.equipe.filter(p => !loginsNoGrupo.has(p.login));
   const memOn = membros.filter(m => CHAT_ST.onlineSet.has(m.login));
   const memOff = membros.filter(m => !CHAT_ST.onlineSet.has(m.login));
 
   const renderMem = (m, on) => {
-    const podeRemover = c.tipo === "grupo" && podeGer && m.direto && m.login !== CHAT_ST.eu?.login;
-    return `
-      <div class="qzc-mem-row" style="${on ? "" : "opacity:.65"}">
-        <span class="qzc-ch-av">
-          ${m.avatar && /^data:image\//.test(m.avatar) ? `<img src="${chatEsc(m.avatar)}" alt="">` : chatEsc(chatIniciais(m.nome))}
-          <span class="qzc-av-dot${on ? "" : " off"}"></span>
+    const souEu = m.login === CHAT_ST.eu?.login;
+    const podeRemover = c.tipo === "grupo" && podeGer && m.direto && !souEu;
+    const infoInner = `
+      <span class="qzc-ch-av">
+        ${m.avatar && /^data:image\//.test(m.avatar) ? `<img src="${chatEsc(m.avatar)}" alt="">` : chatEsc(chatIniciais(m.nome))}
+        <span class="qzc-av-dot${on ? "" : " off"}"></span>
+      </span>
+      <span class="qzc-mem-info">
+        <span class="qzc-mem-name">
+          <span style="overflow:hidden;text-overflow:ellipsis">${chatEsc(m.nome)}</span>
+          ${souEu ? `<span class="qzc-you-tag">você</span>` : ""}
         </span>
-        <div class="qzc-mem-info">
-          <div class="qzc-mem-name">${chatEsc(m.nome)}</div>
-          <div class="qzc-mem-role">${chatEsc(CHAT_PERFIS_LABEL[m.funcao] || m.funcao)}${m.papel === "admin" ? " · Admin" : (m.papel === "supervisao" ? " · Supervisão" : "")}</div>
-        </div>
+        <span class="qzc-mem-role">${chatEsc(CHAT_PERFIS_LABEL[m.funcao] || m.funcao)}${m.papel === "admin" ? " · Admin" : (m.papel === "supervisao" ? " · Supervisão" : "")}</span>
+      </span>`;
+    return `
+      <div class="qzc-u-item" style="${on ? "" : "opacity:.68"}">
+        ${souEu
+          ? `<div class="qzc-u-row is-me">${infoInner}</div>`
+          : `<button type="button" class="qzc-u-row" data-qzc-iniciar-dm="${chatEsc(m.login)}" title="Conversar com ${chatEsc(m.nome)}">${infoInner}</button>`}
+        ${!souEu ? `<button type="button" class="qzc-u-nudge" data-qzc-chamar="${chatEsc(m.login)}" data-qzc-chamar-nome="${chatEsc(m.nome)}" title="Chamar atenção de ${chatEsc(m.nome)}">👋</button>` : ""}
         ${podeRemover ? `<button type="button" class="qzc-icbtn" data-qzc-rem-membro="${chatEsc(m.login)}" title="Remover do grupo">✕</button>` : ""}
       </div>`;
   };
 
+  const tituloPainel = c.tipo === "grupo"
+    ? `⚙️ Membros (${membros.length})`
+    : `👤 Membros (${membros.length})`;
+
   slot.innerHTML = `
     <aside class="qzc-panel is-wide-panel">
       <h3>
-        <span>⚙️ Grupo (${membros.length})</span>
-        <button type="button" class="qzc-icbtn" data-qzc-painel="usuarios" title="Voltar para usuários">✕</button>
+        <span>${carregando ? "👤 Membros" : tituloPainel}</span>
+        <button type="button" class="qzc-icbtn" data-qzc-painel="usuarios" title="Voltar para equipe">✕</button>
       </h3>
+      ${c.tipo === "equipe" ? `<div style="font-size:12px;color:var(--ink2);padding:0 2px">Integrantes de <b>${chatEsc(c.nome)}</b> e supervisão</div>` : ""}
       ${c.tipo === "grupo" && podeGer ? `
         <form id="qzcFormEditGrupo" style="display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)">
           <input class="qzc-filter" name="nome" value="${chatEsc(c.nome)}" maxlength="80" placeholder="Nome do grupo">
@@ -396,12 +415,14 @@ function chatRenderizarPainelLateral() {
             <button type="button" class="qzc-btn-sm pri" data-qzc-add-membro>+</button>
           </div>` : ""}
       ` : ""}
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <div class="qzc-u-sec"><span class="qzc-u-dot"></span><span>Online — ${memOn.length}</span></div>
-        ${memOn.map(m => renderMem(m, true)).join("") || `<div style="padding:2px 6px;font-size:12px;color:var(--ink2)">Nenhum membro online</div>`}
-        <div class="qzc-u-sec"><span class="qzc-u-dot off"></span><span>Offline — ${memOff.length}</span></div>
-        ${memOff.map(m => renderMem(m, false)).join("") || `<div style="padding:2px 6px;font-size:12px;color:var(--ink2)">Todos online</div>`}
-      </div>
+      ${carregando
+        ? `<div style="padding:12px 4px;font-size:12.5px;color:var(--ink2)">Carregando membros…</div>`
+        : `<div style="display:flex;flex-direction:column;gap:6px">
+            <div class="qzc-u-sec"><span class="qzc-u-dot"></span><span>Online — ${memOn.length}</span></div>
+            ${memOn.map(m => renderMem(m, true)).join("") || `<div style="padding:2px 6px;font-size:12px;color:var(--ink2)">Nenhum membro online</div>`}
+            <div class="qzc-u-sec"><span class="qzc-u-dot off"></span><span>Offline — ${memOff.length}</span></div>
+            ${memOff.map(m => renderMem(m, false)).join("") || `<div style="padding:2px 6px;font-size:12px;color:var(--ink2)">Todos online</div>`}
+          </div>`}
       ${c.tipo === "grupo" ? `
         <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
           <button type="button" class="qzc-btn-sm" data-qzc-sair-grupo>Sair do grupo</button>
