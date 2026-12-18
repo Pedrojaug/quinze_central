@@ -153,3 +153,68 @@ test("QZ_Chat.iniciar() concorrente não duplica listeners e clicar no botão ab
   btn.listeners.click[0]({ stopPropagation() {} });
   assert.equal(drawer.classList.contains("open"), false, "gaveta deve fechar no segundo clique");
 });
+
+test("Chat composer enfileira envios rápidos consecutivos sem descartar mensagens nem destruir #qzcInput", async () => {
+  const src = fs.readFileSync(path.join(process.cwd(), "modulos", "chat", "05-composer.js"), "utf8");
+  const enviadas = [];
+  const pendentes = [];
+  let reRenderComposer = 0;
+
+  const inp = { value: "", style: { height: "" }, focus() {} };
+  const pop = { hidden: false };
+  const CHAT_ST = {
+    enviando: false,
+    canalAtualId: "geral",
+    replyTo: null,
+    anexosPendentes: [],
+    mensagens: { geral: [] },
+    equipe: [],
+    eu: { login: "well", nome: "Well" },
+  };
+
+  const ctx = vm.createContext({
+    CHAT_ST,
+    window: { QZ_Emoji: { fechar() {} }, toast() {} },
+    document: {
+      getElementById: id => (id === "qzcInput" ? inp : id === "qzcMentionPop" ? pop : null),
+    },
+    chatObterCanal: () => ({ id: "geral", nome: "Geral", arquivado: false }),
+    chatRenderizarMensagens() {},
+    chatApiPost: (_acao, body) => new Promise(resolve => {
+      enviadas.push(body.texto);
+      pendentes.push(() => resolve({ mensagem: { id: `m-${enviadas.length}`, texto: body.texto } }));
+    }),
+  });
+
+  vm.runInContext(src, ctx, { filename: "modulos/chat/05-composer.js" });
+  ctx.chatRenderizarComposer = () => { reRenderComposer++; };
+
+  // Envia 3 mensagens seguidas antes mesmo da 1ª responder do servidor
+  inp.value = "primeira";
+  ctx.chatEnviarMensagemAtual();
+  assert.equal(inp.value, "");
+
+  inp.value = "segunda";
+  ctx.chatEnviarMensagemAtual();
+  assert.equal(inp.value, "");
+
+  inp.value = "terceira";
+  ctx.chatEnviarMensagemAtual();
+  assert.equal(inp.value, "");
+
+  assert.equal(reRenderComposer, 0, "envios de texto puro não devem reconstruir o composer nem perder o foco");
+  assert.deepEqual(enviadas, ["primeira"], "fila deve enviar sequencialmente aguardando a anterior");
+
+  // Libera cada resposta em sequência
+  pendentes.shift()();
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(enviadas, ["primeira", "segunda"]);
+
+  pendentes.shift()();
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(enviadas, ["primeira", "segunda", "terceira"]);
+
+  pendentes.shift()();
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(CHAT_ST.mensagens.geral.map(m => m.texto), ["primeira", "segunda", "terceira"]);
+});

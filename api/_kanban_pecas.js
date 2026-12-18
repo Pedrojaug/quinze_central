@@ -172,6 +172,7 @@ export async function sincronizarKanbanAposDecisaoInterna({
       await db`
         UPDATE kanban_tarefas
         SET coluna = 'aprovacao_cliente',
+            status_design = 'em_revisao',
             aprovado_interno_em = now(),
             ultimo_motivo_recusa = '',
             ultima_origem_recusa = '',
@@ -192,6 +193,7 @@ export async function sincronizarKanbanAposDecisaoInterna({
       await db`
         UPDATE kanban_tarefas
         SET coluna = 'direcao_arte',
+            status_design = 'para_alteracao',
             ultimo_motivo_recusa = ${mot},
             ultima_origem_recusa = 'interna',
             total_recusas_internas = total_recusas_internas + 1,
@@ -308,6 +310,7 @@ export async function aplicarDecisaoCliente({
       const [row] = await db`
         UPDATE kanban_tarefas
         SET coluna = 'aprovado_cliente',
+            status_design = 'em_revisao',
             aprovado_cliente_em = now(),
             ultimo_motivo_recusa = '',
             ultima_origem_recusa = '',
@@ -326,6 +329,7 @@ export async function aplicarDecisaoCliente({
       const [row] = await db`
         UPDATE kanban_tarefas
         SET coluna = 'direcao_arte',
+            status_design = 'para_alteracao',
             ultimo_motivo_recusa = ${mot},
             ultima_origem_recusa = 'cliente',
             total_recusas_cliente = total_recusas_cliente + 1,

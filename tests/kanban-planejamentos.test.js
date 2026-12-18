@@ -7,7 +7,10 @@ process.env.DATABASE_URL = process.env.DATABASE_URL || "postgres://test:test@loc
 
 const {
   PRIORIDADES_KANBAN,
+  STATUS_DESIGN_KANBAN,
   normalizarPrioridade,
+  resolverStatusDesignEfetivo,
+  progressoSubtarefa,
   validarEntradaTarefa,
   serializarTarefaKanban,
 } = await import("../api/_kanban_regras.js");
@@ -110,7 +113,8 @@ function criarDbCompletoMock() {
         prazo, prazo_hora, prioridade, conteudoJson, criado_por_login, criado_por_nome,
       ] = values;
       const row = {
-        id, mes_producao, cliente_id, cliente_nome, planejamento_id, peca_id: "", coluna, ordem: 0, tipo_midia,
+        id, mes_producao, cliente_id, cliente_nome, planejamento_id, peca_id: "", coluna, status_design: "para_fazer",
+        iniciado_design_em: null, produzido_por_login: "", produzido_por_nome: "", produzido_em: null, ordem: 0, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
         prazo, prazo_hora, prioridade, conteudo: JSON.parse(conteudoJson),
@@ -125,7 +129,7 @@ function criarDbCompletoMock() {
     }
     if (/UPDATE kanban_tarefas SET mes_producao =/i.test(q)) {
       const [
-        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
+        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, status_design, , tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
         prazo, prazo_hora, prioridade, conteudoJson, , , id,
@@ -133,11 +137,19 @@ function criarDbCompletoMock() {
       const t = tarefas.get(id);
       if (!t || t.excluido) return [];
       Object.assign(t, {
-        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
+        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, status_design, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
         prazo, prazo_hora, prioridade, conteudo: JSON.parse(conteudoJson),
       });
+      return [t];
+    }
+    if (/UPDATE kanban_tarefas SET status_design = \?/i.test(q)) {
+      const [status_design, , , , id] = values;
+      const t = tarefas.get(id);
+      if (!t || t.excluido) return [];
+      t.status_design = status_design;
+      if (status_design === "em_andamento" && !t.iniciado_design_em) t.iniciado_design_em = "2026-12-04T15:00:00.000Z";
       return [t];
     }
     if (/UPDATE kanban_tarefas SET diretor_arte_login =/i.test(q)) {
@@ -175,6 +187,42 @@ test("migration 020_kanban_planejamentos.sql cria kanban_planejamentos, colunas 
   assert.match(sqlText, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE kanban_planejamentos/i);
 });
 
+test("migration 021_kanban_status_design.sql cria colunas status_design, produzido_por e índice", () => {
+  const sqlText = fs.readFileSync(path.join(process.cwd(), "migrations/021_kanban_status_design.sql"), "utf8");
+  assert.match(sqlText, /ADD COLUMN IF NOT EXISTS status_design/i);
+  assert.match(sqlText, /ADD COLUMN IF NOT EXISTS iniciado_design_em/i);
+  assert.match(sqlText, /ADD COLUMN IF NOT EXISTS produzido_por_login/i);
+  assert.match(sqlText, /ADD COLUMN IF NOT EXISTS produzido_por_nome/i);
+  assert.match(sqlText, /ADD COLUMN IF NOT EXISTS produzido_em/i);
+  assert.match(sqlText, /idx_kanban_tarefas_status_design/i);
+});
+
+test("regras de status_design e progresso a partir de EM REVISÃO (1 de 10 = 10%, volta p/ 0% se recusada)", () => {
+  assert.deepEqual(STATUS_DESIGN_KANBAN.map(s => s.id), ["para_fazer", "em_andamento", "para_alteracao", "em_revisao"]);
+  assert.equal(progressoSubtarefa({ coluna: "direcao_arte", status_design: "em_andamento" }), 0);
+  assert.equal(progressoSubtarefa({ coluna: "aprovacao_interna" }), 100);
+  assert.equal(progressoSubtarefa({ coluna: "aprovacao_cliente" }), 100);
+  assert.equal(progressoSubtarefa({ coluna: "aprovado_cliente" }), 100);
+  assert.equal(resolverStatusDesignEfetivo({ coluna: "aprovacao_interna", status_design: "para_fazer" }), "em_revisao");
+  assert.equal(resolverStatusDesignEfetivo({ coluna: "direcao_arte", status_design: "em_andamento" }), "em_andamento");
+  assert.equal(resolverStatusDesignEfetivo({ coluna: "direcao_arte", ultimo_motivo_recusa: "Ajustar fonte" }), "para_alteracao");
+
+  // Exemplo pedido pela coordenação: 10 subtarefas no planejamento e 1 enviada para EM REVISÃO => 10%
+  const dez = Array.from({ length: 10 }, (_, idx) => ({
+    id: `kb-dez-${idx}`,
+    planejamentoId: "kp-10",
+    coluna: idx === 0 ? "aprovacao_interna" : "direcao_arte",
+    statusDesign: idx === 1 ? "em_andamento" : "para_fazer",
+    tipoMidia: "online",
+  }));
+  const r10 = calcularProgressoPlanejamentos([{ id: "kp-10", clienteId: "c1", titulo: "DEZEMBRO - NEO" }], dez, []);
+  assert.equal(r10[0].progresso, 10);
+  assert.equal(r10[0].concluidas, 1);
+  assert.equal(r10[0].emRevisao, 1);
+  assert.equal(r10[0].emAndamento, 1);
+  assert.equal(r10[0].aprovadasCliente, 0);
+});
+
 test("regras puras de Planejamento: título MÊS - CLIENTE, validação, match de Social Media e progresso (9/14 = 64%)", () => {
   assert.equal(
     montarTituloPlanejamento({ mesProducao: "2026-12", clienteNome: "Unicatólica" }),
@@ -191,10 +239,11 @@ test("regras puras de Planejamento: título MÊS - CLIENTE, validação, match d
   assert.equal(resolverResponsavelCliente({ social: "Igor Calado" }, equipe)?.login, "igor.sm");
   assert.equal(resolverResponsavelCliente({ social: "igor" }, equipe)?.login, "igor.sm");
 
-  // 9 de 14 aprovadas pelo cliente => 64% (exatamente como no print do ClickUp)
+  // 9 de 14 produzidas pelo design (em revisão / cliente / aprovadas) => 64% (exatamente como no print do ClickUp)
   const subtarefas = [];
   for (let i = 0; i < 9; i++) {
-    subtarefas.push({ id: `kb-${i}`, planejamentoId: "kp-uni", coluna: "aprovado_cliente", tipoMidia: "online" });
+    const col = i < 5 ? "aprovado_cliente" : i < 7 ? "aprovacao_cliente" : "aprovacao_interna";
+    subtarefas.push({ id: `kb-${i}`, planejamentoId: "kp-uni", coluna: col, tipoMidia: "online" });
   }
   for (let i = 9; i < 14; i++) {
     subtarefas.push({

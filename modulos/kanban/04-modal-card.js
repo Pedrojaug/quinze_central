@@ -134,6 +134,38 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
   const podeSubirArte = !novo && tarefa.coluna === "direcao_arte" && perms.podeEnviarAprovacao;
   const podeDecidirCli = !novo && tarefa.coluna === "aprovacao_cliente" && perms.podeDecidirCliente;
   const podeExcluir = !novo && (["mestre", "gestao", "coordenador"].includes(perms.funcao) || tarefa.criadoPorLogin === perms.login);
+  const sdAtual = kbStatusDesignEfetivo(tarefa);
+
+  let boxStatusDesign = "";
+  if (!novo && tarefa.coluna === "direcao_arte") {
+    boxStatusDesign = `
+      <div class="kb-sec" id="kbSecStatusDesign">
+        <div class="kb-sec-h">
+          <b>🎨 Status de produção (Design)</b>
+          <span class="kb-sub">Sinalize se já começou a peça — clique para atualizar na hora</span>
+        </div>
+        <div class="kb-modal-sd-bar">
+          <button type="button" class="kb-sd-btn para_fazer${sdAtual === "para_fazer" ? " ativo" : ""}" data-kb-modal-sd="para_fazer">◌ PARA FAZER</button>
+          <button type="button" class="kb-sd-btn em_andamento${sdAtual === "em_andamento" ? " ativo" : ""}" data-kb-modal-sd="em_andamento">◔ EM ANDAMENTO</button>
+          <button type="button" class="kb-sd-btn para_alteracao${sdAtual === "para_alteracao" ? " ativo" : ""}" data-kb-modal-sd="para_alteracao">◉ PARA ALTERAÇÃO</button>
+          ${podeSubirArte ? `<button type="button" class="kb-sd-btn" id="kbModalIrEnvio" title="Anexar a arte para mudar para Em revisão">✓ Enviar p/ EM REVISÃO (Subir arte)</button>` : ""}
+        </div>
+        ${tarefa.iniciadoDesignEm ? `<div class="kb-sub">Iniciado pelo design em ${brHora(tarefa.iniciadoDesignEm)}</div>` : ""}
+      </div>`;
+  } else if (!novo && kbTarefaProduzida(tarefa)) {
+    const prodNome = tarefa.produzidoPorNome || tarefa.diretorArteNome || "";
+    const prodInfo = prodNome
+      ? `Produzido por <b>${esc(prodNome)}</b>${tarefa.produzidoEm ? ` em ${brHora(tarefa.produzidoEm)}` : ""}`
+      : "Arte enviada para revisão";
+    boxStatusDesign = `
+      <div class="kb-sec">
+        <div class="kb-sec-h">
+          <b>🎨 Status de produção (Design)</b>
+          <span class="kb-des-pill em_revisao">✓ EM REVISÃO</span>
+        </div>
+        <div class="kb-sub">${prodInfo} · Etapa atual: <b>${esc(kbRotuloColuna(tarefa.coluna))}</b></div>
+      </div>`;
+  }
 
   const histHtml = eventos.length
     ? `<div class="kb-sec"><div class="kb-sec-h"><b>Histórico da tarefa</b></div><ul class="kb-hist">${eventos.map(ev => `<li><b>${esc(ev.autorNome || ev.autorLogin)}</b> · ${esc(ev.tipo.replace(/_/g, " "))}${ev.paraColuna ? ` → <b>${esc(kbRotuloColuna(ev.paraColuna))}</b>` : ""} · <span class="kb-sub">${brHora(ev.criadoEm)}</span>${ev.motivo ? `<div style="margin-top:3px;color:var(--ink)">${esc(ev.motivo)}</div>` : ""}</li>`).join("")}</ul></div>`
@@ -181,6 +213,7 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
     </div>
     <div class="kb-dlg-b">
       ${recusaBanner}
+      ${boxStatusDesign}
       <div class="kb-grid">
         <div class="kb-fld">
           <label for="kbCliSel">Cliente da Carteira *</label>
@@ -347,6 +380,27 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
 
   dlg.onclick = async ev => {
     if (ev.target.closest("#kbDlgClose") || ev.target.closest("#kbDlgCancel")) { dlg.close(); return; }
+    const sdBtn = ev.target.closest("[data-kb-modal-sd]");
+    if (sdBtn && tarefa.id) {
+      const novoSd = sdBtn.dataset.kbModalSd;
+      if (novoSd === sdAtual) return;
+      sdBtn.disabled = true;
+      try {
+        await kbApi.post("status-design", { id: tarefa.id, statusDesign: novoSd });
+        const meta = KB_STATUS_DESIGN_META[novoSd];
+        kbState.ctx.toast(`Status de design alterado para ${meta ? meta.nomeCurto : novoSd}`);
+        await kbCarregar();
+        await kbAbrirModalCard(tarefa.id);
+      } catch (e) {
+        kbState.ctx.toast(e.message);
+        sdBtn.disabled = false;
+      }
+      return;
+    }
+    if (ev.target.closest("#kbModalIrEnvio")) {
+      dlg.querySelector("#kbSecEnvio")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (ev.target.closest("#kbAddPag")) {
       const list = dlg.querySelector("#kbPagList");
       if (!list) return;

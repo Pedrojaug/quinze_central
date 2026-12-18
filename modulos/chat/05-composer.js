@@ -5,6 +5,8 @@ let chatGravStream = null;
 let chatGravInicio = 0;
 let chatGravTimer = null;
 let chatUltimoPingTyping = 0;
+const chatFilaEnvio = [];
+let chatProcessandoFila = false;
 
 function chatRenderizarComposer() {
   const wrap = document.getElementById("qzcComp");
@@ -204,42 +206,73 @@ async function chatProcessarUploads(files) {
   }
 }
 
-async function chatEnviarMensagemAtual() {
+async function chatProcessarFilaEnvio() {
+  if (chatProcessandoFila) return;
+  chatProcessandoFila = true;
+  try {
+    while (chatFilaEnvio.length) {
+      const item = chatFilaEnvio.shift();
+      try {
+        const r = await chatApiPost("enviar", {
+          canalId: item.canalId,
+          texto: item.texto,
+          anexos: item.anexos,
+          respostaAId: item.respostaAId,
+        });
+        if (r?.mensagem) {
+          if (!Array.isArray(CHAT_ST.mensagens[item.canalId])) CHAT_ST.mensagens[item.canalId] = [];
+          if (!CHAT_ST.mensagens[item.canalId].some(m => m.id === r.mensagem.id)) {
+            CHAT_ST.mensagens[item.canalId].push(r.mensagem);
+          }
+          if (CHAT_ST.canalAtualId === item.canalId) {
+            chatRenderizarMensagens({ rolarFim: true });
+          }
+        }
+      } catch (e) {
+        const inpAtual = document.getElementById("qzcInput");
+        if (inpAtual && !inpAtual.value.trim() && item.texto && CHAT_ST.canalAtualId === item.canalId) {
+          inpAtual.value = item.texto;
+        }
+        if (typeof window.toast === "function") {
+          window.toast(e.message || "Falha ao enviar mensagem.");
+        } else {
+          alert(e.message || "Falha ao enviar mensagem.");
+        }
+      }
+    }
+  } finally {
+    chatProcessandoFila = false;
+  }
+}
+
+function chatEnviarMensagemAtual() {
   if (CHAT_ST.enviando || !CHAT_ST.canalAtualId) return;
   const inp = document.getElementById("qzcInput");
   const texto = String(inp?.value || "").trim();
   const anexos = [...CHAT_ST.anexosPendentes];
   if (!texto && !anexos.length) return;
 
-  CHAT_ST.enviando = true;
-  if (inp) inp.value = "";
-  window.QZ_Emoji?.fechar();
+  const canalId = CHAT_ST.canalAtualId;
   const replyAId = CHAT_ST.replyTo?.id || null;
+  const precisavaLimparBarra = Boolean(CHAT_ST.replyTo || CHAT_ST.anexosPendentes.length);
+
+  if (inp) {
+    inp.value = "";
+    inp.style.height = "auto";
+  }
+  const pop = document.getElementById("qzcMentionPop");
+  if (pop) pop.hidden = true;
+  window.QZ_Emoji?.fechar();
+
   CHAT_ST.replyTo = null;
   CHAT_ST.anexosPendentes = [];
-  chatRenderizarComposer();
-
-  try {
-    const r = await chatApiPost("enviar", {
-      canalId: CHAT_ST.canalAtualId,
-      texto,
-      anexos,
-      respostaAId: replyAId,
-    });
-    if (r.mensagem) {
-      if (!Array.isArray(CHAT_ST.mensagens[CHAT_ST.canalAtualId])) CHAT_ST.mensagens[CHAT_ST.canalAtualId] = [];
-      if (!CHAT_ST.mensagens[CHAT_ST.canalAtualId].some(m => m.id === r.mensagem.id)) {
-        CHAT_ST.mensagens[CHAT_ST.canalAtualId].push(r.mensagem);
-      }
-      chatRenderizarMensagens({ rolarFim: true });
-    }
-  } catch (e) {
-    alert(e.message || "Falha ao enviar mensagem.");
-  } finally {
-    CHAT_ST.enviando = false;
+  if (precisavaLimparBarra) {
     chatRenderizarComposer();
     document.getElementById("qzcInput")?.focus();
   }
+
+  chatFilaEnvio.push({ canalId, texto, anexos, respostaAId: replyAId });
+  chatProcessarFilaEnvio();
 }
 
 async function chatIniciarGravacaoAudio() {

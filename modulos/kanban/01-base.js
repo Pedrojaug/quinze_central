@@ -4,7 +4,7 @@ const kbUi = window.QZ.ui;
 const kbApi = window.QZ.criarApi("kan");
 
 const KB_VISAO_STORAGE = "qz_kanban_visao";
-const KB_VISOES_VALIDAS = ["planejamentos", "etapas", "designers"];
+const KB_VISOES_VALIDAS = ["planejamentos", "design", "designers", "etapas"];
 
 function kbLerVisaoSalva() {
   try {
@@ -29,7 +29,8 @@ const kbState = {
   planExpandidos: new Set(),
   planInitAuto: false,
   avulsasAberto: false,
-  designersFiltro: "ativas", // "ativas" | "direcao_arte" | "alteracao" | "todas"
+  designColapsados: new Set(),
+  designersFiltro: "ativas", // "ativas" | "direcao_arte" | "andamento" | "alteracao" | "todas"
   filtros: {
     clienteId: "",
     planejamentoId: "",
@@ -50,6 +51,36 @@ const KB_PRIO_META = {
   normal: { rotulo: "Normal", cor: "#2563eb", bg: "rgba(37,99,235,.10)", ordem: 3 },
   baixa: { rotulo: "Baixa", cor: "#64748b", bg: "rgba(100,116,139,.12)", ordem: 4 },
 };
+
+const KB_STATUS_DESIGN_META = {
+  para_fazer: { id: "para_fazer", rotulo: "PARA FAZER", nomeCurto: "Para fazer", cor: "#64748b", bg: "rgba(100,116,139,.14)", pillBg: "#64748b", icone: "◌", ordem: 1 },
+  em_andamento: { id: "em_andamento", rotulo: "EM ANDAMENTO", nomeCurto: "Em andamento", cor: "#2563eb", bg: "rgba(37,99,235,.14)", pillBg: "#2563eb", icone: "◔", ordem: 2 },
+  para_alteracao: { id: "para_alteracao", rotulo: "PARA ALTERAÇÃO", nomeCurto: "Para alteração", cor: "#dc2626", bg: "rgba(220,38,38,.14)", pillBg: "#dc2626", icone: "◉", ordem: 3 },
+  em_revisao: { id: "em_revisao", rotulo: "EM REVISÃO", nomeCurto: "Em revisão", cor: "#7c3aed", bg: "rgba(124,58,237,.14)", pillBg: "#7c3aed", icone: "✓", ordem: 4 },
+};
+
+function kbTarefaProduzida(t) {
+  return ["aprovacao_interna", "aprovacao_cliente", "aprovado_cliente"].includes(String(t?.coluna || ""));
+}
+
+function kbTarefaNoDesign(t) {
+  return ["direcao_arte", "aprovacao_interna", "aprovacao_cliente", "aprovado_cliente"].includes(String(t?.coluna || ""));
+}
+
+function kbStatusDesignEfetivo(t) {
+  if (kbTarefaProduzida(t)) return "em_revisao";
+  const raw = String(t?.statusDesign || "").toLowerCase();
+  if (t?.coluna === "direcao_arte") {
+    if (raw === "em_andamento") return "em_andamento";
+    if (raw === "para_alteracao" || t?.emAlteracao) return "para_alteracao";
+    return "para_fazer";
+  }
+  return KB_STATUS_DESIGN_META[raw] ? raw : "para_fazer";
+}
+
+function kbStatusDesignMeta(t) {
+  return KB_STATUS_DESIGN_META[kbStatusDesignEfetivo(t)] || KB_STATUS_DESIGN_META.para_fazer;
+}
 
 const KB_CORES_CLIENTE = [
   { bg: "#0f2d52", fg: "#ffffff" },
@@ -109,6 +140,17 @@ function kbTagPessoa(prefixo, nome) {
   if (!s) return "";
   const ini = kbIniciais(s).toLowerCase();
   return `${prefixo}-${ini}`;
+}
+
+// Etiqueta de produção real do designer: só aparece quando a arte foi efetivamente produzida/enviada para revisão.
+function kbTagProduzidoHtml(t) {
+  const prodNome = t?.produzidoPorNome || (t?.produzidoPorLogin ? kbPessoaInfo(t.produzidoPorLogin).nome : "");
+  const nomeEfetivo = prodNome || (kbTarefaProduzida(t) ? (t?.diretorArteNome || "") : "");
+  if (!nomeEfetivo) return "";
+  const tag = kbTagPessoa("d", nomeEfetivo);
+  if (!tag) return "";
+  const quando = t?.produzidoEm ? ` em ${brHora(t.produzidoEm)}` : "";
+  return `<span class="kb-tag-chip da da-ok" title="Produzido por ${esc(nomeEfetivo)}${esc(quando)}">✓ ${esc(tag)}</span>`;
 }
 
 function kbPessoaInfo(login, nomeFallback) {
