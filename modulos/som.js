@@ -8,6 +8,9 @@
   const KEY_VOL = "qz-som-vol";
   const KEY_DESKTOP = "qz-notif-desktop";
   const KEY_LOCK = "qz-som-ult";
+  const KEY_RING_LOCK = "qz-som-ring-lock";
+  const KEY_RING_STOP = "qz-som-ring-stop";
+  const TAB_ID = `t-${Math.random().toString(36).slice(2, 10)}`;
 
   const VOLUMES = {
     baixo: 0.35,
@@ -24,6 +27,9 @@
   let piscaFimTimer = null;
   let piscaMsg = "";
   let piscaEstado = false;
+  let ringTimer = null;
+  let ringFimTimer = null;
+  let ringAtivo = false;
 
   function lerStorage(k) {
     try { return localStorage.getItem(k); } catch { return null; }
@@ -211,19 +217,22 @@
         agendarNota(ctx, t0 + 0.095, { freq: 987.77, dur: 0.22, ganho: 0.22 * f, tipo: "sine" });
         agendarNota(ctx, t0 + 0.095, { freq: 1318.5, dur: 0.16, ganho: 0.08 * f, tipo: "triangle" });
       } else if (tipo === "chamar_atencao") {
-        // Toque rítmico marcante em 2 rajadas rápidas (inconfundível para Chamar atenção)
+        // Melodia agradável estilo toque de ligação (frase de 5 notas harmônicas)
         const notas = [
-          [0.00, 783.99, 0.11],
-          [0.10, 987.77, 0.11],
-          [0.20, 1174.66, 0.16],
-          [0.42, 783.99, 0.11],
-          [0.52, 987.77, 0.11],
-          [0.62, 1174.66, 0.24],
+          [0.00, 659.25, 0.16],  // E5
+          [0.14, 830.61, 0.16],  // G#5
+          [0.28, 987.77, 0.16],  // B5
+          [0.42, 1318.51, 0.28], // E6
+          [0.72, 987.77, 0.24],  // B5
         ];
         for (const [off, freq, dur] of notas) {
-          agendarNota(ctx, t0 + off, { freq, dur, ganho: 0.24 * f, tipo: "triangle" });
-          agendarNota(ctx, t0 + off, { freq: freq * 2, dur: dur * 0.7, ganho: 0.06 * f, tipo: "sine" });
+          agendarNota(ctx, t0 + off, { freq, dur, ganho: 0.22 * f, tipo: "triangle" });
+          agendarNota(ctx, t0 + off, { freq: freq * 2, dur: dur * 0.65, ganho: 0.055 * f, tipo: "sine" });
         }
+      } else if (tipo === "chamando") {
+        // Pulso suave de confirmação ao iniciar um chamado
+        agendarNota(ctx, t0, { freq: 523.25, dur: 0.10, ganho: 0.12 * f, tipo: "sine" });
+        agendarNota(ctx, t0 + 0.09, { freq: 783.99, dur: 0.15, ganho: 0.14 * f, tipo: "sine" });
       } else if (tipo === "confirmacao") {
         // Retorno leve de "Já vi / Estou indo"
         agendarNota(ctx, t0, { freq: 587.33, dur: 0.11, ganho: 0.16 * f, tipo: "sine" });
@@ -238,6 +247,53 @@
     } catch {
       return false;
     }
+  }
+
+  function podeTocarPulsoRing() {
+    const agora = Date.now();
+    try {
+      const raw = localStorage.getItem(KEY_RING_LOCK);
+      if (raw) {
+        const [tabAnt, tsAnt] = raw.split(":");
+        const diff = agora - Number(tsAnt || 0);
+        if (tabAnt && tabAnt !== TAB_ID && diff >= 0 && diff < 1900) return false;
+      }
+      localStorage.setItem(KEY_RING_LOCK, `${TAB_ID}:${agora}`);
+    } catch {}
+    return true;
+  }
+
+  function pararToqueChamado({ propagar = true } = {}) {
+    ringAtivo = false;
+    if (ringTimer) clearInterval(ringTimer);
+    if (ringFimTimer) clearTimeout(ringFimTimer);
+    ringTimer = null;
+    ringFimTimer = null;
+    if (propagar) {
+      gravarStorage(KEY_RING_STOP, String(Date.now()));
+    }
+  }
+
+  function iniciarToqueChamado({ duracaoMaxMs = 60000, intervaloMs = 2300 } = {}) {
+    pararToqueChamado({ propagar: false });
+    if (!ativo()) return false;
+    ringAtivo = true;
+    const dispararPulso = () => {
+      if (!ringAtivo || !ativo()) {
+        pararToqueChamado({ propagar: false });
+        return;
+      }
+      if (!podeTocarPulsoRing()) return;
+      tocar("chamar_atencao", { forcar: true });
+    };
+    dispararPulso();
+    ringTimer = setInterval(dispararPulso, Math.max(1400, Number(intervaloMs) || 2300));
+    ringFimTimer = setTimeout(() => pararToqueChamado({ propagar: false }), Math.max(5000, Number(duracaoMaxMs) || 60000));
+    return true;
+  }
+
+  function tocandoChamado() {
+    return ringAtivo;
   }
 
   function notificarDesktop({ titulo, corpo = "", tag = "", aoClicar = null, forcarMesmoVisivel = false } = {}) {
@@ -331,7 +387,13 @@
       if (piscaTimer) pararPiscarTitulo();
     });
     window.addEventListener("storage", ev => {
-      if (ev && [KEY_ATIVO, KEY_LEGACY_CHAT, KEY_VOL, KEY_DESKTOP].includes(ev.key)) {
+      if (!ev) return;
+      if (ev.key === KEY_RING_STOP) {
+        pararToqueChamado({ propagar: false });
+        return;
+      }
+      if ([KEY_ATIVO, KEY_LEGACY_CHAT, KEY_VOL, KEY_DESKTOP].includes(ev.key)) {
+        if (!ativo()) pararToqueChamado({ propagar: false });
         emitirMudanca();
       }
     });
@@ -339,6 +401,9 @@
 
   window.QZ_Som = {
     tocar,
+    iniciarToqueChamado,
+    pararToqueChamado,
+    tocandoChamado,
     ativo,
     definirAtivo,
     alternarAtivo,

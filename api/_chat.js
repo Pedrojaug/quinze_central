@@ -10,7 +10,7 @@ import { publicarEventoChat, listarOnline } from "./_chat_realtime.js";
 import { sincronizarCanaisBase } from "./_chat_sync.js";
 import { criarRotasMidiaBuscaChat, chavePertenceAoCanal } from "./_chat_midia.js";
 import { criarRotasGruposChat } from "./_chat_grupos.js";
-import { criarRotasCutucadaChat } from "./_chat_cutucada.js";
+import { criarRotasCutucadaChat, obterChamadosPendentes, limparChamadosPendentes } from "./_chat_cutucada.js";
 import {
   normLoginChat,
   ehSupervisaoChat,
@@ -189,7 +189,12 @@ export function criarRotasChat({
           totalNaoLidas += c.naoLidas;
           totalDiretas += c.tipo === "dm" ? c.naoLidas : c.mencoesNaoLidas;
         }
-        return ok(res, { totalNaoLidas, totalDiretas, online: obterOnline() });
+        return ok(res, {
+          totalNaoLidas,
+          totalDiretas,
+          online: obterOnline(),
+          chamadosPendentes: obterChamadosPendentes(u.login),
+        });
       } catch (e) {
         if (ehErroTabelaChatAusente(e)) return ok(res, { totalNaoLidas: 0, totalDiretas: 0, online: [], indisponivel: true });
         throw e;
@@ -202,6 +207,7 @@ export function criarRotasChat({
         const { canais, equipe } = await listarCanaisEnriquecidos(u, { incluirEquipe: true });
         return ok(res, {
           canais, equipe, online: obterOnline(),
+          chamadosPendentes: obterChamadosPendentes(u.login),
           eu: {
             login: normLoginChat(u.login),
             nome: u.nome || u.login,
@@ -480,7 +486,9 @@ export function criarRotasChat({
       `;
       await desativarAviso(`chat:${canalId}:${login}`, { db }).catch(() => {});
       await desativarAviso(`chamar:${canalId}:${login}`, { db }).catch(() => {});
+      limparChamadosPendentes(login, { canalId });
       publicarEvento([login], { tipo: "lido", canalId });
+      publicarEvento([login], { tipo: "chamar_encerrado", canalId });
       return ok(res, { ok: true, canalId });
     },
 
