@@ -12,6 +12,14 @@ export const COLUNAS_KANBAN = [
 
 export const IDS_COLUNAS = COLUNAS_KANBAN.map(c => c.id);
 
+export const PRIORIDADES_KANBAN = [
+  { id: "urgente", nome: "Urgente", ordem: 1 },
+  { id: "alta", nome: "Alta", ordem: 2 },
+  { id: "normal", nome: "Normal", ordem: 3 },
+  { id: "baixa", nome: "Baixa", ordem: 4 },
+];
+export const IDS_PRIORIDADES = PRIORIDADES_KANBAN.map(p => p.id);
+
 export const FORMATOS_PADRAO = ["Post", "Carrossel", "Reels", "Story", "TAG"];
 
 export const INSTRUCOES_CAMPOS = {
@@ -35,6 +43,40 @@ const limparTexto = (v, max = 4000) => String(v ?? "").trim().slice(0, max);
 export const idKanbanValido = id => /^kb-[A-Za-z0-9_-]{4,40}$/.test(String(id || ""));
 export const mesIsoValido = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ""));
 export const dataIsoValida = d => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(d || ""));
+export const horaValida = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h || ""));
+
+// Converte DATE retornado pelo driver Postgres (objeto Date) ou string ISO para "AAAA-MM-DD".
+export function extrairDataIso(v) {
+  if (!v) return "";
+  if (v instanceof Date && !Number.isNaN(v.getTime())) {
+    return v.toISOString().slice(0, 10);
+  }
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const dt = new Date(s);
+  if (!Number.isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+  return "";
+}
+
+export function normalizarPrioridade(v) {
+  const s = String(v || "").trim().toLowerCase();
+  return IDS_PRIORIDADES.includes(s) ? s : "normal";
+}
+
+export function progressoSubtarefa(tarefa) {
+  return String(tarefa?.coluna || "") === "aprovado_cliente" ? 100 : 0;
+}
+
+export function totalAlteracoesTarefa(tarefa) {
+  const i = Number(tarefa?.totalRecusasInternas ?? tarefa?.total_recusas_internas) || 0;
+  const c = Number(tarefa?.totalRecusasCliente ?? tarefa?.total_recusas_cliente) || 0;
+  return i + c;
+}
+
+export function emAlteracaoAtiva(tarefa) {
+  return String(tarefa?.coluna || "") === "direcao_arte"
+    && Boolean(String(tarefa?.ultimoMotivoRecusa ?? tarefa?.ultimo_motivo_recusa ?? "").trim());
+}
 
 export function normalizarFormatos(extras = []) {
   const mapa = new Map();
@@ -49,7 +91,8 @@ export function normalizarFormatos(extras = []) {
 
 // Monta "DD/MM - FORMATO - TÍTULO RESUMO" (mesmo formato para peças online e offline).
 export function montarTituloCard({ dataPeca = "", formato = "", tituloResumo = "" } = {}) {
-  const data = dataIsoValida(dataPeca) ? `${dataPeca.slice(8, 10)}/${dataPeca.slice(5, 7)}` : "";
+  const dIso = extrairDataIso(dataPeca);
+  const data = dataIsoValida(dIso) ? `${dIso.slice(8, 10)}/${dIso.slice(5, 7)}` : "";
   const fmt = limparTexto(formato, 40).toUpperCase();
   const tit = limparTexto(tituloResumo, 140).toUpperCase();
   return [data, fmt, tit].filter(Boolean).join(" - ");
@@ -94,7 +137,7 @@ export function validarPadraoCompleto(tarefa) {
   const tipo = String(tarefa?.tipoMidia || tarefa?.tipo_midia || "").toLowerCase();
   if (!["online", "offline"].includes(tipo)) faltantes.push("Tipo da peça (Online ou Offline)");
 
-  const dataPeca = String(tarefa?.dataPeca ?? tarefa?.data_peca ?? "").slice(0, 10);
+  const dataPeca = extrairDataIso(tarefa?.dataPeca ?? tarefa?.data_peca);
   const formato = limparTexto(tarefa?.formato, 40);
   const tituloResumo = limparTexto(tarefa?.tituloResumo ?? tarefa?.titulo_resumo, 140);
   if (!dataIsoValida(dataPeca)) faltantes.push("Data da peça (para o nome do card)");
@@ -146,6 +189,16 @@ export function validarEntradaTarefa(input, { mesPadrao = "", formatosPermitidos
   if (prazo === null) {
     return { ok: false, code: "prazo", campo: "prazo", erro: "Prazo inválido." };
   }
+  const prazoHoraBruta = String(b.prazoHora || "").trim();
+  const prazoHora = prazoHoraBruta ? (horaValida(prazoHoraBruta) ? prazoHoraBruta : null) : "";
+  if (prazoHora === null) {
+    return { ok: false, code: "prazo_hora", campo: "prazoHora", erro: "Horário do prazo inválido (use HH:MM)." };
+  }
+  const prioridadeBruta = String(b.prioridade || "").trim().toLowerCase();
+  if (prioridadeBruta && !IDS_PRIORIDADES.includes(prioridadeBruta)) {
+    return { ok: false, code: "prioridade", campo: "prioridade", erro: "Prioridade inválida." };
+  }
+  const prioridade = normalizarPrioridade(prioridadeBruta);
 
   const formatoInformado = limparTexto(b.formato, 40);
   let formato = "";
@@ -175,6 +228,8 @@ export function validarEntradaTarefa(input, { mesPadrao = "", formatosPermitidos
       responsavelLogin: limparTexto(b.responsavelLogin, 80),
       diretorArteLogin: limparTexto(b.diretorArteLogin, 80),
       prazo,
+      prazoHora,
+      prioridade,
       conteudo,
       planejamentoId: limparTexto(b.planejamentoId, 80),
     },
@@ -389,8 +444,8 @@ export function calcularEntregaKanbanMes(tarefas = [], carteira = []) {
 export function serializarTarefaKanban(r) {
   if (!r) return null;
   const tipoMidia = String(r.tipo_midia || "online").toLowerCase() === "offline" ? "offline" : "online";
-  const dataPeca = r.data_peca ? String(r.data_peca).slice(0, 10) : "";
-  const prazo = r.prazo ? String(r.prazo).slice(0, 10) : "";
+  const dataPeca = extrairDataIso(r.data_peca);
+  const prazo = extrairDataIso(r.prazo);
   const conteudo = normalizarConteudo(tipoMidia, r.conteudo);
   const obj = {
     id: r.id,
@@ -411,6 +466,11 @@ export function serializarTarefaKanban(r) {
     diretorArteLogin: r.diretor_arte_login || "",
     diretorArteNome: r.diretor_arte_nome || "",
     prazo,
+    prazoHora: r.prazo_hora || "",
+    prioridade: normalizarPrioridade(r.prioridade),
+    progresso: progressoSubtarefa(r),
+    totalAlteracoes: totalAlteracoesTarefa(r),
+    emAlteracao: emAlteracaoAtiva(r),
     conteudo,
     ultimoMotivoRecusa: r.ultimo_motivo_recusa || "",
     ultimaOrigemRecusa: r.ultima_origem_recusa || "",

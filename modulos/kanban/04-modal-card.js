@@ -72,7 +72,7 @@ function kbColetarConteudoModal(dlg, tipo) {
   };
 }
 
-async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaCliente = false } = {}) {
+async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaCliente = false, preenchimento = null } = {}) {
   const d = kbState.dados;
   if (!d) return;
   const dlg = kbGarantirDialogCard();
@@ -89,28 +89,47 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
 
   const novo = !t;
   const perms = d.permissoes || {};
+  const pre = preenchimento || {};
   const tarefa = t || {
     id: "",
-    mesProducao: d.mes,
-    clienteId: kbState.filtros.clienteId || "",
+    mesProducao: pre.mesProducao || d.mes,
+    clienteId: pre.clienteId || kbState.filtros.clienteId || "",
     clienteNome: "",
+    planejamentoId: pre.planejamentoId || (kbState.filtros.planejamentoId && kbState.filtros.planejamentoId !== "__avulsas__" ? kbState.filtros.planejamentoId : ""),
     coluna: "a_fazer",
     tipoMidia: "online",
     dataPeca: "",
     formato: d.formatos?.[0] || "Post",
     tituloResumo: "",
-    responsavelLogin: perms.login || "",
+    responsavelLogin: pre.responsavelLogin || perms.login || "",
     diretorArteLogin: "",
     prazo: "",
+    prazoHora: "",
+    prioridade: "normal",
     conteudo: { ideia: "", paginas: [{ pagina: 1, texto: "" }], fotoSugestao: "", legenda: "" },
   };
 
   const bloqueado = tarefa.coluna === "aprovado_cliente";
   const clientes = d.clientes || [];
+  const planejamentos = d.planejamentos || [];
   const equipe = d.equipe || [];
   const das = d.diretoresArte || [];
   const formatos = d.formatos || [];
+  const prioridades = d.prioridades || [
+    { id: "urgente", nome: "Urgente" },
+    { id: "alta", nome: "Alta" },
+    { id: "normal", nome: "Normal" },
+    { id: "baixa", nome: "Baixa" },
+  ];
   const colOpts = (d.colunas || []).filter(c => !c.automatica && c.id !== "aprovacao_interna");
+
+  const renderOpcoesPlan = (cliId, selecionado) => {
+    const filtrados = cliId ? planejamentos.filter(p => p.clienteId === cliId) : planejamentos;
+    const lista = filtrados.length ? filtrados : planejamentos;
+    return `<option value="">Sem planejamento (avulsa)</option>`
+      + lista.map(p => `<option value="${esc(p.id)}"${p.id === selecionado ? " selected" : ""}>${esc(p.titulo)}</option>`).join("")
+      + (selecionado && !lista.some(p => p.id === selecionado) ? `<option value="${esc(selecionado)}" selected>Planejamento vinculado</option>` : "");
+  };
 
   const podeSubirArte = !novo && tarefa.coluna === "direcao_arte" && perms.podeEnviarAprovacao;
   const podeDecidirCli = !novo && tarefa.coluna === "aprovacao_cliente" && perms.podeDecidirCliente;
@@ -172,6 +191,12 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
           </select>
         </div>
         <div class="kb-fld">
+          <label for="kbPlanSel">Planejamento mensal</label>
+          <select id="kbPlanSel"${bloqueado ? " disabled" : ""}>
+            ${renderOpcoesPlan(tarefa.clienteId, tarefa.planejamentoId || "")}
+          </select>
+        </div>
+        <div class="kb-fld">
           <label for="kbTipoSel">Tipo de peça *</label>
           <select id="kbTipoSel"${bloqueado ? " disabled" : ""}>
             <option value="online"${tarefa.tipoMidia === "online" ? " selected" : ""}>🌐 Online</option>
@@ -187,6 +212,12 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
           <select id="kbColSel"${bloqueado || ["aprovacao_interna", "aprovacao_cliente"].includes(tarefa.coluna) ? " disabled" : ""}>
             ${colOpts.map(c => `<option value="${esc(c.id)}"${c.id === tarefa.coluna ? " selected" : ""}>${c.ordem}. ${esc(c.nome)}</option>`).join("")}
             ${!colOpts.some(c => c.id === tarefa.coluna) ? `<option value="${esc(tarefa.coluna)}" selected>${esc(kbRotuloColuna(tarefa.coluna))}</option>` : ""}
+          </select>
+        </div>
+        <div class="kb-fld">
+          <label for="kbPrioSel">Prioridade</label>
+          <select id="kbPrioSel"${bloqueado ? " disabled" : ""}>
+            ${prioridades.map(p => `<option value="${esc(p.id)}"${p.id === (tarefa.prioridade || "normal") ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}
           </select>
         </div>
       </div>
@@ -224,6 +255,10 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
         <div class="kb-fld">
           <label for="kbPrazoInp">Prazo interno (opcional)</label>
           <input id="kbPrazoInp" type="date" value="${esc(tarefa.prazo || "")}"${bloqueado ? " disabled" : ""}>
+        </div>
+        <div class="kb-fld">
+          <label for="kbPrazoHoraInp">Horário do prazo (opcional)</label>
+          <input id="kbPrazoHoraInp" type="time" value="${esc(tarefa.prazoHora || "")}"${bloqueado ? " disabled" : ""}>
         </div>
       </div>
 
@@ -271,6 +306,33 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
   };
 
   dlg.onchange = ev => {
+    if (["kbDataPeca", "kbFmtSel", "kbTitRes"].includes(ev.target.id)) atualizarPreview();
+    if (ev.target.id === "kbCliSel") {
+      const cliId = ev.target.value;
+      const selPlan = dlg.querySelector("#kbPlanSel");
+      if (selPlan) {
+        const atualPlanId = selPlan.value;
+        const planAtual = planejamentos.find(p => p.id === atualPlanId);
+        const planosCli = planejamentos.filter(p => p.clienteId === cliId);
+        const prox = planAtual && planAtual.clienteId === cliId
+          ? atualPlanId
+          : (planosCli.length === 1 ? planosCli[0].id : "");
+        selPlan.innerHTML = renderOpcoesPlan(cliId, prox);
+      }
+    }
+    if (ev.target.id === "kbPlanSel") {
+      const pObj = planejamentos.find(p => p.id === ev.target.value);
+      if (pObj) {
+        const selCli = dlg.querySelector("#kbCliSel");
+        if (selCli && !selCli.value) selCli.value = pObj.clienteId;
+        if (novo && pObj.responsavelLogin) {
+          const selResp = dlg.querySelector("#kbRespSel");
+          if (selResp && [...selResp.options].some(o => o.value === pObj.responsavelLogin)) {
+            selResp.value = pObj.responsavelLogin;
+          }
+        }
+      }
+    }
     if (ev.target.id === "kbTipoSel") {
       const novoTipo = ev.target.value;
       dlg.querySelector("#kbPadraoTit").textContent = novoTipo === "offline" ? "📦 Padrão da peça offline" : "🌐 Padrão da peça online";
@@ -320,6 +382,7 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
         await kbApi.post("salvar", {
           id: tarefa.id || "",
           clienteId: dlg.querySelector("#kbCliSel").value,
+          planejamentoId: dlg.querySelector("#kbPlanSel")?.value || "",
           tipoMidia: tipo,
           mesProducao: dlg.querySelector("#kbMesInp").value,
           coluna: dlg.querySelector("#kbColSel").value,
@@ -329,6 +392,8 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
           responsavelLogin: dlg.querySelector("#kbRespSel").value,
           diretorArteLogin: dlg.querySelector("#kbDaSel").value,
           prazo: dlg.querySelector("#kbPrazoInp").value,
+          prazoHora: dlg.querySelector("#kbPrazoHoraInp")?.value || "",
+          prioridade: dlg.querySelector("#kbPrioSel")?.value || "normal",
           conteudo: kbColetarConteudoModal(dlg, tipo),
         });
         kbState.ctx.toast(novo ? "Tarefa criada no Kanban" : "Tarefa atualizada");

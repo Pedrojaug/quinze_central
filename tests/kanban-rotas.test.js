@@ -57,13 +57,13 @@ function criarDbKanbanMock() {
         id, mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
-        prazo, conteudoJson, criado_por_login, criado_por_nome,
+        prazo, prazo_hora, prioridade, conteudoJson, criado_por_login, criado_por_nome,
       ] = values;
       const row = {
         id, mes_producao, cliente_id, cliente_nome, planejamento_id, peca_id: "", coluna, ordem: 0, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
-        prazo, conteudo: JSON.parse(conteudoJson),
+        prazo, prazo_hora, prioridade, conteudo: JSON.parse(conteudoJson),
         ultimo_motivo_recusa: "", ultima_origem_recusa: "",
         total_recusas_internas: 0, total_recusas_cliente: 0,
         enviado_aprovacao_em: null, aprovado_interno_em: null, aprovado_cliente_em: null,
@@ -75,18 +75,18 @@ function criarDbKanbanMock() {
     }
     if (/UPDATE kanban_tarefas SET mes_producao =/i.test(q)) {
       const [
-        mes_producao, cliente_id, cliente_nome, coluna, tipo_midia,
+        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
-        prazo, conteudoJson, , , id,
+        prazo, prazo_hora, prioridade, conteudoJson, , , id,
       ] = values;
       const t = tarefas.get(id);
       if (!t || t.excluido) return [];
       Object.assign(t, {
-        mes_producao, cliente_id, cliente_nome, coluna, tipo_midia,
+        mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
         data_peca, formato, titulo_resumo, titulo_card,
         responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
-        prazo, conteudo: JSON.parse(conteudoJson),
+        prazo, prazo_hora, prioridade, conteudo: JSON.parse(conteudoJson),
       });
       return [t];
     }

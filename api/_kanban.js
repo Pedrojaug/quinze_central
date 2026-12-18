@@ -10,6 +10,7 @@ import { hojeSP } from "./_datas.js";
 import { corpo, exigirMetodo, erro, negado, ok, quem } from "./_http.js";
 import {
   COLUNAS_KANBAN,
+  PRIORIDADES_KANBAN,
   FORMATOS_PADRAO,
   INSTRUCOES_CAMPOS,
   idKanbanValido,
@@ -21,6 +22,14 @@ import {
   serializarTarefaKanban,
   serializarEventoKanban,
 } from "./_kanban_regras.js";
+import {
+  idPlanejamentoValido,
+  resolverResponsavelCliente,
+  calcularProgressoPlanejamentos,
+  listarPlanejamentosMes,
+  listarMesesPlanejamentos,
+  criarHandlersPlanejamentos,
+} from "./_kanban_planejamentos.js";
 import {
   conferirArquivosKanban,
   conferirLinksKanban,
@@ -87,7 +96,7 @@ export function criarRotasKanban({
     const mesParam = String(req.query?.mes || "");
     const mes = mesIsoValido(mesParam) ? mesParam : hoje.slice(0, 7);
 
-    const [cartRes, todosUsers, formatos, rowsMes, rMeses] = await Promise.all([
+    const [cartRes, todosUsers, formatos, rowsMes, rMeses, planMes, mesesPlan] = await Promise.all([
       listarClientesComMes(mes),
       listarUsuarios(),
       obterFormatos(),
@@ -98,6 +107,8 @@ export function criarRotasKanban({
         ORDER BY ordem ASC, criado_em DESC
       `,
       db`SELECT DISTINCT mes_producao FROM kanban_tarefas WHERE NOT excluido ORDER BY mes_producao DESC`,
+      listarPlanejamentosMes(mes, { db }),
+      listarMesesPlanejamentos({ db }),
     ]);
 
     const equipe = (todosUsers || [])
@@ -113,26 +124,38 @@ export function criarRotasKanban({
 
     const tarefas = (rowsMes || []).map(serializarTarefaKanban);
     const entrega = calcularEntregaKanbanMes(tarefas, cartRes.clientes || []);
-    const meses = [...new Set([hoje.slice(0, 7), mes, ...(rMeses || []).map(x => x.mes_producao).filter(mesIsoValido)])].sort().reverse();
+    const planejamentos = calcularProgressoPlanejamentos(planMes, tarefas, cartRes.clientes || []);
+    const meses = [...new Set([
+      hoje.slice(0, 7),
+      mes,
+      ...(rMeses || []).map(x => x.mes_producao).filter(mesIsoValido),
+      ...(mesesPlan || []),
+    ])].sort().reverse();
 
     return ok(res, {
       mes,
       meses,
       hoje,
       colunas: COLUNAS_KANBAN,
+      prioridades: PRIORIDADES_KANBAN,
       formatos,
       formatosPadrao: FORMATOS_PADRAO,
       instrucoes: INSTRUCOES_CAMPOS,
-      clientes: (cartRes.clientes || []).map(c => ({
-        id: c.id,
-        nome: c.nome,
-        atendimento: c.atendimento || "",
-        social: c.social || "",
-        conteudos: Number(c.conteudos) || 0,
-        motions: Number(c.motions) || 0,
-      })),
+      clientes: (cartRes.clientes || []).map(c => {
+        const resp = resolverResponsavelCliente(c, equipe);
+        return {
+          id: c.id,
+          nome: c.nome,
+          atendimento: c.atendimento || "",
+          social: c.social || "",
+          socialLogin: resp?.login || "",
+          conteudos: Number(c.conteudos) || 0,
+          motions: Number(c.motions) || 0,
+        };
+      }),
       equipe,
       diretoresArte: equipe.filter(x => x.funcao === "diretor_arte" || x.ehDa),
+      planejamentos,
       tarefas,
       entrega,
       permissoes: {
@@ -213,6 +236,12 @@ export function criarRotasKanban({
     const id = idInf || `kb-${novoId()}`;
     const dataPecaSql = d.dataPeca || null;
     const prazoSql = d.prazo || null;
+    const planejamentoId = Object.prototype.hasOwnProperty.call(b, "planejamentoId")
+      ? d.planejamentoId
+      : (atual?.planejamento_id || "");
+    if (planejamentoId && !idPlanejamentoValido(planejamentoId)) {
+      return erro(res, 400, "planejamento_invalido", "Planejamento informado é inválido.");
+    }
     const colunaDesejada = b.coluna ? String(b.coluna).trim() : (atual ? atual.coluna : "a_fazer");
 
     // Se pediu mudança de coluna junto com salvar, valida as travas antes de gravar!
@@ -239,6 +268,7 @@ export function criarRotasKanban({
         SET mes_producao = ${d.mesProducao},
             cliente_id = ${d.clienteId},
             cliente_nome = ${clienteNome},
+            planejamento_id = ${planejamentoId},
             coluna = ${colunaDesejada},
             tipo_midia = ${d.tipoMidia},
             data_peca = ${dataPecaSql}::date,
@@ -250,6 +280,8 @@ export function criarRotasKanban({
             diretor_arte_login = ${daLogin},
             diretor_arte_nome = ${daNome},
             prazo = ${prazoSql}::date,
+            prazo_hora = ${d.prazoHora},
+            prioridade = ${d.prioridade},
             conteudo = ${JSON.stringify(d.conteudo)}::jsonb,
             atualizado_por_login = ${autor.login},
             atualizado_por_nome = ${autor.nome},
@@ -270,13 +302,13 @@ export function criarRotasKanban({
           id, mes_producao, cliente_id, cliente_nome, planejamento_id, coluna, tipo_midia,
           data_peca, formato, titulo_resumo, titulo_card,
           responsavel_login, responsavel_nome, diretor_arte_login, diretor_arte_nome,
-          prazo, conteudo, criado_por_login, criado_por_nome, atualizado_por_login, atualizado_por_nome
+          prazo, prazo_hora, prioridade, conteudo, criado_por_login, criado_por_nome, atualizado_por_login, atualizado_por_nome
         )
         VALUES (
-          ${id}, ${d.mesProducao}, ${d.clienteId}, ${clienteNome}, ${d.planejamentoId}, ${colunaDesejada}, ${d.tipoMidia},
+          ${id}, ${d.mesProducao}, ${d.clienteId}, ${clienteNome}, ${planejamentoId}, ${colunaDesejada}, ${d.tipoMidia},
           ${dataPecaSql}::date, ${d.formato}, ${d.tituloResumo}, ${d.tituloCard},
           ${loginResp}, ${respNome}, ${daLogin}, ${daNome},
-          ${prazoSql}::date, ${JSON.stringify(d.conteudo)}::jsonb, ${autor.login}, ${autor.nome}, ${autor.login}, ${autor.nome}
+          ${prazoSql}::date, ${d.prazoHora}, ${d.prioridade}, ${JSON.stringify(d.conteudo)}::jsonb, ${autor.login}, ${autor.nome}, ${autor.login}, ${autor.nome}
         )
         RETURNING *
       `;
@@ -347,6 +379,65 @@ export function criarRotasKanban({
         antes: atual,
         depois: salva,
         motivo: txt(b.motivo, 1000),
+        autorLogin: autor.login,
+        autorNome: autor.nome,
+        hoje: hojeFn(),
+      }),
+      autor
+    );
+    return ok(res, { tarefa: serializarTarefaKanban(salva) });
+  }
+
+  async function atribuirDa(u, req, res) {
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    const daLogin = txt(b.diretorArteLogin, 80);
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+
+    const rows = await db`SELECT * FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!rows.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const atual = rows[0];
+
+    if (atual.coluna === "aprovado_cliente") {
+      return erro(res, 400, "ja_aprovado_cliente", "Esta tarefa já foi aprovada pelo cliente.");
+    }
+    if (!daLogin && !["a_fazer", "elaborando"].includes(atual.coluna)) {
+      return erro(res, 400, "sem_diretor_arte", "Tarefas em Direção de arte ou Aprovação precisam manter um Designer responsável.");
+    }
+
+    let daNome = "";
+    if (daLogin) {
+      const todosUsers = await listarUsuarios();
+      const ativos = (todosUsers || []).filter(x => x.login && x.login !== "equipe.inteligentte");
+      const uDa = ativos.find(x => x.login === daLogin);
+      if (!uDa) return erro(res, 400, "da_invalido", "Designer não encontrado nos usuários ativos.");
+      daNome = uDa.nome || uDa.login;
+    }
+
+    if (daLogin === String(atual.diretor_arte_login || "")) {
+      return ok(res, { tarefa: serializarTarefaKanban(atual) });
+    }
+
+    const autor = quem(u);
+    const [salva] = await db`
+      UPDATE kanban_tarefas
+      SET diretor_arte_login = ${daLogin},
+          diretor_arte_nome = ${daNome},
+          atualizado_por_login = ${autor.login},
+          atualizado_por_nome = ${autor.nome},
+          atualizado_em = now()
+      WHERE id = ${id} AND NOT excluido
+      RETURNING *
+    `;
+    await db`
+      INSERT INTO kanban_eventos (id, tarefa_id, tipo, de_coluna, para_coluna, motivo, autor_login, autor_nome)
+      VALUES (${`kev-${novoId()}`}, ${id}, 'atribuir_da', ${atual.coluna}, ${atual.coluna}, ${daNome ? `Designer alterado para ${daNome}` : "Designer removido"}, ${autor.login}, ${autor.nome})
+    `;
+    await registrarAuditoria(u, "operacao", "kanban.atribuir_da", id, { de: atual.diretor_arte_login || "", para: daLogin });
+    await dispararNotificacoes(
+      montarNotificacoesKanbanSalvar({
+        antes: atual,
+        depois: salva,
         autorLogin: autor.login,
         autorNome: autor.nome,
         hoje: hojeFn(),
@@ -549,14 +640,26 @@ export function criarRotasKanban({
     }
   }
 
+  const plan = criarHandlersPlanejamentos({
+    db,
+    listarClientesComMes,
+    listarUsuarios,
+    registrarAuditoria,
+    hojeFn,
+  });
+
   return {
     inicio: comAcesso("GET", inicio),
     detalhe: comAcesso("GET", detalhe),
     salvar: comAcesso("POST", salvar),
     mover: comAcesso("POST", mover),
+    "atribuir-da": comAcesso("POST", atribuirDa),
     "enviar-aprovacao": comAcesso("POST", enviarAprovacao),
     "decisao-cliente": comAcesso("POST", decisaoCliente),
     excluir: comAcesso("POST", excluir),
+    "plan.salvar": comAcesso("POST", plan.salvar),
+    "plan.gerar-mes": comAcesso("POST", plan.gerarMes),
+    "plan.excluir": comAcesso("POST", plan.excluir),
     "formatos.salvar": comAcesso("POST", formatosSalvar),
     "cliente.tarefas-abertas": comAcesso("GET", clienteTarefasAbertas, podeGerirCarteira),
     "cliente.ao-retirar": comAcesso("POST", clienteAoRetirar, podeGerirCarteira),
