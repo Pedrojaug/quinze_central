@@ -66,6 +66,9 @@
       .qz-nbtn.danger:hover{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
       .qz-nlink{background:none;border:0;padding:0;color:var(--blue-dk);font:600 12px var(--body);cursor:pointer}
       .qz-nlink:hover{text-decoration:underline}
+      .qz-notif-prefs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line);background:var(--surface);font-size:11.5px}
+      .qz-notif-prefs .qz-nbtn{font-size:11px;padding:3px 8px}
+      .qz-notif-prefs .qz-nbtn.is-on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue-dk,var(--blue))}
 
       dialog.qz-aviso-dlg{width:min(560px,calc(100vw - 28px));max-height:86vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 24px 64px rgba(15,23,42,.36);overflow:hidden;font-family:var(--body)}
       dialog.qz-aviso-dlg[open]{display:flex;flex-direction:column}
@@ -448,6 +451,11 @@
       btn.setAttribute("aria-label", "Notificações");
     }
 
+    if (window.QZ_Som && typeof window.QZ_Som.atualizarContadorAba === "function") {
+      const avSemChat = avPend.filter(a => String(a.origem || "").toLowerCase() !== "chat").length;
+      window.QZ_Som.atualizarContadorAba("sino", avSemChat + mencoes.length + repasses.length);
+    }
+
     const blocoRepasses = repasses.length ? `
       <div class="qz-notif-sec-lbl">Atividades repassadas (${repasses.length})</div>
       ${repasses.map(r => {
@@ -547,6 +555,18 @@
       ? `<button type="button" class="qz-nlink" data-notif-limpar-tudo title="${avObrigatorios.length || repasses.length ? "Limpa notificações e menções; avisos obrigatórios e repasses permanecem até você responder." : "Marca todas as notificações como lidas"}">✓ Marcar tudo como lido</button>`
       : (estado.pecas?.acesso && pecPendentes ? `<span style="font-size:11.5px;color:var(--ink2)">${pecPendentes} pendente${pecPendentes === 1 ? "" : "s"} na fila</span>` : "");
 
+    const somPrefs = window.QZ_Som && typeof window.QZ_Som.obterPreferencias === "function"
+      ? window.QZ_Som.obterPreferencias()
+      : null;
+    const volLabels = { baixo: "Baixo", medio: "Médio", alto: "Alto" };
+    const blocoPrefs = somPrefs ? `
+      <div class="qz-notif-prefs">
+        <button type="button" class="qz-nbtn${somPrefs.ativo ? " is-on" : ""}" data-notif-som-toggle title="Ativar ou silenciar som das notificações e do chat">${somPrefs.ativo ? "🔊 Som ligado" : "🔇 Som mudo"}</button>
+        ${somPrefs.ativo ? `<button type="button" class="qz-nbtn" data-notif-som-vol title="Ajustar volume e testar som">Vol: ${volLabels[somPrefs.volume] || "Médio"}</button>` : ""}
+        ${somPrefs.desktopSuportado ? `<button type="button" class="qz-nbtn${somPrefs.desktopAtivo ? " is-on" : ""}" data-notif-desk-toggle title="${somPrefs.desktopPermissao === "denied" ? "Bloqueado nas configurações do navegador" : "Receber alertas do navegador mesmo em outro aplicativo"}">${somPrefs.desktopAtivo ? "🖥️ PC: Ativo" : "🖥️ Alertas no PC"}</button>` : ""}
+      </div>
+    ` : "";
+
     pop.innerHTML = `
       <div class="qz-notif-pop-head">
         <b>🔔 Notificações${total ? ` (${total})` : ""}</b>
@@ -556,6 +576,7 @@
         ${blocoRepasses}${blocoAvisosObrigatorios}${blocoAvisosInformativos}${blocoPecas}${blocoVazio}
       </div>
       ${blocoLidos}
+      ${blocoPrefs}
     `;
   }
 
@@ -598,18 +619,33 @@
         }
       }
       const novosAvisosInfo = [];
+      const novosAvisosPopup = [];
       for (const a of estado.avisosPendentes) {
-        if (a.exigePopup !== false) continue;
         if (!avisosVistosToast.has(a.id)) {
           avisosVistosToast.add(a.id);
-          if (primeiraCarga) novosAvisosInfo.push(a);
+          if (primeiraCarga) {
+            if (a.exigePopup === false) novosAvisosInfo.push(a);
+            else novosAvisosPopup.push(a);
+          }
         }
       }
       primeiraCarga = true;
-      if (novosRepasses.length && typeof cfg.toast === "function") {
+
+      const novosAvisosSemChat = novosAvisosInfo.filter(a => String(a.origem || "").toLowerCase() !== "chat");
+      const deveTocarSomSino = Boolean(
+        novosRepasses.length || novasMencoes.length || novosAvisosSemChat.length || novosAvisosPopup.length
+      );
+      let tituloDesk = "";
+      let corpoDesk = "";
+
+      if (novosRepasses.length) {
         const rep = novosRepasses[0];
-        cfg.toast(`🤝 ${rep.de?.nome || "Alguém"} repassou a atividade "${rep.titulo}" para você`);
-      } else if (novasMencoes.length && typeof cfg.toast === "function") {
+        tituloDesk = `🤝 Repasse de ${rep.de?.nome || "Alguém"}`;
+        corpoDesk = rep.titulo || "Nova atividade repassada no Meu to-do.";
+        if (typeof cfg.toast === "function") {
+          cfg.toast(`🤝 ${rep.de?.nome || "Alguém"} repassou a atividade "${rep.titulo}" para você`);
+        }
+      } else if (novasMencoes.length) {
         const u = novasMencoes[0];
         const acaoTxt = u.tipo === "envio"
           ? "enviou para aprovação"
@@ -624,9 +660,27 @@
                   : u.souRemetente
                     ? "comentou na sua peça"
                     : "marcou você em";
-        cfg.toast(`🔔 ${u.por?.nome || "Alguém"} ${acaoTxt} "${u.pecaTitulo}" (${u.clienteNome})`);
-      } else if (novosAvisosInfo.length && typeof cfg.toast === "function") {
-        cfg.toast(`🔔 ${novosAvisosInfo[0].titulo}`);
+        tituloDesk = `🔔 ${u.por?.nome || "Alguém"} ${acaoTxt}`;
+        corpoDesk = `"${u.pecaTitulo}" (${u.clienteNome})`;
+        if (typeof cfg.toast === "function") {
+          cfg.toast(`🔔 ${u.por?.nome || "Alguém"} ${acaoTxt} "${u.pecaTitulo}" (${u.clienteNome})`);
+        }
+      } else if (novosAvisosInfo.length) {
+        tituloDesk = `🔔 ${novosAvisosInfo[0].titulo}`;
+        corpoDesk = novosAvisosInfo[0].texto || "";
+        if (typeof cfg.toast === "function") {
+          cfg.toast(`🔔 ${novosAvisosInfo[0].titulo}`);
+        }
+      } else if (novosAvisosPopup.length) {
+        tituloDesk = `📢 ${novosAvisosPopup[0].titulo}`;
+        corpoDesk = novosAvisosPopup[0].texto || "";
+      }
+
+      if (deveTocarSomSino && window.QZ_Som) {
+        if (typeof window.QZ_Som.tocar === "function") window.QZ_Som.tocar("notificacao");
+        if (tituloDesk && typeof window.QZ_Som.notificarDesktop === "function") {
+          window.QZ_Som.notificarDesktop({ titulo: tituloDesk, corpo: corpoDesk, tag: "qz-sino" });
+        }
       }
 
       pintarBadgeEPopover();
@@ -651,6 +705,38 @@
     if (!pop._qzNotifBound) {
       pop._qzNotifBound = true;
       pop.addEventListener("click", async ev => {
+        const bSomToggle = ev.target.closest("[data-notif-som-toggle]");
+        if (bSomToggle) {
+          ev.preventDefault();
+          if (window.QZ_Som && typeof window.QZ_Som.alternarAtivo === "function") {
+            const on = window.QZ_Som.alternarAtivo();
+            pintarBadgeEPopover();
+            if (typeof cfg?.toast === "function") cfg.toast(on ? "🔊 Som de notificações ativado" : "🔇 Som de notificações silenciado");
+          }
+          return;
+        }
+        const bSomVol = ev.target.closest("[data-notif-som-vol]");
+        if (bSomVol) {
+          ev.preventDefault();
+          if (window.QZ_Som && typeof window.QZ_Som.ciclarVolume === "function") {
+            window.QZ_Som.ciclarVolume();
+            pintarBadgeEPopover();
+          }
+          return;
+        }
+        const bDeskToggle = ev.target.closest("[data-notif-desk-toggle]");
+        if (bDeskToggle) {
+          ev.preventDefault();
+          if (window.QZ_Som && typeof window.QZ_Som.alternarDesktop === "function") {
+            const r = await window.QZ_Som.alternarDesktop();
+            pintarBadgeEPopover();
+            if (typeof cfg?.toast === "function") {
+              if (r.permissao === "denied") cfg.toast("Notificações bloqueadas nas configurações do navegador.");
+              else cfg.toast(r.ativo ? "🖥️ Alertas na área de trabalho ativados" : "Alertas na área de trabalho desativados");
+            }
+          }
+          return;
+        }
         const bAcRep = ev.target.closest("[data-notif-aceitar-rep]");
         if (bAcRep) {
           ev.preventDefault();
@@ -817,6 +903,9 @@
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && cfg) atualizar(false);
       });
+      if (window.QZ_Som && typeof window.QZ_Som.onChange === "function") {
+        window.QZ_Som.onChange(() => { if (cfg) pintarBadgeEPopover(); });
+      }
     }
   }
 

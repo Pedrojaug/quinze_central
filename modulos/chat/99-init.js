@@ -96,7 +96,8 @@ function chatGarantirDrawer() {
         <div class="qzc-side-title">
           <h2><span class="qzc-status-dot off" id="qzcOnlineDot"></span> Chat Interno</h2>
           <div class="qzc-side-tools">
-            <button type="button" class="qzc-icbtn" id="qzcSomBtn" title="Som de alertas">🔔</button>
+            <button type="button" class="qzc-icbtn" id="qzcSomBtn" title="Som de alertas">🔊</button>
+            <button type="button" class="qzc-icbtn" id="qzcDeskBtn" title="Alertas na área de trabalho" hidden>🖥️</button>
             <button type="button" class="qzc-icbtn" data-qzc-modal="novo-grupo" title="Novo grupo">➕</button>
           </div>
         </div>
@@ -127,10 +128,33 @@ function chatGarantirDrawer() {
   });
 
   document.getElementById("qzcSomBtn")?.addEventListener("click", () => {
-    CHAT_ST.somAtivo = !CHAT_ST.somAtivo;
-    try { localStorage.setItem("qz-chat-som", CHAT_ST.somAtivo ? "1" : "0"); } catch {}
+    if (window.QZ_Som && typeof window.QZ_Som.alternarAtivo === "function") {
+      CHAT_ST.somAtivo = window.QZ_Som.alternarAtivo();
+    } else {
+      CHAT_ST.somAtivo = !CHAT_ST.somAtivo;
+      try { localStorage.setItem("qz-chat-som", CHAT_ST.somAtivo ? "1" : "0"); } catch {}
+    }
     chatRenderizarSidebar();
   });
+
+  document.getElementById("qzcDeskBtn")?.addEventListener("click", async () => {
+    if (!window.QZ_Som || typeof window.QZ_Som.alternarDesktop !== "function") return;
+    const r = await window.QZ_Som.alternarDesktop();
+    chatRenderizarSidebar();
+    if (r.permissao === "denied") {
+      chatMostrarToastSimples("Alertas bloqueados no navegador", "Libere as notificações deste site nas configurações do navegador.");
+    } else if (r.ativo) {
+      chatMostrarToastSimples("🖥️ Alertas na área de trabalho ativados", "Você será avisado mesmo quando estiver em outra aba ou aplicativo.", { sucesso: true });
+    }
+  });
+
+  if (window.QZ_Som && typeof window.QZ_Som.onChange === "function" && !drawer.dataset?.qzSomSub) {
+    if (drawer.dataset) drawer.dataset.qzSomSub = "1";
+    window.QZ_Som.onChange(prefs => {
+      CHAT_ST.somAtivo = Boolean(prefs?.ativo);
+      if (CHAT_ST.aberto) chatRenderizarSidebar();
+    });
+  }
 
   drawer.addEventListener("click", async ev => {
     const t = ev.target;
@@ -158,6 +182,16 @@ function chatGarantirDrawer() {
     if (t.hasAttribute("data-qzc-modal-bg")) {
       CHAT_ST.modal = "";
       chatRenderizarModal();
+      return;
+    }
+
+    const bChamar = t.closest("[data-qzc-chamar]");
+    if (bChamar) {
+      ev.stopPropagation();
+      chatAbrirModalChamar({
+        login: bChamar.dataset.qzcChamar,
+        nome: bChamar.dataset.qzcChamarNome || "",
+      });
       return;
     }
 
@@ -417,6 +451,12 @@ async function chatCarregarMensagens(canalId, { carregarMais = false } = {}) {
 
 async function chatSelecionarCanal(canalId) {
   if (!canalId) return;
+  const canalAlvo = chatObterCanal(canalId);
+  if (canalAlvo && Number(canalAlvo.naoLidas) > 0 && canalAlvo.ultimoLidoEm) {
+    CHAT_ST.lidoAntesAbrir[canalId] = canalAlvo.ultimoLidoEm;
+  } else {
+    delete CHAT_ST.lidoAntesAbrir[canalId];
+  }
   CHAT_ST.canalAtualId = canalId;
   CHAT_ST.mobileChat = true;
   CHAT_ST.replyTo = null;
