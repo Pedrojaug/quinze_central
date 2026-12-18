@@ -99,6 +99,7 @@ function chatRenderizarHeader() {
       </div>
     </div>
     <div class="qzc-head-r">
+      ${c.tipo === "dm" && c.outroLogin ? `<button type="button" class="qzc-chamar-btn" data-qzc-chamar="${chatEsc(c.outroLogin)}" data-qzc-chamar-nome="${chatEsc(c.nome)}" title="Enviar alerta de destaque imediato para ${chatEsc(c.nome)}">👋 Chamar atenção</button>` : ""}
       <button type="button" class="qzc-icbtn${CHAT_ST.painel === "busca" ? " active" : ""}" data-qzc-painel="busca" title="Buscar mensagens">🔍</button>
       ${c.tipo === "grupo" ? `<button type="button" class="qzc-icbtn${CHAT_ST.painel === "membros" ? " active" : ""}" data-qzc-painel="membros" title="Gerenciar grupo e membros">⚙️</button>` : ""}
       <button type="button" class="qzc-icbtn${CHAT_ST.painel === "usuarios" ? " active" : ""}" data-qzc-painel="usuarios" title="${CHAT_ST.painel === "usuarios" ? "Ocultar lista de usuários" : "Mostrar usuários online e offline"}">👥</button>
@@ -140,14 +141,23 @@ function chatRenderizarMensagens({ rolarFim = false, rolarSePerto = false } = {}
     blocos.push(`<button type="button" class="qzc-load-more" data-qzc-carregar-mais>Carregar mensagens anteriores</button>`);
   }
 
+  const lidoAntesIso = CHAT_ST.lidoAntesAbrir[c.id] || "";
+  const lidoAntesTs = lidoAntesIso ? Date.parse(lidoAntesIso) : 0;
+  let divisorExibido = false;
+
   for (const m of lista) {
+    const ts = m.criadoEm ? Date.parse(m.criadoEm) : 0;
+    if (!divisorExibido && lidoAntesTs > 0 && ts > lidoAntesTs && m.autorLogin !== meuLogin && !m.excluida) {
+      blocos.push(`<div class="qzc-unread-div">Novas mensagens</div>`);
+      divisorExibido = true;
+      ultAutor = "";
+    }
     const dia = chatDiaChave(m.criadoEm);
     if (dia && dia !== ultDia) {
       blocos.push(`<div class="qzc-day">${chatEsc(chatDiaRotulo(m.criadoEm))}</div>`);
       ultDia = dia;
       ultAutor = "";
     }
-    const ts = m.criadoEm ? Date.parse(m.criadoEm) : 0;
     const agrupada = Boolean(!m.resposta && ultAutor === m.autorLogin && ts - ultTs < 5 * 60 * 1000);
     ultAutor = m.autorLogin;
     ultTs = ts;
@@ -177,8 +187,11 @@ function chatRenderizarMensagens({ rolarFim = false, rolarSePerto = false } = {}
           </div>
         </div>`;
     } else {
+      const ehMsgChamar = typeof m.texto === "string" && m.texto.startsWith("👋 Chamou atenção");
       corpoHtml = `
-        ${m.texto ? `<div class="qzc-msg-txt">${chatFormatarTexto(m.texto)}</div>` : ""}
+        ${m.texto ? (ehMsgChamar
+          ? `<div class="qzc-msg-chamar">${chatFormatarTexto(m.texto)}</div>`
+          : `<div class="qzc-msg-txt">${chatFormatarTexto(m.texto)}</div>`) : ""}
         ${chatRenderizarAnexos(c.id, m.anexos)}
         ${chatRenderizarReacoes(m)}
       `;
@@ -261,7 +274,11 @@ function chatHtmlLinhaUsuarioRail(p, online) {
   if (souEu) {
     return `<div class="qzc-u-row is-me${online ? "" : " is-offline"}">${inner}</div>`;
   }
-  return `<button type="button" class="qzc-u-row${online ? "" : " is-offline"}" data-qzc-iniciar-dm="${chatEsc(p.login)}" title="Conversar com ${chatEsc(p.nome)}">${inner}</button>`;
+  return `
+    <div class="qzc-u-item">
+      <button type="button" class="qzc-u-row${online ? "" : " is-offline"}" data-qzc-iniciar-dm="${chatEsc(p.login)}" title="Conversar com ${chatEsc(p.nome)}">${inner}</button>
+      <button type="button" class="qzc-u-nudge" data-qzc-chamar="${chatEsc(p.login)}" data-qzc-chamar-nome="${chatEsc(p.nome)}" title="Chamar atenção de ${chatEsc(p.nome)}">👋</button>
+    </div>`;
 }
 
 function chatRenderizarPainelUsuarios(slot) {

@@ -31,11 +31,13 @@ function chatOrdenarPorAtividade(lista) {
 function chatHtmlItemCanal(c) {
   const ativo = c.id === CHAT_ST.canalAtualId;
   const naoLidas = Number(c.naoLidas) || 0;
-  const temDireta = c.tipo === "dm" ? naoLidas > 0 : (Number(c.mencoesNaoLidas) || 0) > 0;
+  const temNaoLida = naoLidas > 0 && !c.silenciado;
+  const temDireta = c.tipo === "dm" ? temNaoLida : ((Number(c.mencoesNaoLidas) || 0) > 0 && !c.silenciado);
   const cls = [
     "qzc-ch",
     ativo ? "active" : "",
-    naoLidas > 0 && !c.silenciado ? "has-unread" : "",
+    temNaoLida ? "has-unread" : "",
+    temDireta ? "is-direct" : "",
     c.silenciado ? "is-muted" : "",
   ].filter(Boolean).join(" ");
 
@@ -51,19 +53,24 @@ function chatHtmlItemCanal(c) {
       </span>`;
   }
 
-  const badge = naoLidas > 0 && !c.silenciado
+  const badge = temNaoLida
     ? `<span class="qzc-ch-pill${temDireta ? " direct" : ""}">${naoLidas > 99 ? "99+" : naoLidas}</span>`
     : (c.silenciado ? `<span style="font-size:12px" title="Canal silenciado">🔕</span>` : "");
 
+  const hora = c.ultimaMsgEm ? `<span class="qzc-ch-time">${chatHoraBr(c.ultimaMsgEm)}</span>` : "";
   const prev = c.ultimaMsgPreview
     ? `<span class="qzc-ch-prev">${c.tipo !== "dm" && c.ultimaMsgAutor ? `${chatEsc(c.ultimaMsgAutor.split(" ")[0])}: ` : ""}${chatEsc(c.ultimaMsgPreview)}</span>`
     : (c.arquivado ? `<span class="qzc-ch-prev">Arquivado</span>` : "");
 
   return `
     <button type="button" class="${cls}" data-qzc-canal="${chatEsc(c.id)}">
+      ${temNaoLida ? `<span class="qzc-ch-unread-dot" aria-hidden="true"></span>` : ""}
       ${avatarOuIco}
       <span class="qzc-ch-txt">
-        <span class="qzc-ch-name">${chatEsc(c.nome)}</span>
+        <span class="qzc-ch-top">
+          <span class="qzc-ch-name">${chatEsc(c.nome)}</span>
+          ${hora}
+        </span>
         ${prev}
       </span>
       ${badge}
@@ -73,6 +80,17 @@ function chatHtmlItemCanal(c) {
 
 function chatRenderizarSecao(chave, titulo, itens, { acaoAdd = "", mostrarVazio = "" } = {}) {
   const colapsado = Boolean(CHAT_ST.colapsados[chave]) && !CHAT_ST.filtroSidebar;
+  let naoLidasSec = 0;
+  let temDiretaSec = false;
+  for (const c of itens) {
+    if (c.silenciado) continue;
+    const n = Number(c.naoLidas) || 0;
+    naoLidasSec += n;
+    if (c.tipo === "dm" ? n > 0 : (Number(c.mencoesNaoLidas) || 0) > 0) temDiretaSec = true;
+  }
+  const badgeColapsado = colapsado && naoLidasSec > 0
+    ? `<span class="qzc-sec-unread${temDiretaSec ? " direct" : ""}" title="${naoLidasSec} mensagem(ns) não lida(s)">${naoLidasSec > 99 ? "99+" : naoLidasSec}</span>`
+    : "";
   const corpo = colapsado
     ? ""
     : (itens.length
@@ -85,6 +103,7 @@ function chatRenderizarSecao(chave, titulo, itens, { acaoAdd = "", mostrarVazio 
         <button type="button" class="qzc-sec-toggle" data-qzc-sec="${chatEsc(chave)}">
           <span>${colapsado ? "▸" : "▾"}</span>
           <span>${chatEsc(titulo)} (${itens.length})</span>
+          ${badgeColapsado}
         </button>
         ${acaoAdd ? `<button type="button" class="qzc-sec-add" data-qzc-modal="${chatEsc(acaoAdd)}" title="Criar novo">+</button>` : ""}
       </div>
@@ -97,6 +116,7 @@ function chatRenderizarSidebar() {
   const nav = document.getElementById("qzcNav");
   const stDot = document.getElementById("qzcOnlineDot");
   const somBtn = document.getElementById("qzcSomBtn");
+  const deskBtn = document.getElementById("qzcDeskBtn");
   if (stDot) {
     stDot.classList.toggle("off", !CHAT_ST.sseConectado);
     stDot.title = CHAT_ST.sseConectado
@@ -104,8 +124,26 @@ function chatRenderizarSidebar() {
       : "Reconectando tempo real…";
   }
   if (somBtn) {
-    somBtn.textContent = CHAT_ST.somAtivo ? "🔔" : "🔕";
-    somBtn.title = CHAT_ST.somAtivo ? "Som de alerta ativado (clique para silenciar)" : "Som de alerta desativado (clique para ativar)";
+    const somOn = window.QZ_Som ? window.QZ_Som.ativo() : CHAT_ST.somAtivo;
+    const vol = window.QZ_Som ? window.QZ_Som.volumeNivel() : "medio";
+    somBtn.textContent = somOn ? "🔊" : "🔇";
+    somBtn.title = somOn
+      ? `Som ativado (${vol}) — clique para silenciar`
+      : "Som desativado — clique para ativar";
+  }
+  if (deskBtn) {
+    const sup = window.QZ_Som ? window.QZ_Som.desktopSuportado() : false;
+    deskBtn.hidden = !sup;
+    if (sup) {
+      const on = window.QZ_Som.desktopAtivo();
+      const perm = window.QZ_Som.desktopPermissao();
+      deskBtn.classList.toggle("active", on);
+      deskBtn.title = on
+        ? "Alertas na área de trabalho ativados (clique para desativar)"
+        : (perm === "denied"
+          ? "Alertas na área de trabalho bloqueados no navegador"
+          : "Ativar alertas na área de trabalho (mesmo fora da aba)");
+    }
   }
   if (!nav) return;
 
@@ -128,6 +166,10 @@ function chatRenderizarModal() {
   if (!slot) return;
   if (!CHAT_ST.modal) {
     slot.innerHTML = "";
+    return;
+  }
+  if (CHAT_ST.modal === "chamar-atencao") {
+    if (typeof chatRenderizarModalChamar === "function") chatRenderizarModalChamar();
     return;
   }
 

@@ -10,6 +10,7 @@ import { publicarEventoChat, listarOnline } from "./_chat_realtime.js";
 import { sincronizarCanaisBase } from "./_chat_sync.js";
 import { criarRotasMidiaBuscaChat, chavePertenceAoCanal } from "./_chat_midia.js";
 import { criarRotasGruposChat } from "./_chat_grupos.js";
+import { criarRotasCutucadaChat } from "./_chat_cutucada.js";
 import {
   normLoginChat,
   ehSupervisaoChat,
@@ -168,9 +169,14 @@ export function criarRotasChat({
     db, carregarEquipe, carregarCanalComMembros, calcularDestinatariosCanal, publicarEvento, obterOnline,
   });
 
+  const rotasCutucada = criarRotasCutucadaChat({
+    db, carregarEquipe, publicarEvento, obterOnline, publicarAviso, desativarAviso, listarUsuarios, hojeFn,
+  });
+
   return {
     ...rotasMidia,
     ...rotasGrupos,
+    ...rotasCutucada,
 
     resumo: async (u, req, res) => {
       if (!exigirMetodo(req, res, "GET")) return;
@@ -341,9 +347,13 @@ export function criarRotasChat({
       }
 
       const mensagem = serializarMensagem(inserida, { respostaResumo });
+      const silenciados = [...info.membrosMap.entries()]
+        .filter(([, m]) => Boolean(m?.silenciado))
+        .map(([lg]) => lg);
       publicarEvento(calcularDestinatariosCanal(info.canal, info.membrosSet, equipe), {
         tipo: "mensagem", canalId, canalTipo: info.canal.tipo,
-        canalNome: info.canal.tipo === "dm" ? autorNome : info.canal.nome, mensagem,
+        canalNome: info.canal.tipo === "dm" ? autorNome : info.canal.nome,
+        silenciados, mensagem,
       });
 
       const alvosSino = new Set();
@@ -469,6 +479,7 @@ export function criarRotasChat({
         DO UPDATE SET ultimo_lido_em = now(), ultima_msg_id = EXCLUDED.ultima_msg_id
       `;
       await desativarAviso(`chat:${canalId}:${login}`, { db }).catch(() => {});
+      await desativarAviso(`chamar:${canalId}:${login}`, { db }).catch(() => {});
       publicarEvento([login], { tipo: "lido", canalId });
       return ok(res, { ok: true, canalId });
     },

@@ -76,6 +76,7 @@ const buildHash = hasher.digest("hex").slice(0, 8);
 const html = fs.readFileSync("src/app.html", "utf8")
   .replace('href="/app.css"', `href="/app.css?v=${buildHash}"`)
   .replace('src="/store.js"', `src="/store.js?v=${buildHash}"`)
+  .replace('src="/modulos/som.js"', `src="/modulos/som.js?v=${buildHash}"`)
   .replace('src="/modulos/notificacoes.js"', `src="/modulos/notificacoes.js?v=${buildHash}"`)
   .replace('src="/modulos/emoji.js"', `src="/modulos/emoji.js?v=${buildHash}"`)
   .replace('src="/modulos/chat.js"', `src="/modulos/chat.js?v=${buildHash}"`)
@@ -87,6 +88,7 @@ for (const page of ["index.html", "pop.html", "suporte.html", "dev.html"]) {
   if (!fs.existsSync(page)) continue;
   const pageHtml = fs.readFileSync(page, "utf8")
     .replace('href="/app.css"', `href="/app.css?v=${buildHash}"`)
+    .replace('src="/modulos/som.js"', `src="/modulos/som.js?v=${buildHash}"`)
     .replace('src="/modulos/notificacoes.js"', `src="/modulos/notificacoes.js?v=${buildHash}"`)
     .replace('src="/modulos/emoji.js"', `src="/modulos/emoji.js?v=${buildHash}"`)
     .replace('src="/modulos/chat.js"', `src="/modulos/chat.js?v=${buildHash}"`)

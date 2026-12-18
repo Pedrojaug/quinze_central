@@ -95,6 +95,9 @@ const CHAT_ST = {
   canalAtualId: "",
   mensagens: {},     // canalId -> Array<msg>
   temMais: {},       // canalId -> boolean
+  lidoAntesAbrir: {}, // canalId -> ISO timestamp da última leitura antes de abrir o canal
+  chamarCooldowns: {}, // login -> timestamp ms do fim do cooldown
+  chamarAlvo: null,  // { login, nome, avatar } quando o modal de Chamar atenção está aberto
   carregandoMsgs: false,
   membrosCache: {},  // canalId -> { podeGerenciar, membros }
   digitando: {},     // canalId -> Map<login, { nome, exp }>
@@ -122,29 +125,35 @@ const CHAT_ST = {
 };
 
 try {
-  CHAT_ST.somAtivo = localStorage.getItem("qz-chat-som") !== "0";
+  CHAT_ST.somAtivo = window.QZ_Som ? window.QZ_Som.ativo() : (localStorage.getItem("qz-chat-som") !== "0");
   const wSalva = Number(localStorage.getItem("qz-chat-width") || 0);
   if (Number.isFinite(wSalva) && wSalva >= 640) CHAT_ST.larguraPx = Math.round(wSalva);
 } catch {}
 
-function chatTocarSom() {
-  if (!CHAT_ST.somAtivo) return;
+function chatTocarSom(tipo = "dm") {
+  if (window.QZ_Som && typeof window.QZ_Som.tocar === "function") {
+    return window.QZ_Som.tocar(tipo);
+  }
+  if (!CHAT_ST.somAtivo) return false;
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
+    if (!Ctx) return false;
     const ctx = new Ctx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(660, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
-    gain.gain.setValueAtTime(0.04, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.17);
-  } catch {}
+    osc.stop(ctx.currentTime + 0.19);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function chatRecalcularTotais() {
@@ -179,6 +188,9 @@ function chatPintarBotaoHeader() {
     badge.classList.remove("is-direct");
     btn.classList.remove("has-direct", "has-unread");
     btn.title = "Chat interno · Alt+C";
+  }
+  if (window.QZ_Som && typeof window.QZ_Som.atualizarContadorAba === "function") {
+    window.QZ_Som.atualizarContadorAba("chat", total);
   }
 }
 
@@ -369,6 +381,20 @@ function chatConectarSse() {
       } catch {}
     });
 
+    es.addEventListener("chamar_atencao", ev => {
+      try {
+        const d = JSON.parse(ev.data || "{}");
+        if (typeof chatMostrarAlertaChamar === "function") chatMostrarAlertaChamar(d);
+      } catch {}
+    });
+
+    es.addEventListener("chamar_confirmado", ev => {
+      try {
+        const d = JSON.parse(ev.data || "{}");
+        if (typeof chatMostrarConfirmacaoChamar === "function") chatMostrarConfirmacaoChamar(d);
+      } catch {}
+    });
+
     es.onerror = () => {
       CHAT_ST.sseConectado = false;
       try { es.close(); } catch {}
@@ -387,7 +413,8 @@ function chatConectarSse() {
 function chatTratarNovaMensagemSse(ev) {
   const msg = ev.mensagem;
   if (!msg || !ev.canalId) return;
-  const minha = msg.autorLogin === CHAT_ST.eu?.login;
+  const meuLogin = CHAT_ST.eu?.login || "";
+  const minha = msg.autorLogin === meuLogin;
 
   // Insere na lista local se carregada
   if (Array.isArray(CHAT_ST.mensagens[ev.canalId])) {
@@ -397,28 +424,57 @@ function chatTratarNovaMensagemSse(ev) {
   }
 
   let canal = chatObterCanal(ev.canalId);
+  const visualizandoAgora = CHAT_ST.aberto && !document.hidden && CHAT_ST.canalAtualId === ev.canalId;
+  const mencionado = Array.isArray(msg.mencoes) && msg.mencoes.includes(meuLogin);
+  const canalTipo = canal?.tipo || ev.canalTipo || "";
+  const silenciado = canal
+    ? Boolean(canal.silenciado)
+    : (Array.isArray(ev.silenciados) && ev.silenciados.includes(meuLogin));
+
   if (!canal) {
+    if (!minha && !silenciado) {
+      CHAT_ST.totalNaoLidas = (Number(CHAT_ST.totalNaoLidas) || 0) + 1;
+      if (canalTipo === "dm" || mencionado) {
+        CHAT_ST.totalDiretas = (Number(CHAT_ST.totalDiretas) || 0) + 1;
+      }
+      chatPintarBotaoHeader();
+    }
     if (CHAT_ST.aberto) chatCarregarCanais({ preservarAtual: true }).catch(() => {});
     else chatAtualizarResumo().catch(() => {});
   } else {
     canal.ultimaMsgEm = msg.criadoEm;
     canal.ultimaMsgAutor = msg.autorNome;
     canal.ultimaMsgPreview = msg.texto || (msg.anexos?.length ? "Anexo" : "");
-    const visualizandoAgora = CHAT_ST.aberto && !document.hidden && CHAT_ST.canalAtualId === ev.canalId;
     if (!minha) {
       if (visualizandoAgora) {
         chatApiPost("ler", { canalId: ev.canalId, ultimaMsgId: msg.id }).catch(() => {});
       } else {
         canal.naoLidas = (Number(canal.naoLidas) || 0) + 1;
-        const mencionado = Array.isArray(msg.mencoes) && msg.mencoes.includes(CHAT_ST.eu?.login);
         if (mencionado) canal.mencoesNaoLidas = (Number(canal.mencoesNaoLidas) || 0) + 1;
-        if (!canal.silenciado && (canal.tipo === "dm" || mencionado)) {
-          chatTocarSom();
-          if (!CHAT_ST.aberto) chatMostrarToast(ev);
-        }
       }
     }
     chatRecalcularTotais();
+  }
+
+  // Dispara som, toast e notificação desktop mesmo quando a gaveta ainda não foi aberta na sessão
+  if (!minha && !visualizandoAgora && !silenciado && !ev.ehChamado) {
+    const ehDireta = canalTipo === "dm" || mencionado;
+    chatTocarSom(ehDireta ? "dm" : "chat");
+    if (ehDireta) {
+      if (!CHAT_ST.aberto) chatMostrarToast(ev);
+      if (window.QZ_Som && typeof window.QZ_Som.notificarDesktop === "function") {
+        const titDesk = canalTipo === "dm"
+          ? `💬 ${msg.autorNome || "Mensagem direta"}`
+          : `💬 #${ev.canalNome || canal?.nome || "Chat"} · ${msg.autorNome || ""}`;
+        const corpoDesk = msg.texto || (msg.anexos?.length ? "Enviou um anexo/áudio" : "");
+        window.QZ_Som.notificarDesktop({
+          titulo: titDesk,
+          corpo: corpoDesk,
+          tag: `chat:${ev.canalId}`,
+          aoClicar: () => { if (window.QZ_Chat) window.QZ_Chat.abrir({ canalId: ev.canalId }); },
+        });
+      }
+    }
   }
 
   // Limpa "digitando" desse autor
