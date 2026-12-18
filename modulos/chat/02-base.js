@@ -97,6 +97,7 @@ const CHAT_ST = {
   temMais: {},       // canalId -> boolean
   lidoAntesAbrir: {}, // canalId -> ISO timestamp da última leitura antes de abrir o canal
   chamarCooldowns: {}, // login -> timestamp ms do fim do cooldown
+  chamadosVistos: new Set(), // ids já exibidos/dispensados nesta aba
   chamarAlvo: null,  // { login, nome, avatar } quando o modal de Chamar atenção está aberto
   carregandoMsgs: false,
   membrosCache: {},  // canalId -> { podeGerenciar, membros }
@@ -237,6 +238,9 @@ async function chatAtualizarResumo() {
     CHAT_ST.totalDiretas = Number(d.totalDiretas) || 0;
     if (Array.isArray(d.online)) CHAT_ST.onlineSet = new Set(d.online);
     chatPintarBotaoHeader();
+    if (Array.isArray(d.chamadosPendentes) && typeof chatProcessarChamadosPendentes === "function") {
+      chatProcessarChamadosPendentes(d.chamadosPendentes);
+    }
   } catch {}
 }
 
@@ -246,6 +250,9 @@ async function chatCarregarCanais({ preservarAtual = true } = {}) {
   CHAT_ST.equipe = Array.isArray(d.equipe) ? d.equipe : [];
   CHAT_ST.onlineSet = new Set(Array.isArray(d.online) ? d.online : []);
   if (d.eu) CHAT_ST.eu = d.eu;
+  if (Array.isArray(d.chamadosPendentes) && typeof chatProcessarChamadosPendentes === "function") {
+    chatProcessarChamadosPendentes(d.chamadosPendentes);
+  }
 
   if (!preservarAtual || !CHAT_ST.canalAtualId || !chatObterCanal(CHAT_ST.canalAtualId)) {
     let salvo = "";
@@ -395,6 +402,13 @@ function chatConectarSse() {
       } catch {}
     });
 
+    es.addEventListener("chamar_encerrado", ev => {
+      try {
+        const d = JSON.parse(ev.data || "{}");
+        if (typeof chatEncerrarAlertaChamar === "function") chatEncerrarAlertaChamar(d);
+      } catch {}
+    });
+
     es.onerror = () => {
       CHAT_ST.sseConectado = false;
       try { es.close(); } catch {}
@@ -403,8 +417,9 @@ function chatConectarSse() {
       const delay = CHAT_ST.sseRetryMs;
       CHAT_ST.sseRetryMs = Math.min(20000, Math.round(delay * 1.6));
       clearTimeout(CHAT_ST.sseTimer);
+      // Reconecta mesmo com a aba em segundo plano para manter presença Online enquanto a aba estiver aberta
       CHAT_ST.sseTimer = setTimeout(() => {
-        if (!document.hidden) chatConectarSse();
+        if (CHAT_ST.iniciado && !CHAT_ST.sse) chatConectarSse();
       }, delay);
     };
   } catch {}

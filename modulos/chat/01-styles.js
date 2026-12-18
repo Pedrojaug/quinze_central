@@ -95,7 +95,8 @@ function chatInjetarEstilos() {
     .qzc-u-item:hover .qzc-u-nudge,.qzc-u-item:focus-within .qzc-u-nudge{opacity:1;pointer-events:auto}
     .qzc-u-nudge:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
 
-    /* Alerta flutuante de "Chamar atenção" */
+    /* Modal de envio e alerta flutuante de "Chamar atenção" */
+    .qzc-chamar-modal-ov{position:fixed;inset:0;background:rgba(11,17,32,.52);backdrop-filter:blur(2px);z-index:315;display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--body,var(--font,sans-serif))}
     .qzc-chamar-wrap{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:320;display:flex;flex-direction:column;gap:10px;width:min(440px,calc(100vw - 24px));pointer-events:none;font-family:var(--body,var(--font,sans-serif))}
     .qzc-chamar-card{pointer-events:auto;background:var(--card);color:var(--ink);border:2px solid var(--blue);border-radius:16px;padding:15px 16px;box-shadow:0 20px 54px rgba(15,23,42,.34),0 0 0 4px rgba(37,99,235,.22);display:flex;flex-direction:column;gap:11px;animation:qzcShake .55s cubic-bezier(.36,.07,.19,.97) both,qzcGlow 1.8s ease-in-out infinite}
     @keyframes qzcShake{10%,90%{transform:translate3d(-2px,0,0)}20%,80%{transform:translate3d(4px,0,0)}30%,50%,70%{transform:translate3d(-6px,0,0)}40%,60%{transform:translate3d(6px,0,0)}}

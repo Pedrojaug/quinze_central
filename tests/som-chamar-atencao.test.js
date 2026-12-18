@@ -12,6 +12,7 @@ const {
   limparMotivoChamar,
   montarTextoChamar,
   verificarCooldownChamar,
+  obterChamadosPendentes,
   criarRotasCutucadaChat,
 } = await import("../api/_chat_cutucada.js");
 
@@ -128,6 +129,12 @@ test("modulos/som.js está integrado às 5 páginas HTML e gerencia som, volume,
   assert.equal(som.tocar("dm"), false, "não deve tocar quando silenciado");
   assert.equal(som.definirAtivo(true), true);
 
+  // Toque contínuo estilo ligação: inicia em loop e para ao chamar pararToqueChamado
+  assert.equal(som.iniciarToqueChamado({ duracaoMaxMs: 10000, intervaloMs: 2000 }), true);
+  assert.equal(som.tocandoChamado(), true);
+  som.pararToqueChamado();
+  assert.equal(som.tocandoChamado(), false);
+
   // Ativa alertas desktop e dispara quando a aba está oculta
   const rDesk = await som.ativarDesktop();
   assert.equal(rDesk.ok, true);
@@ -173,6 +180,7 @@ test("rotas chat/chamar e chat/chamar.responder: cria DM, dispara SSE, aplica co
   const avisosPublicados = [];
   const avisosDesativados = [];
   const cooldownMap = new Map();
+  const pendentesMap = new Map();
   let agora = 100000;
 
   const db = async (strings, ...values) => {
@@ -219,6 +227,7 @@ test("rotas chat/chamar e chat/chamar.responder: cria DM, dispara SSE, aplica co
     listarUsuarios: async () => equipe,
     hojeFn: () => "2026-12-18",
     cooldownMap,
+    pendentesMap,
     agoraMsFn: () => agora,
   });
 
@@ -241,6 +250,7 @@ test("rotas chat/chamar e chat/chamar.responder: cria DM, dispara SSE, aplica co
   assert.equal(msgs.length, 1);
   assert.equal(msgs[0].texto, "👋 Chamou atenção: Pode ver a peça agora?");
   assert.ok(eventosSse.some(x => x.ev.tipo === "chamar_atencao" && x.dests.includes("artur")));
+  assert.equal(obterChamadosPendentes("artur", { mapa: pendentesMap, agoraMs: agora }).length, 1);
   assert.equal(avisosPublicados.length, 1);
   assert.match(avisosPublicados[0].titulo, /Well Coord chamou sua atenção/);
 
@@ -252,13 +262,29 @@ test("rotas chat/chamar e chat/chamar.responder: cria DM, dispara SSE, aplica co
   assert.equal(rCd.body.code, "cooldown");
   assert.equal(rCd.body.restanteSeg, 25);
 
-  // Artur responde "Já vi / Estou indo" -> limpa sininho e avisa Well via SSE
+  // Artur responde "Já vi / Estou indo" -> limpa sininho, limpa pendentes, encerra toque em outras abas e avisa Well
   const rResp = criarResMock();
   await rotas["chamar.responder"](uArtur, {
     method: "POST",
-    body: { deLogin: "well", canalId: rOk.body.canalId, resposta: "Já vi! Estou indo." },
+    body: { id: rOk.body.id, deLogin: "well", canalId: rOk.body.canalId, resposta: "Já vi! Estou indo." },
   }, rResp);
   assert.equal(rResp.statusCode, 200);
+  assert.equal(obterChamadosPendentes("artur", { mapa: pendentesMap, agoraMs: agora }).length, 0);
   assert.ok(avisosDesativados.includes(`chamar:${rOk.body.canalId}:artur`));
+  assert.ok(eventosSse.some(x => x.ev.tipo === "chamar_encerrado" && x.dests.includes("artur")));
   assert.ok(eventosSse.some(x => x.ev.tipo === "chamar_confirmado" && x.dests.includes("well") && x.ev.porLogin === "artur"));
+
+  // Após cooldown, novo chamado pode ser dispensado via chamar.dispensar
+  agora += COOLDOWN_CHAMAR_MS;
+  const rOk2 = criarResMock();
+  await rotas.chamar(uWell, { method: "POST", body: { login: "artur" } }, rOk2);
+  assert.equal(rOk2.statusCode, 200);
+  assert.equal(obterChamadosPendentes("artur", { mapa: pendentesMap, agoraMs: agora }).length, 1);
+  const rDisp = criarResMock();
+  await rotas["chamar.dispensar"](uArtur, {
+    method: "POST",
+    body: { id: rOk2.body.id, deLogin: "well", canalId: rOk2.body.canalId },
+  }, rDisp);
+  assert.equal(rDisp.statusCode, 200);
+  assert.equal(obterChamadosPendentes("artur", { mapa: pendentesMap, agoraMs: agora }).length, 0);
 });

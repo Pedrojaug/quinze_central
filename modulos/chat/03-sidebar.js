@@ -169,7 +169,9 @@ function chatRenderizarModal() {
     return;
   }
   if (CHAT_ST.modal === "chamar-atencao") {
-    if (typeof chatRenderizarModalChamar === "function") chatRenderizarModalChamar();
+    if (!document.getElementById("qzChamarModalOv") && typeof chatRenderizarModalChamar === "function") {
+      chatRenderizarModalChamar();
+    }
     return;
   }
 

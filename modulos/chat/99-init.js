@@ -566,9 +566,15 @@ async function chatIniciar() {
           else chatAbrirDrawer();
           return;
         }
-        if (ev.key === "Escape" && CHAT_ST.aberto) {
-          if (CHAT_ST.modal) { CHAT_ST.modal = ""; chatRenderizarModal(); }
-          else chatFecharDrawer();
+        if (ev.key === "Escape") {
+          if (document.getElementById("qzChamarModalOv")) {
+            chatFecharModalChamar();
+            return;
+          }
+          if (CHAT_ST.aberto) {
+            if (CHAT_ST.modal) { CHAT_ST.modal = ""; chatRenderizarModal(); }
+            else chatFecharDrawer();
+          }
         }
       });
 
@@ -584,8 +590,11 @@ async function chatIniciar() {
     chatConectarSse();
     clearInterval(CHAT_ST.pollTimer);
     CHAT_ST.pollTimer = setInterval(() => {
-      if (!document.hidden && !CHAT_ST.sseConectado) chatAtualizarResumo();
-    }, 25000);
+      if (!CHAT_ST.sseConectado) {
+        if (!CHAT_ST.sse) chatConectarSse();
+        chatAtualizarResumo();
+      }
+    }, 20000);
 
     // Suporte a deep-link #chat:<canalId> vindo do sininho de notificações
     const mHash = /^#chat:(.+)$/.exec(window.location.hash || "");

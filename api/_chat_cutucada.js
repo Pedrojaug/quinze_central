@@ -4,10 +4,49 @@ import { corpo, exigirMetodo, erro, ok } from "./_http.js";
 import { normLoginChat, chaveDm, idCanalValido, serializarMensagem } from "./_chat_regras.js";
 
 export const COOLDOWN_CHAMAR_MS = 30000;
+export const TTL_CHAMADO_PENDENTE_MS = 60000;
 export const MAX_MOTIVO_CHAMAR = 140;
 export const PREFIXO_CHAMAR_MSG = "👋 Chamou atenção";
 
 const cooldownGlobal = new Map();
+const pendentesGlobal = new Map(); // Map<alvoLogin, Array<chamado>>
+
+export function registrarChamadoPendente(mapa, alvoLogin, chamado, agoraMs = Date.now(), ttlMs = TTL_CHAMADO_PENDENTE_MS) {
+  const lg = normLoginChat(alvoLogin);
+  if (!lg || !chamado) return;
+  const atuais = (mapa.get(lg) || []).filter(c => c && c.expiraEm > agoraMs && c.deLogin !== chamado.deLogin);
+  atuais.push({ ...chamado, expiraEm: agoraMs + ttlMs });
+  mapa.set(lg, atuais);
+}
+
+export function obterChamadosPendentes(alvoLogin, { mapa = pendentesGlobal, agoraMs = Date.now() } = {}) {
+  const lg = normLoginChat(alvoLogin);
+  if (!lg) return [];
+  const lista = mapa.get(lg);
+  if (!lista || !lista.length) return [];
+  const validos = lista.filter(c => c && c.expiraEm > agoraMs);
+  if (validos.length) mapa.set(lg, validos);
+  else mapa.delete(lg);
+  return validos.map(({ expiraEm, ...pub }) => pub);
+}
+
+export function limparChamadosPendentes(alvoLogin, { mapa = pendentesGlobal, deLogin = "", canalId = "", id = "" } = {}) {
+  const lg = normLoginChat(alvoLogin);
+  if (!lg) return;
+  const lista = mapa.get(lg);
+  if (!lista || !lista.length) return;
+  const de = normLoginChat(deLogin);
+  const cid = String(canalId || "").trim();
+  const cidId = String(id || "").trim();
+  const restantes = lista.filter(c => {
+    if (cidId && c.id === cidId) return false;
+    if (de && c.deLogin === de) return false;
+    if (cid && c.canalId === cid) return false;
+    return !(!cidId && !de && !cid);
+  });
+  if (restantes.length) mapa.set(lg, restantes);
+  else mapa.delete(lg);
+}
 
 export function limparMotivoChamar(raw) {
   return String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_MOTIVO_CHAMAR);
@@ -49,6 +88,7 @@ export function criarRotasCutucadaChat({
   listarUsuarios,
   hojeFn,
   cooldownMap = cooldownGlobal,
+  pendentesMap = pendentesGlobal,
   agoraMsFn = () => Date.now(),
 }) {
   async function garantirDm(meuLogin, meuNome, alvo) {
@@ -161,8 +201,8 @@ export function criarRotasCutucadaChat({
         mensagem,
       });
 
-      // Dispara alerta de destaque imediato para o destinatário via SSE
-      const entregues = publicarEvento([alvoLogin], {
+      // Dispara alerta de destaque imediato para o destinatário via SSE e mantém na fila de entrega (60s)
+      const payloadChamado = {
         tipo: "chamar_atencao",
         id: chamadoId,
         canalId: canal.id,
@@ -171,7 +211,9 @@ export function criarRotasCutucadaChat({
         deAvatar: meuAvatar,
         motivo,
         criadoEm: inserida.criado_em || new Date().toISOString(),
-      });
+      };
+      registrarChamadoPendente(pendentesMap, alvoLogin, payloadChamado, agoraMsFn());
+      const entregues = publicarEvento([alvoLogin], payloadChamado);
 
       // Registra no Sininho para não se perder caso a pessoa esteja offline ou longe da tela
       await publicarAviso({
@@ -219,6 +261,8 @@ export function criarRotasCutucadaChat({
       if (idCanalValido(canalId)) {
         await desativarAviso(`chamar:${canalId}:${meuLogin}`, { db }).catch(() => {});
       }
+      limparChamadosPendentes(meuLogin, { mapa: pendentesMap, deLogin, canalId, id: String(b.id || "") });
+      publicarEvento([meuLogin], { tipo: "chamar_encerrado", deLogin, canalId: idCanalValido(canalId) ? canalId : "", id: String(b.id || "") });
 
       publicarEvento([deLogin], {
         tipo: "chamar_confirmado",
@@ -230,6 +274,23 @@ export function criarRotasCutucadaChat({
         confirmadoEm: new Date().toISOString(),
       });
 
+      return ok(res, { ok: true });
+    },
+
+    // Dispensa/encerra o alerta de Chamar atenção em todas as abas abertas do destinatário
+    "chamar.dispensar": async (u, req, res) => {
+      if (!exigirMetodo(req, res, "POST")) return;
+      const b = corpo(req);
+      const meuLogin = normLoginChat(u.login);
+      const deLogin = normLoginChat(b.deLogin);
+      const canalId = String(b.canalId || "").trim();
+      const id = String(b.id || "").trim();
+
+      if (idCanalValido(canalId)) {
+        await desativarAviso(`chamar:${canalId}:${meuLogin}`, { db }).catch(() => {});
+      }
+      limparChamadosPendentes(meuLogin, { mapa: pendentesMap, deLogin, canalId, id });
+      publicarEvento([meuLogin], { tipo: "chamar_encerrado", deLogin, canalId: idCanalValido(canalId) ? canalId : "", id });
       return ok(res, { ok: true });
     },
   };
