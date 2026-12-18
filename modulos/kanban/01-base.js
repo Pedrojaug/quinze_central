@@ -1,23 +1,86 @@
-// Tarefas > Kanban (Task #9) — 01-base.js: estado compartilhado, API e helpers.
+// Tarefas > Kanban (Tasks #9 e #10) — 01-base.js: estado compartilhado, API e helpers.
 const { esc, br, brHora, mesBr } = window.QZ.fmt;
 const kbUi = window.QZ.ui;
 const kbApi = window.QZ.criarApi("kan");
+
+const KB_VISAO_STORAGE = "qz_kanban_visao";
+const KB_VISOES_VALIDAS = ["planejamentos", "etapas", "designers"];
+
+function kbLerVisaoSalva() {
+  try {
+    const v = sessionStorage.getItem(KB_VISAO_STORAGE);
+    if (KB_VISOES_VALIDAS.includes(v)) return v;
+  } catch {}
+  return "planejamentos";
+}
+
+function kbSalvarVisao(v) {
+  if (!KB_VISOES_VALIDAS.includes(v)) return;
+  try { sessionStorage.setItem(KB_VISAO_STORAGE, v); } catch {}
+}
 
 const kbState = {
   ctx: null,
   el: null,
   dados: null,
   mes: "",
+  visao: kbLerVisaoSalva(),
+  planAgrupar: "responsavel", // "responsavel" | "lista"
+  planExpandidos: new Set(),
+  planInitAuto: false,
+  avulsasAberto: false,
+  designersFiltro: "ativas", // "ativas" | "direcao_arte" | "alteracao" | "todas"
   filtros: {
     clienteId: "",
+    planejamentoId: "",
     responsavel: "",
     da: "",
     tipoMidia: "",
+    prioridade: "",
     busca: "",
   },
   dragId: null,
+  dragOrigem: "",
   carregando: false,
 };
+
+const KB_PRIO_META = {
+  urgente: { rotulo: "Urgente", cor: "#dc2626", bg: "rgba(220,38,38,.12)", ordem: 1 },
+  alta: { rotulo: "Alta", cor: "#d97706", bg: "rgba(245,158,11,.14)", ordem: 2 },
+  normal: { rotulo: "Normal", cor: "#2563eb", bg: "rgba(37,99,235,.10)", ordem: 3 },
+  baixa: { rotulo: "Baixa", cor: "#64748b", bg: "rgba(100,116,139,.12)", ordem: 4 },
+};
+
+const KB_CORES_CLIENTE = [
+  { bg: "#0f2d52", fg: "#ffffff" },
+  { bg: "#be185d", fg: "#ffffff" },
+  { bg: "#7e22ce", fg: "#ffffff" },
+  { bg: "#0f766e", fg: "#ffffff" },
+  { bg: "#1d4ed8", fg: "#ffffff" },
+  { bg: "#b45309", fg: "#ffffff" },
+  { bg: "#15803d", fg: "#ffffff" },
+  { bg: "#4338ca", fg: "#ffffff" },
+  { bg: "#9f1239", fg: "#ffffff" },
+  { bg: "#0369a1", fg: "#ffffff" },
+];
+
+const KB_MESES_UPPER = [
+  "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
+  "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO",
+];
+
+function kbCorCliente(chave) {
+  const s = String(chave || "").trim().toUpperCase();
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return KB_CORES_CLIENTE[h % KB_CORES_CLIENTE.length];
+}
+
+function kbPillClienteHtml(nome, extraClass = "") {
+  const txtNome = String(nome || "Cliente").trim();
+  const cor = kbCorCliente(txtNome);
+  return `<span class="kb-cli-pill${extraClass ? " " + extraClass : ""}" style="background:${cor.bg};color:${cor.fg}" title="${esc(txtNome)}">${esc(txtNome)}</span>`;
+}
 
 function kbMontarTituloPreview(dataPeca, formato, tituloResumo) {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(String(dataPeca || ""))
@@ -28,10 +91,24 @@ function kbMontarTituloPreview(dataPeca, formato, tituloResumo) {
   return [d, f, t].filter(Boolean).join(" - ");
 }
 
+function kbMontarTituloPlanPreview(mesProducao, clienteNome) {
+  const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(mesProducao || "")) ? Number(String(mesProducao).slice(5, 7)) : 0;
+  const mesNome = m >= 1 && m <= 12 ? KB_MESES_UPPER[m - 1] : "";
+  const cli = String(clienteNome || "").trim().toUpperCase();
+  return [mesNome, cli].filter(Boolean).join(" - ");
+}
+
 function kbIniciais(nome) {
   const p = String(nome || "?").trim().split(/\s+/).filter(Boolean);
   if (!p.length) return "?";
   return (p.length === 1 ? p[0].slice(0, 2) : p[0][0] + p[p.length - 1][0]).toUpperCase();
+}
+
+function kbTagPessoa(prefixo, nome) {
+  const s = String(nome || "").trim();
+  if (!s) return "";
+  const ini = kbIniciais(s).toLowerCase();
+  return `${prefixo}-${ini}`;
 }
 
 function kbPessoaInfo(login, nomeFallback) {
@@ -63,6 +140,44 @@ function kbFormatarMes(ym) {
   if (typeof mesBr === "function") return mesBr(ym);
   const [a, m] = String(ym).split("-");
   return `${m}/${a}`;
+}
+
+function kbDiffDias(isoA, isoB) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoA || "")) || !/^\d{4}-\d{2}-\d{2}$/.test(String(isoB || ""))) return null;
+  const a = Date.parse(`${isoA}T12:00:00Z`);
+  const b = Date.parse(`${isoB}T12:00:00Z`);
+  return Math.round((a - b) / 86400000);
+}
+
+function kbFormatarDataRelativa(iso, hora = "", hojeRef = "") {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const hoje = hojeRef || kbState.dados?.hoje || "";
+  const diff = hoje ? kbDiffDias(iso, hoje) : null;
+  const horaSuf = hora ? `, ${hora}` : "";
+  if (diff === 0) return { texto: `Hoje${horaSuf}`, classe: "hoje", atrasado: false };
+  if (diff === -1) return { texto: `Ontem${horaSuf}`, classe: "atrasado", atrasado: true };
+  if (diff != null && diff < -1 && diff >= -7) {
+    return { texto: `há ${Math.abs(diff)} dias${horaSuf}`, classe: "atrasado", atrasado: true };
+  }
+  if (diff === 1) return { texto: `Amanhã${horaSuf}`, classe: "futuro", atrasado: false };
+  if (diff != null && diff < -7) {
+    return { texto: `${br(iso)}${horaSuf}`, classe: "atrasado", atrasado: true };
+  }
+  return { texto: `${br(iso)}${horaSuf}`, classe: "futuro", atrasado: false };
+}
+
+function kbPrioHtml(prioridade, esconderNormal = false) {
+  const id = KB_PRIO_META[prioridade] ? prioridade : "normal";
+  if (esconderNormal && id === "normal") return "";
+  const m = KB_PRIO_META[id];
+  return `<span class="kb-prio-pill" style="color:${m.cor};background:${m.bg}" title="Prioridade: ${esc(m.rotulo)}">⚑ ${esc(m.rotulo)}</span>`;
+}
+
+function kbAlteracaoBadgeHtml(t) {
+  const tot = Number(t?.totalAlteracoes) || ((Number(t?.totalRecusasInternas) || 0) + (Number(t?.totalRecusasCliente) || 0));
+  if (!tot) return "";
+  const rot = tot === 1 ? "alteração" : `${tot}ª alteração`;
+  return `<span class="kb-alt-chip${t.emAlteracao ? " ativa" : ""}" title="${tot} pedido(s) de ajuste">${esc(rot)}</span>`;
 }
 
 function kbLerArquivoBase64(file) {

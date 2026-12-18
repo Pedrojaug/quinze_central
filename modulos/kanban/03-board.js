@@ -1,13 +1,21 @@
-// Tarefas > Kanban (Task #9) — 03-board.js: filtros, quadro de 6 colunas e drag-and-drop.
+// Tarefas > Kanban (Tasks #9 e #10) — 03-board.js: filtros compartilhados, quadro de 6 etapas e despachante de visões.
 function kbFiltrarTarefas() {
   const lista = kbState.dados?.tarefas || [];
   const f = kbState.filtros;
   const q = String(f.busca || "").trim().toLowerCase();
   return lista.filter(t => {
     if (f.clienteId && t.clienteId !== f.clienteId) return false;
+    if (f.planejamentoId) {
+      if (f.planejamentoId === "__avulsas__") {
+        if (t.planejamentoId) return false;
+      } else if (t.planejamentoId !== f.planejamentoId) {
+        return false;
+      }
+    }
     if (f.responsavel && t.responsavelLogin !== f.responsavel) return false;
     if (f.da && t.diretorArteLogin !== f.da) return false;
     if (f.tipoMidia && t.tipoMidia !== f.tipoMidia) return false;
+    if (f.prioridade && (t.prioridade || "normal") !== f.prioridade) return false;
     if (q) {
       const alvo = `${t.tituloCard} ${t.clienteNome} ${t.formato} ${t.responsavelNome} ${t.diretorArteNome}`.toLowerCase();
       if (!alvo.includes(q)) return false;
@@ -27,6 +35,13 @@ function kbCardHtml(t) {
   const recusaHtml = t.ultimoMotivoRecusa && t.coluna === "direcao_arte"
     ? `<div class="kb-recusa-box"><b>↩️ Recusa ${t.ultimaOrigemRecusa === "cliente" ? "do cliente" : "interna"}:</b> ${esc(t.ultimoMotivoRecusa.slice(0, 140))}</div>`
     : "";
+
+  const prioHtml = kbPrioHtml(t.prioridade, true);
+  const altHtml = kbAlteracaoBadgeHtml(t);
+  const prazoRel = t.prazo ? kbFormatarDataRelativa(t.prazo, t.prazoHora || "") : null;
+  const prazoBadge = prazoRel
+    ? `<span class="kb-prazo-pill ${prazoRel.classe}" title="Prazo interno">📅 ${esc(prazoRel.texto)}</span>`
+    : (t.dataPeca ? `<span class="kb-prazo-pill" title="Data da peça">Peça ${br(t.dataPeca)}</span>` : "");
 
   let acoes = "";
   if (t.coluna === "a_fazer") {
@@ -48,10 +63,11 @@ function kbCardHtml(t) {
 
   return `<article class="kb-card${recusaHtml ? " com-recusa" : ""}" draggable="${podeArrastar ? "true" : "false"}" data-kb-card="${esc(t.id)}">
     <div class="kb-card-top">
-      <span class="kb-cli" title="${esc(t.clienteNome)}">${esc(t.clienteNome)}</span>
+      ${kbPillClienteHtml(t.clienteNome)}
       <span class="kb-midia ${ehOff ? "offline" : "online"}">${ehOff ? "📦 Offline" : "🌐 Online"}${pags > 1 ? ` · ${pags} págs` : ""}</span>
     </div>
-    <div class="kb-card-tit">${esc(t.tituloCard || "Rascunho sem título")}</div>
+    <div class="kb-card-tit">${t.planejamentoId ? `<span class="kb-da-sub-icon" title="Subtarefa de planejamento">↳</span>` : ""}${esc(t.tituloCard || "Rascunho sem título")}</div>
+    ${(prioHtml || altHtml) ? `<div class="kb-card-badges">${altHtml}${prioHtml}</div>` : ""}
     ${recusaHtml}
     ${faltaTxt}
     <div class="kb-card-meta">
@@ -59,7 +75,7 @@ function kbCardHtml(t) {
         ${kbAvatarMini(t.responsavelLogin, t.responsavelNome, "Responsável")}
         ${t.diretorArteLogin ? kbAvatarMini(t.diretorArteLogin, t.diretorArteNome, "Diretor de arte") : ""}
       </div>
-      <span>${t.prazo ? `Prazo ${br(t.prazo)}` : (t.dataPeca ? `Peça ${br(t.dataPeca)}` : "")}</span>
+      ${prazoBadge}
     </div>
     <div class="kb-card-acts">
       ${acoes}
@@ -68,7 +84,33 @@ function kbCardHtml(t) {
   </article>`;
 }
 
-function kbRenderBoard() {
+function kbRenderEtapas() {
+  const el = kbState.el;
+  const d = kbState.dados;
+  if (!el || !d) return;
+
+  const filtradas = kbFiltrarTarefas();
+  const stage = el.querySelector("#kbStage");
+  if (!stage) return;
+
+  stage.innerHTML = `<div class="kb-board" id="kbBoard">${(d.colunas || []).map(col => {
+    const itens = filtradas.filter(t => t.coluna === col.id);
+    return `<section class="kb-col" data-col="${esc(col.id)}">
+      <header class="kb-col-h">
+        <div>
+          <b>${col.ordem}. ${esc(col.nome)}</b>
+          ${col.automatica ? `<div class="kb-col-auto">Automática via aprovação</div>` : ""}
+        </div>
+        <span class="kb-col-cnt">${itens.length}</span>
+      </header>
+      <div class="kb-col-body" data-col-body="${esc(col.id)}">
+        ${itens.length ? itens.map(kbCardHtml).join("") : `<div class="kb-vazio-col">Nenhum card nesta etapa</div>`}
+      </div>
+    </section>`;
+  }).join("")}</div>`;
+}
+
+function kbAtualizarCabecalhoEAbas() {
   const el = kbState.el;
   const d = kbState.dados;
   if (!el || !d) return;
@@ -83,25 +125,33 @@ function kbRenderBoard() {
   const fmtBtn = el.querySelector("#kbFormatosBtn");
   if (fmtBtn) fmtBtn.hidden = !d.permissoes?.ehGestao;
 
-  const filtradas = kbFiltrarTarefas();
-  const board = el.querySelector("#kbBoard");
-  if (!board) return;
+  const planCnt = (d.planejamentos || []).length;
+  const tarCnt = (d.tarefas || []).length;
+  const daAtivasCnt = (d.tarefas || []).filter(t => t.coluna !== "aprovado_cliente").length;
 
-  board.innerHTML = (d.colunas || []).map(col => {
-    const itens = filtradas.filter(t => t.coluna === col.id);
-    return `<section class="kb-col" data-col="${esc(col.id)}">
-      <header class="kb-col-h">
-        <div>
-          <b>${col.ordem}. ${esc(col.nome)}</b>
-          ${col.automatica ? `<div class="kb-col-auto">Automática via aprovação</div>` : ""}
-        </div>
-        <span class="kb-col-cnt">${itens.length}</span>
-      </header>
-      <div class="kb-col-body" data-col-body="${esc(col.id)}">
-        ${itens.length ? itens.map(kbCardHtml).join("") : `<div class="kb-vazio-col">Nenhum card nesta etapa</div>`}
-      </div>
-    </section>`;
-  }).join("");
+  el.querySelectorAll("[data-kb-visao]").forEach(btn => {
+    const v = btn.dataset.kbVisao;
+    btn.classList.toggle("ativo", v === kbState.visao);
+    const badge = btn.querySelector(".kb-view-cnt");
+    if (badge) {
+      badge.textContent = v === "planejamentos" ? String(planCnt) : (v === "designers" ? String(daAtivasCnt) : String(tarCnt));
+    }
+  });
+}
+
+function kbRenderAtual() {
+  kbAtualizarCabecalhoEAbas();
+  if (kbState.visao === "planejamentos") {
+    kbRenderPlanejamentos();
+  } else if (kbState.visao === "designers") {
+    kbRenderPautaDesigners();
+  } else {
+    kbRenderEtapas();
+  }
+}
+
+function kbRenderBoard() {
+  kbRenderAtual();
 }
 
 function kbPreencherFiltros() {
@@ -122,8 +172,13 @@ function kbPreencherFiltros() {
   };
 
   preencher("#kbFCli", (d.clientes || []).map(c => [c.id, c.nome]), "Todos os clientes", kbState.filtros.clienteId);
+  const planPares = [
+    ...(d.planejamentos || []).map(p => [p.id, p.titulo]),
+    ["__avulsas__", "Sem planejamento (avulsas)"],
+  ];
+  preencher("#kbFPlan", planPares, "Todos os planejamentos", kbState.filtros.planejamentoId);
   preencher("#kbFResp", (d.equipe || []).map(u => [u.login, u.nome]), "Todos os responsáveis", kbState.filtros.responsavel);
-  preencher("#kbFDa", (d.diretoresArte || []).map(u => [u.login, u.nome]), "Todos os DAs", kbState.filtros.da);
+  preencher("#kbFDa", (d.diretoresArte || []).map(u => [u.login, u.nome]), "Todos os designers", kbState.filtros.da);
 }
 
 async function kbCarregar(mesAlvo) {
@@ -132,13 +187,23 @@ async function kbCarregar(mesAlvo) {
   const mes = mesAlvo || kbState.mes || "";
   kbState.carregando = true;
   try {
+    const mudouMes = Boolean(mesAlvo && mesAlvo !== kbState.mes);
     kbState.dados = await kbApi.get("inicio", mes ? { mes } : {});
     kbState.mes = kbState.dados.mes;
+    if (mudouMes) {
+      kbState.planExpandidos.clear();
+      kbState.planInitAuto = false;
+    }
+    if (!kbState.planInitAuto && (kbState.dados.planejamentos || []).length) {
+      // Expande automaticamente até os 3 primeiros planejamentos na primeira carga para facilitar a leitura.
+      (kbState.dados.planejamentos || []).slice(0, 3).forEach(p => kbState.planExpandidos.add(p.id));
+      kbState.planInitAuto = true;
+    }
     kbPreencherFiltros();
-    kbRenderBoard();
+    kbRenderAtual();
   } catch (e) {
-    const board = el.querySelector("#kbBoard");
-    if (board) board.innerHTML = kbUi.erroBox(e);
+    const stage = el.querySelector("#kbStage");
+    if (stage) stage.innerHTML = kbUi.erroBox(e);
   } finally {
     kbState.carregando = false;
   }

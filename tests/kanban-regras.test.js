@@ -12,6 +12,8 @@ import {
   validarTransicaoColuna,
   montarObsParaPeca,
   calcularEntregaKanbanMes,
+  extrairDataIso,
+  serializarTarefaKanban,
 } from "../api/_kanban_regras.js";
 
 test("migration 016_criar_kanban.sql define kanban_tarefas, kanban_eventos, índices e GRANTs", () => {
@@ -176,4 +178,48 @@ test("calcularEntregaKanbanMes conta apenas peças ONLINE em aprovado_cliente no
   assert.equal(res.pctEntrega, 15);
   assert.equal(res.porCliente.c1.onlineEntregues, 2);
   assert.equal(res.porCliente.c1.offlineEntregues, 1);
+});
+
+test("extrairDataIso, serializarTarefaKanban e validarTransicaoColuna tratam objetos Date retornados pelo Postgres", () => {
+  const dtPeca = new Date(2026, 11, 20); // como @neondatabase/serverless parseia coluna DATE (OID 1082)
+  const dtPrazo = new Date("2026-12-19T00:00:00.000Z");
+
+  assert.equal(extrairDataIso(dtPeca), "2026-12-20");
+  assert.equal(extrairDataIso(dtPrazo), "2026-12-19");
+  assert.equal(extrairDataIso("2026-12-25"), "2026-12-25");
+  assert.equal(extrairDataIso(null), "");
+
+  const rowPostgres = {
+    id: "kb-date1",
+    mes_producao: "2026-12",
+    cliente_id: "c1",
+    cliente_nome: "Alfa",
+    coluna: "elaborando",
+    tipo_midia: "online",
+    data_peca: dtPeca,
+    formato: "Post",
+    titulo_resumo: "Natal",
+    titulo_card: "20/12 - POST - NATAL",
+    responsavel_login: "social1",
+    responsavel_nome: "Maria",
+    diretor_arte_login: "artur.da",
+    diretor_arte_nome: "Artur",
+    prazo: dtPrazo,
+    conteudo: {
+      ideia: "Post de Natal",
+      paginas: [{ pagina: 1, texto: "Boas festas!" }],
+      fotoSugestao: "Foto do Drive",
+      legenda: "Feliz Natal! Saiba mais na bio.",
+    },
+  };
+
+  const ser = serializarTarefaKanban(rowPostgres);
+  assert.equal(ser.dataPeca, "2026-12-20");
+  assert.equal(ser.prazo, "2026-12-19");
+  assert.equal(ser.padrao.ok, true);
+  assert.deepEqual(ser.padrao.faltantes, []);
+
+  // Também funciona quando validarTransicaoColuna recebe a linha crua do Postgres (como em api/_kanban.js -> mover)
+  const tr = validarTransicaoColuna(rowPostgres, "direcao_arte");
+  assert.equal(tr.ok, true);
 });
