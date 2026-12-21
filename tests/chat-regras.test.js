@@ -54,17 +54,20 @@ test("regras de acesso do chat: Geral, Cargos (com supervisão em todos), Grupos
   assert.equal(podeAcessarCanal(grupoAt, coord), true);
   assert.equal(podeAcessarCanal(grupoAt, da), false);
 
-  // Grupo personalizado: membros + criador + Mestre/Gestão/Coordenador entram; não-membro não entra
+  // Grupo personalizado: apenas membros escolhidos (Mestre/Gestão/Coordenador NÃO entram automaticamente)
   const grupoCustom = { id: "grp-1", tipo: "grupo", criado_por_login: "lais" };
   const membros = new Set(["lais", "artur"]);
   assert.equal(podeAcessarCanal(grupoCustom, atend, membros), true);
   assert.equal(podeAcessarCanal(grupoCustom, da, membros), true);
-  assert.equal(podeAcessarCanal(grupoCustom, coord, membros), true);
+  assert.equal(podeAcessarCanal(grupoCustom, mestre, membros), false);
+  assert.equal(podeAcessarCanal(grupoCustom, coord, membros), false);
   assert.equal(podeAcessarCanal(grupoCustom, { login: "ana", funcao: "social" }, membros), false);
+  assert.equal(podeAcessarCanal(grupoCustom, mestre, new Set(["lais", "artur", "edu"])), true);
 
-  // Gerenciar grupo: criador, admin ou supervisão (não membro comum)
+  // Gerenciar grupo: apenas criador ou admin (não membro comum nem supervisão fora do papel)
   assert.equal(podeGerenciarGrupo(grupoCustom, atend, "membro"), true);
-  assert.equal(podeGerenciarGrupo(grupoCustom, coord, ""), true);
+  assert.equal(podeGerenciarGrupo(grupoCustom, coord, ""), false);
+  assert.equal(podeGerenciarGrupo(grupoCustom, mestre, "membro"), false);
   assert.equal(podeGerenciarGrupo(grupoCustom, da, "membro"), false);
   assert.equal(podeGerenciarGrupo(grupoCustom, da, "admin"), true);
   assert.equal(podeGerenciarGrupo(canalGeral, mestre, "admin"), false);

@@ -86,10 +86,8 @@ export function podeAcessarCanal(canal, u, membrosSet = new Set()) {
     return def.perfis.includes(perfil);
   }
 
-  // Grupos personalizados: membros adicionados + Mestre, Gestão e Coordenadores
+  // Grupos personalizados: apenas os membros escolhidos (sem inclusão automática de supervisão)
   if (tipo === "grupo") {
-    if (ehSupervisaoChat(u)) return true;
-    if (normLoginChat(canal.criado_por_login ?? canal.criadoPorLogin) === login) return true;
     return membrosSet instanceof Set && membrosSet.has(login);
   }
 
@@ -104,7 +102,6 @@ export function podeEnviarNoCanal(canal, u, membrosSet = new Set()) {
 
 export function podeGerenciarGrupo(canal, u, papelMembro = "") {
   if (!canal || canal.excluido || canal.tipo !== "grupo" || !u || !u.login) return false;
-  if (ehSupervisaoChat(u)) return true;
   const login = normLoginChat(u.login);
   if (normLoginChat(canal.criado_por_login ?? canal.criadoPorLogin) === login) return true;
   return papelMembro === "admin";

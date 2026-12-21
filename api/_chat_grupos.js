@@ -120,8 +120,8 @@ export function criarRotasGruposChat({
       if (!info) return erro(res, 404, "nao_encontrado", "Grupo não encontrado.");
 
       const papel = info.membrosMap.get(normLoginChat(u.login))?.papel || "";
-      if (!podeGerenciarGrupo(info.canal, u, papel)) {
-        return negado(res, "Apenas criador, admin ou supervisão podem editar este grupo.");
+      if (!podeAcessarCanal(info.canal, u, info.membrosSet) || !podeGerenciarGrupo(info.canal, u, papel)) {
+        return negado(res, "Apenas criador ou admin podem editar este grupo.");
       }
       const valid = validarGrupoInput(b, { exigirNome: true });
       if (!valid.ok) return erro(res, 400, valid.code, valid.erro, { campo: valid.campo });
@@ -149,7 +149,7 @@ export function criarRotasGruposChat({
       if (!info) return erro(res, 404, "nao_encontrado", "Grupo não encontrado.");
 
       const papel = info.membrosMap.get(normLoginChat(u.login))?.papel || "";
-      if (!podeGerenciarGrupo(info.canal, u, papel)) {
+      if (!podeAcessarCanal(info.canal, u, info.membrosSet) || !podeGerenciarGrupo(info.canal, u, papel)) {
         return negado(res, "Sem permissão para excluir este grupo.");
       }
 
@@ -187,13 +187,13 @@ export function criarRotasGruposChat({
               );
             }
             if (info.canal.tipo === "grupo") {
-              return info.membrosSet.has(p.login) || ["mestre", "gestao", "coordenador"].includes(p.funcao);
+              return info.membrosSet.has(p.login);
             }
             return false;
           })
           .map(p => ({
             ...p,
-            papel: info.membrosMap.get(p.login)?.papel || (["mestre", "gestao", "coordenador"].includes(p.funcao) ? "supervisao" : "membro"),
+            papel: info.membrosMap.get(p.login)?.papel || (info.canal.tipo === "equipe" && ["mestre", "gestao", "coordenador"].includes(p.funcao) ? "supervisao" : "membro"),
             direto: info.membrosSet.has(p.login),
             online: onlineSet.has(p.login),
           }));
@@ -230,7 +230,7 @@ export function criarRotasGruposChat({
       }
 
       const meuPapel = info.membrosMap.get(login)?.papel || "";
-      if (!podeGerenciarGrupo(info.canal, u, meuPapel)) {
+      if (!podeAcessarCanal(info.canal, u, info.membrosSet) || !podeGerenciarGrupo(info.canal, u, meuPapel)) {
         return negado(res, "Sem permissão para gerenciar membros deste grupo.");
       }
 

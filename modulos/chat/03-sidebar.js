@@ -205,7 +205,7 @@ function chatRenderizarModal() {
                   </label>
                 `).join("")}
               </div>
-              <div style="font-size:11.5px;color:var(--ink2);margin-top:4px">Mestre, Gestão e Coordenação têm acesso automático a todos os grupos.</div>
+              <div style="font-size:11.5px;color:var(--ink2);margin-top:4px">Apenas você e as pessoas escolhidas terão acesso a este grupo.</div>
             </div>
             <div id="qzcModalErr" style="color:var(--danger);font-size:12.5px;font-weight:600"></div>
           </div>
