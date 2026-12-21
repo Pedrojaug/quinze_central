@@ -30,31 +30,49 @@ export function montarNotificacoesKanbanComentario({
   autorLogin = "",
   autorNome = "Alguém",
   hoje = "",
+  mencionados = [],
 } = {}) {
   if (!tarefa || !tarefa.id) return [];
+  const alvosMenc = limparAlvos(mencionados, autorLogin);
   const alvos = limparAlvos([
     tarefa.responsavel_login ?? tarefa.responsavelLogin,
     tarefa.diretor_arte_login ?? tarefa.diretorArteLogin,
     tarefa.criado_por_login ?? tarefa.criadoPorLogin,
-  ], autorLogin);
-  if (!alvos.length) return [];
+  ], autorLogin).filter(lg => !alvosMenc.includes(lg));
   const cliente = String(tarefa.cliente_nome || tarefa.clienteNome || "Cliente").trim();
   const tituloCard = String(tarefa.titulo_card || tarefa.tituloCard || "Tarefa").trim();
   const mes = String(tarefa.mes_producao || tarefa.mesProducao || "");
   const url = `/app?m=operacao#kanban?tarefa=${encodeURIComponent(tarefa.id)}${mes ? `&mes=${encodeURIComponent(mes)}` : ""}`;
-  return [{
-    titulo: `Kanban · Novo comentário (${cliente})`,
-    texto: `${autorNome} comentou em "${tituloCard}": ${cortar(texto, 160)}`,
+  const base = {
     publicoTipo: "pessoa",
-    publicoAlvo: alvos,
     dataInicio: hoje,
     dataFim: hoje ? somarDias(hoje, 7) : null,
     exigePopup: false,
     origem: "kanban",
-    chaveOrigem: `kanban:comentario:${tarefa.id}:${Date.now().toString(36)}`,
     acaoRotulo: "Abrir tarefa",
     acaoUrl: url,
-  }];
+  };
+  const sufixo = Date.now().toString(36);
+  const avisos = [];
+  if (alvosMenc.length) {
+    avisos.push({
+      ...base,
+      titulo: `Kanban · ${autorNome} mencionou você (${cliente})`,
+      texto: `${autorNome} mencionou você em "${tituloCard}": ${cortar(texto, 160)}`,
+      publicoAlvo: alvosMenc,
+      chaveOrigem: `kanban:comentario-mencao:${tarefa.id}:${sufixo}`,
+    });
+  }
+  if (alvos.length) {
+    avisos.push({
+      ...base,
+      titulo: `Kanban · Novo comentário (${cliente})`,
+      texto: `${autorNome} comentou em "${tituloCard}": ${cortar(texto, 160)}`,
+      publicoAlvo: alvos,
+      chaveOrigem: `kanban:comentario:${tarefa.id}:${sufixo}`,
+    });
+  }
+  return avisos;
 }
 
 export function montarNotificacoesKanbanSalvar({
