@@ -60,7 +60,7 @@ function kbDesignRowHtml(t, meta) {
       ? `<span class="kb-status-pill ok" title="Aprovada pelo cliente">✓ Aprovada</span>`
       : t.coluna === "aprovacao_cliente"
         ? `<span class="kb-status-pill aprov" title="Aguardando aprovação do cliente">⏳ Cliente</span>`
-        : `<a class="btn small" href="/app?m=pecas#fila" style="text-decoration:none" data-kb-stop>Fila ↗</a>`;
+        : `<button type="button" class="btn small" data-kb-ir-aprovacao="${esc(t.id)}" data-kb-stop>Aprovação ↗</button>`;
     statusAcoesHtml = `${subEtapa}<span class="kb-des-pill em_revisao">${meta.icone} ${esc(meta.rotulo)}</span>`;
   }
 

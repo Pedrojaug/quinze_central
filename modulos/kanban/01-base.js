@@ -2,9 +2,19 @@
 const { esc, br, brHora, mesBr } = window.QZ.fmt;
 const kbUi = window.QZ.ui;
 const kbApi = window.QZ.criarApi("kan");
+const kbPecApi = window.QZ.criarApi("pec");
 
 const KB_VISAO_STORAGE = "qz_kanban_visao";
-const KB_VISOES_VALIDAS = ["planejamentos", "design", "designers", "etapas"];
+const KB_VISOES_VALIDAS = ["planejamentos", "design", "designers", "etapas", "aprovacao"];
+
+function kbParamDaUrl(chave) {
+  const q = new URLSearchParams(location.search).get(chave);
+  if (q) return q;
+  const h = String(location.hash || "");
+  const idx = h.indexOf("?");
+  if (idx >= 0) return new URLSearchParams(h.slice(idx + 1)).get(chave) || "";
+  return "";
+}
 
 function kbLerVisaoSalva() {
   try {
@@ -31,6 +41,8 @@ const kbState = {
   avulsasAberto: false,
   designColapsados: new Set(),
   designersFiltro: "ativas", // "ativas" | "direcao_arte" | "andamento" | "alteracao" | "todas"
+  aprovacoes: { mes: "", itens: [], contadores: null, carregando: false, filtro: "em_revisao", erro: "", permissoes: null },
+  aprovSlides: {},
   filtros: {
     clienteId: "",
     planejamentoId: "",

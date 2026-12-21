@@ -152,6 +152,7 @@
         <div class="pc-top-acts">
           <span class="st ${p.status}">${ST[p.status]}</span>
           ${seloCliente}
+          ${p.kanbanTarefaId ? `<a class="pc-icon-act" href="/app?m=operacao#kanban?tarefa=${encodeURIComponent(p.kanbanTarefaId)}${p.mesProducao ? `&mes=${encodeURIComponent(p.mesProducao)}` : ""}" title="Abrir detalhes completos da tarefa no Kanban" style="text-decoration:none">📋 Abrir tarefa ↗</a>` : ""}
           ${podeEditarPeca ? `<button class="pc-icon-act" type="button" data-x="editar-peca" data-id="${esc(p.id)}" title="Enviar nova versão">✏️ Editar</button>` : ""}
           ${podeApagarPeca ? `<button class="pc-icon-act del" type="button" data-del-peca="${esc(p.id)}" title="Apagar peça (senha mestre)">🗑️</button>` : ""}
         </div>

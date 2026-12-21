@@ -38,6 +38,8 @@ import {
   conferirLinksKanban,
   enviarTarefaParaAprovacaoPecas,
   aplicarDecisaoCliente,
+  listarPecasParaSincronizar,
+  montarFilaAprovacaoKanban,
 } from "./_kanban_pecas.js";
 import { obterBriefingCliente } from "./_briefings.js";
 import { SECOES_BRIEFING } from "./_briefings_regras.js";
@@ -45,6 +47,7 @@ import { publicarAvisoSistema } from "./_avisos.js";
 import { montarNotificacoesKanbanSalvar, montarNotificacoesKanbanMover } from "./_notificacoes_eventos.js";
 
 const podeKanban = u => temAba(u, "kanban");
+const podeDecidirAprovacao = u => ["mestre", "gestao", "coordenador"].includes(perfilDe(u));
 const podeDecidirCliente = u => ["mestre", "gestao", "coordenador", "atendimento", "social"].includes(perfilDe(u));
 const podeGerirCarteira = u => temAba(u, "cli");
 
@@ -59,6 +62,7 @@ export function criarRotasKanban({
   lerConfigFormatos = () => ler("kanban", "config", "formatos"),
   gravarConfigFormatos = doc => gravar("kanban", "config", "formatos", doc),
   enviarParaPecas = enviarTarefaParaAprovacaoPecas,
+  listarPecas = listarPecasParaSincronizar,
   conferirArquivos = conferirArquivosKanban,
   conferirLinks = conferirLinksKanban,
   decidirCliente = aplicarDecisaoCliente,
@@ -170,6 +174,7 @@ export function criarRotasKanban({
         nome: u.nome || u.login,
         funcao: perfilDe(u),
         ehGestao: ehGestao(u),
+        podeDecidir: podeDecidirAprovacao(u),
         podeEnviarAprovacao: podeEnviarPecas(u),
         podeDecidirCliente: podeDecidirCliente(u),
       },
@@ -705,6 +710,45 @@ export function criarRotasKanban({
     return ok(res, { acao: "excluir", afetadas: (rows || []).length });
   }
 
+  async function aprovacoes(u, req, res) {
+    const hoje = hojeFn();
+    const mesParam = String(req.query?.mes || "");
+    const mes = mesIsoValido(mesParam) ? mesParam : hoje.slice(0, 7);
+
+    const [rowsMes, planMes, todasPecas] = await Promise.all([
+      db`
+        SELECT *
+        FROM kanban_tarefas
+        WHERE mes_producao = ${mes} AND NOT excluido AND peca_id <> ''
+        ORDER BY enviado_aprovacao_em DESC NULLS LAST, atualizado_em DESC
+      `,
+      listarPlanejamentosMes(mes, { db }),
+      listarPecas(),
+    ]);
+
+    const { itens, contadores } = montarFilaAprovacaoKanban({
+      tarefas: rowsMes || [],
+      pecas: todasPecas || [],
+      planejamentos: planMes || [],
+      loginAtual: u.login,
+    });
+
+    return ok(res, {
+      mes,
+      itens,
+      contadores,
+      permissoes: {
+        login: u.login,
+        nome: u.nome || u.login,
+        funcao: perfilDe(u),
+        ehGestao: ehGestao(u),
+        podeDecidir: podeDecidirAprovacao(u),
+        podeEnviarAprovacao: podeEnviarPecas(u),
+        podeDecidirCliente: podeDecidirCliente(u),
+      },
+    });
+  }
+
   async function briefing(u, req, res) {
     const clienteId = txt(req.query?.clienteId, 120);
     if (!clienteId) return erro(res, 400, "cliente", "Informe o cliente.");
@@ -754,6 +798,7 @@ export function criarRotasKanban({
 
   return {
     inicio: comAcesso("GET", inicio),
+    aprovacoes: comAcesso("GET", aprovacoes),
     detalhe: comAcesso("GET", detalhe),
     salvar: comAcesso("POST", salvar),
     mover: comAcesso("POST", mover),
