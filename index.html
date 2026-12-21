@@ -401,7 +401,8 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOV_AREAS = [
     { id: "geral", emoji: "🌟", nome: "Em toda a Central" },
-    { id: "operacao", emoji: "📅", nome: "Produção Online" },
+    { id: "operacao", emoji: "🚀", nome: "Produção Online" },
+    { id: "minhas_tarefas", emoji: "📅", nome: "Minhas Tarefas e Agenda" },
     { id: "atendimento", emoji: "🏢", nome: "Atendimento" },
     { id: "pecas", emoji: "🚀", nome: "Aprovação de Peças" },
     { id: "administrativo", emoji: "🔐", nome: "Administrativo (Gestão)" },
@@ -409,15 +410,16 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const NOVIDADES = [
     {
       id: "2026-12-21",
-      revisao: 2,
+      revisao: 3,
       versao: "Edição #12",
       data: "21/12/2026",
       dataCurta: "21 dez 2026",
-      tituloCurto: "Produção Online, Aprovação de Peças integrada, Planejamentos e Chat",
-      titulo: "Novo módulo Produção Online com Aprovação de Peças integrada, Planejamentos repaginados e Chat mais rápido!",
-      resumo: "Renomeamos Agenda e Tarefas para Produção Online (abrindo direto em Produção), trouxemos a Aprovação de Peças para dentro do fluxo mensal, deixamos Planejamentos mais limpos e refinamos o Chat Interno.",
+      tituloCurto: "Produção Online, Minhas Tarefas e Agenda, Aprovação integrada e Chat",
+      titulo: "Novos módulos Produção Online e Minhas Tarefas e Agenda, Aprovação integrada e Chat mais rápido!",
+      resumo: "Separamos a produção criativa (Produção Online) da rotina de atendimento (Minhas Tarefas e Agenda), trouxemos a Aprovação de Peças para dentro do fluxo mensal, deixamos Planejamentos mais limpos e refinamos o Chat Interno.",
       itens: [
-        { emoji: "🧭", destaque: true, area: "operacao", abas: ["kanban"], onde: "Tela inicial › Produção Online › Produção", titulo: "“Agenda e Tarefas” agora é “Produção Online” e abre direto em “Produção”", texto: "O módulo ganhou o nome Produção Online na tela inicial, a aba Kanban foi renomeada para Produção (em primeiro lugar no menu) e o módulo já abre direto nela ao entrar." },
+        { emoji: "🧭", destaque: true, area: "operacao", abas: ["kanban"], onde: "Tela inicial › Produção Online › Produção", titulo: "“Produção Online” exclusivo para a produção e abrindo direto em “Produção”", texto: "O módulo agora se chama Produção Online na tela inicial, a aba Kanban foi renomeada para Produção e o módulo já abre direto nela ao entrar." },
+        { emoji: "📅", destaque: true, area: "minhas_tarefas", abas: ["tarefas", "pendencias", "agenda", "relatorio20h"], onde: "Tela inicial › Minhas Tarefas e Agenda", titulo: "Novo módulo separado “Minhas Tarefas e Agenda”", texto: "Reunimos Meu to-do, Pendências de clientes, Agenda e Relatório das 20h em um módulo próprio na tela inicial, liberado para Atendimento, Coordenação e Gestão (mantendo os relatórios das 20h para a gestão)." },
         { emoji: "✅", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Aprovação de Peças", titulo: "Nova visualização Aprovação de Peças ao lado de Produção", texto: "Agora você acompanha as artes enviadas pelas subtarefas direto em Produção, separadas por mês (sem misturar dezembro e janeiro). A lista abre mostrando apenas o que está em “Em revisão” com arte anexada, mantém decisões exclusivas para Coordenação e Gestão e traz o botão “Abrir tarefa” em cada card." },
         { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Planejamentos", titulo: "Planejamentos mais limpos, botão + ao lado do título e próximo mês liberado", texto: "A primeira coluna destaca o cliente com um selo pequeno do mês e os atalhos rápidos + e ✏️ logo ao lado, eliminando a coluna repetida de Cliente. A meta de peças da Carteira agora aparece junto ao Progresso, Data de publicação exibe apenas datas das subtarefas e o mês seguinte já fica disponível no seletor." },
         { emoji: "📑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Design (Por Status)", titulo: "Nova ordem dos status de produção do Design", texto: "Os status de produção do design agora seguem a sequência do fluxo da agência: Para fazer → Em andamento → Em revisão → Para alteração — mantendo o envio da arte/link ao passar para Em revisão." },
@@ -619,7 +621,8 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const ficar = qs.has("modulos"); // veio do botão "Trocar de módulo": mostra a tela mesmo com um só módulo
   const ICON = {
     atendimento: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 13h3M8 16h6"/></svg>',
-    operacao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>',
+    operacao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15 4v16M3 10h18"/></svg>',
+    minhas_tarefas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>',
     pecas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></svg>',
     administrativo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>',
     financeiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
