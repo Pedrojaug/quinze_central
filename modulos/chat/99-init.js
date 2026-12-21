@@ -466,6 +466,7 @@ async function chatSelecionarCanal(canalId) {
   const drawer = chatGarantirDrawer();
   drawer.classList.add("is-mobile-chat");
   chatRenderizarTudo();
+  if (typeof chatFocarInput === "function") chatFocarInput({ forcar: true });
   await chatCarregarMensagens(canalId);
   if (CHAT_ST.painel === "membros") {
     const c = chatObterCanal(canalId);
@@ -502,7 +503,10 @@ async function chatAbrirDrawer({ canalId = "" } = {}) {
   await chatCarregarCanais({ preservarAtual: !canalId }).catch(() => {});
   const alvo = canalId && chatObterCanal(canalId) ? canalId : CHAT_ST.canalAtualId;
   if (alvo) await chatSelecionarCanal(alvo);
-  else chatRenderizarTudo();
+  else {
+    chatRenderizarTudo();
+    if (typeof chatFocarInput === "function") chatFocarInput({ forcar: true });
+  }
 }
 
 function chatFecharDrawer() {

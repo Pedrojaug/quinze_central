@@ -77,16 +77,21 @@ function kbInjetarEstilos() {
     .kb-plan-wrap{display:flex;flex-direction:column;gap:14px}
     .kb-plan-group{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
     .kb-plan-group-h{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);font-weight:700;font-size:13.5px}
-    .kb-plan-cols-h{display:grid;grid-template-columns:minmax(260px,1fr) 170px 155px 130px 110px;gap:10px;padding:7px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink2);border-bottom:1px solid var(--line2);background:var(--card)}
-    .kb-plan-row{display:grid;grid-template-columns:minmax(260px,1fr) 170px 155px 130px 110px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line2);background:var(--card);transition:background .12s}
+    .kb-plan-cols-h{display:grid;grid-template-columns:minmax(300px,1fr) 195px 145px 135px;gap:10px;padding:7px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink2);border-bottom:1px solid var(--line2);background:var(--card)}
+    .kb-plan-row{display:grid;grid-template-columns:minmax(300px,1fr) 195px 145px 135px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line2);background:var(--card);transition:background .12s}
     .kb-plan-row:hover{background:var(--surface)}
-    .kb-plan-main{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
+    .kb-plan-main{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;flex-wrap:wrap}
     .kb-plan-toggle{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;cursor:pointer}
     .kb-plan-tit{font-weight:700;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .kb-plan-custom{font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+    .kb-mes-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink2);flex-shrink:0}
     .kb-plan-subcnt{font-size:11.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-variant-numeric:tabular-nums}
+    .kb-plan-quick{display:inline-flex;align-items:center;gap:4px;margin-left:2px;flex-shrink:0}
+    .kb-plan-ico-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-size:13px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color .12s,background .12s,color .12s}
+    .kb-plan-ico-btn:hover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
     .kb-plan-acts{display:flex;align-items:center;justify-content:flex-end;gap:5px}
     .kb-plan-acts .btn{font-size:11.5px;padding:4px 8px;min-height:0}
-    .kb-plan-subrow{display:grid;grid-template-columns:minmax(260px,1fr) 170px 155px 130px 110px;gap:10px;align-items:center;padding:8px 14px 8px 42px;border-bottom:1px solid var(--line2);background:var(--card);cursor:pointer;transition:background .12s}
+    .kb-plan-subrow{display:grid;grid-template-columns:minmax(300px,1fr) 195px 145px 135px;gap:10px;align-items:center;padding:8px 14px 8px 42px;border-bottom:1px solid var(--line2);background:var(--card);cursor:pointer;transition:background .12s}
     .kb-plan-subrow:hover{background:var(--blue-soft)}
     .kb-sub-main{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
     .kb-sub-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#94a3b8}
@@ -95,6 +100,8 @@ function kbInjetarEstilos() {
     .kb-sub-dot.alteracao{background:var(--danger)}
     .kb-sub-dot.andamento{background:#2563eb}
     .kb-sub-tit{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:440px}
+    .kb-prog-col{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .kb-prog-meta{font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .kb-prog-wrap{display:flex;align-items:center;gap:8px;min-width:0}
     .kb-prog-bar{flex:1;height:7px;border-radius:999px;background:var(--line);overflow:hidden;min-width:64px}
     .kb-prog-fill{height:100%;border-radius:999px;background:var(--blue);transition:width .2s}
