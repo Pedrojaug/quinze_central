@@ -337,6 +337,7 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
   };
 
   dlg.oninput = ev => {
+    if (ev.target.id === "kbComTexto") kbMostrarSugestoesMencao(dlg);
     if (["kbDataPeca", "kbFmtSel", "kbTitRes"].includes(ev.target.id)) atualizarPreview();
   };
 

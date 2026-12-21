@@ -65,6 +65,17 @@ test("notificação de comentário: avisa responsável, DA e criador, menos o au
   assert.deepEqual(montarNotificacoesKanbanComentario({ tarefa: { ...tarefa, responsavel_login: "artur.da", criado_por_login: "artur.da" }, autorLogin: "artur.da" }), []);
 });
 
+test("notificação de comentário: quem foi mencionado recebe aviso próprio e não duplica", () => {
+  const tarefa = { id: "kb-1abcd", cliente_nome: "ALFA", titulo_card: "POST", mes_producao: "2026-12", responsavel_login: "social1", diretor_arte_login: "artur.da", criado_por_login: "social1" };
+  const avisos = montarNotificacoesKanbanComentario({ tarefa, texto: "@Carla veja", autorLogin: "artur.da", autorNome: "Artur", hoje: "2026-12-21", mencionados: ["carla", "social1", "artur.da"] });
+  assert.equal(avisos.length, 1);
+  assert.deepEqual(avisos[0].publicoAlvo.sort(), ["carla", "social1"]);
+  assert.match(avisos[0].titulo, /mencionou você/);
+  const dois = montarNotificacoesKanbanComentario({ tarefa, texto: "oi", autorLogin: "artur.da", autorNome: "Artur", mencionados: ["carla"] });
+  assert.equal(dois.length, 2);
+  assert.deepEqual(dois[1].publicoAlvo, ["social1"]);
+});
+
 test("rotas: comentar, listar e excluir comentário", async () => {
   const tarefa = { id: "kb-tarefa1", cliente_nome: "ALFA", titulo_card: "POST", mes_producao: "2026-12", responsavel_login: "social1", diretor_arte_login: "artur.da", criado_por_login: "social1", excluido: false };
   const comentarios = [];
@@ -96,6 +107,7 @@ test("rotas: comentar, listar e excluir comentário", async () => {
   const usuarios = [
     { login: "social1", nome: "Maria Social", funcao: "social" },
     { login: "artur.da", nome: "Artur DA", funcao: "diretor_arte" },
+    { login: "carla", nome: "Carla Coord", funcao: "coordenador" },
   ];
   const rotas = criarRotasKanban({
     db,
@@ -113,6 +125,13 @@ test("rotas: comentar, listar e excluir comentário", async () => {
   assert.equal(res.body.comentario.links[0].drive, true);
   assert.equal(avisos.length, 1);
   assert.deepEqual(avisos[0].publicoAlvo, ["social1"]);
+
+  res = criarResMock();
+  await rotas.comentar(uDa, { method: "POST", body: { id: tarefa.id, texto: "Ajustar com @Carla" }, query: {} }, res);
+  assert.equal(res.statusCode, 200);
+  const menc = avisos.find(a => /mencionou você/.test(a.titulo));
+  assert.deepEqual(menc.publicoAlvo, ["carla"]);
+  comentarios.pop();
 
   res = criarResMock();
   await rotas.comentar(uDa, { method: "POST", body: { id: tarefa.id, texto: "  " }, query: {} }, res);

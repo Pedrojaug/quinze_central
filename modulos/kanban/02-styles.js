@@ -225,6 +225,10 @@ function kbInjetarEstilos() {
     .kb-com-drive-ic{font-size:20px}
     .kb-com-drive-tx{display:flex;flex-direction:column;min-width:0}
     .kb-com-drive-tx small{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .kb-com-sug{position:absolute;left:0;right:0;bottom:100%;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
+    .kb-com-sug[hidden]{display:none}
+    .kb-com-sug-it{text-align:left;background:none;border:0;color:var(--ink);padding:8px 12px;cursor:pointer;font:inherit}
+    .kb-com-sug-it:hover{background:var(--surface)}
     #kbComTexto{width:100%;min-height:62px;resize:vertical}
     @media (max-width:900px){
       .kb-aprov-body{grid-template-columns:1fr}

@@ -41,6 +41,7 @@ import {
   listarPecasParaSincronizar,
   montarFilaAprovacaoKanban,
 } from "./_kanban_pecas.js";
+import { resolverMencoes } from "./_pecas_mencoes.js";
 import { validarComentario, idComentarioValido, serializarComentarioKanban, podeExcluirComentario } from "./_kanban_comentarios.js";
 import { obterBriefingCliente } from "./_briefings.js";
 import { SECOES_BRIEFING } from "./_briefings_regras.js";
@@ -695,8 +696,14 @@ export function criarRotasKanban({
       VALUES (${cid}, ${id}, ${v.texto}, ${autor.login}, ${autor.nome})
       RETURNING *
     `;
+    let mencionados = [];
+    try {
+      mencionados = resolverMencoes(v.texto, b.mencoes, await listarUsuarios(), autor.login).map(m => m.login);
+    } catch {
+      // Falha ao resolver menções não impede o comentário.
+    }
     await dispararNotificacoes(
-      montarNotificacoesKanbanComentario({ tarefa: tarefas[0], texto: v.texto, autorLogin: autor.login, autorNome: autor.nome, hoje: hojeFn() }),
+      montarNotificacoesKanbanComentario({ tarefa: tarefas[0], texto: v.texto, autorLogin: autor.login, autorNome: autor.nome, hoje: hojeFn(), mencionados }),
       u,
     );
     return ok(res, { comentario: { ...serializarComentarioKanban(rows[0]), podeExcluir: true } });
