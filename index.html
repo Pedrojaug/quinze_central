@@ -410,14 +410,15 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const NOVIDADES = [
     {
       id: "2026-12-21",
-      revisao: 4,
+      revisao: 5,
       versao: "Edição #12",
       data: "21/12/2026",
       dataCurta: "21 dez 2026",
-      tituloCurto: "Produção Online, Minhas Tarefas privadas, Aprovação integrada e Chat",
-      titulo: "Novos módulos Produção Online e Minhas Tarefas e Agenda (com tarefas privadas), Aprovação integrada e Chat mais rápido!",
-      resumo: "Separamos a produção criativa (Produção Online) de Minhas Tarefas e Agenda, adicionamos tarefas privadas fora do Relatório das 20h, trouxemos a Aprovação de Peças para dentro do fluxo mensal e refinamos o Chat Interno.",
+      tituloCurto: "Produção Online, novo painel do Meu to-do com anexos, Aprovação integrada e Chat",
+      titulo: "Novos módulos Produção Online e Minhas Tarefas (com painel completo, prints e anexos), Aprovação integrada e Chat mais rápido!",
+      resumo: "Separamos Produção Online de Minhas Tarefas e Agenda, reformulamos a criação de tarefas no Meu to-do com painel lateral, imagens (Ctrl+V), arquivos, observações, links e tarefas privadas, integramos a Aprovação de Peças ao fluxo mensal e refinamos o Chat Interno.",
       itens: [
+        { emoji: "✨", destaque: true, area: "minhas_tarefas", abas: ["tarefas"], onde: "Minhas Tarefas e Agenda › Meu to-do", titulo: "Novo painel de criação e edição de tarefas com imagens, Ctrl+V, arquivos e notas", texto: "Substituímos a barra apertada do Meu to-do por um painel lateral completo: clique em “+ Nova tarefa” (ou digite na captura rápida e clique em “Detalhar”) para cadastrar título, descrição com emojis, observações, até 5 imagens/arquivos (arrastando ou colando prints com Ctrl+V), links de referência, atalhos de prazo e prioridade. As imagens aparecem em miniatura nos cards e abrem ampliadas ao clicar." },
         { emoji: "🧭", destaque: true, area: "operacao", abas: ["kanban"], onde: "Tela inicial › Produção Online › Produção", titulo: "“Produção Online” exclusivo para a produção e abrindo direto em “Produção”", texto: "O módulo agora se chama Produção Online na tela inicial, a aba Kanban foi renomeada para Produção e o módulo já abre direto nela ao entrar." },
         { emoji: "🔒", destaque: true, area: "minhas_tarefas", abas: ["tarefas", "pendencias", "agenda", "relatorio20h"], onde: "Tela inicial › Minhas Tarefas e Agenda › Meu to-do", titulo: "Novo módulo “Minhas Tarefas e Agenda” + tarefas privadas no Meu to-do", texto: "Reunimos Meu to-do, Pendências de clientes, Agenda e Relatório das 20h em um módulo próprio. Agora o Meu to-do aceita tarefas privadas (visíveis só para você, com destaque visual, filtro dedicado e fora do Relatório das 20h) e está disponível como lista pessoal privada para toda a equipe." },
         { emoji: "✅", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Aprovação de Peças", titulo: "Nova visualização Aprovação de Peças ao lado de Produção", texto: "Agora você acompanha as artes enviadas pelas subtarefas direto em Produção, separadas por mês (sem misturar dezembro e janeiro). A lista abre mostrando apenas o que está em “Em revisão” com arte anexada, mantém decisões exclusivas para Coordenação e Gestão e traz o botão “Abrir tarefa” em cada card." },

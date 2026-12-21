@@ -9,6 +9,7 @@ import { etagArquivo, aplicarHeadersMidia, responder304SeIgual } from "./_pecas_
 export const MAX_ARQUIVO = 3 * 1024 * 1024;   // 3 MB (o envio vai em base64 e a Vercel aceita até 4,5 MB por requisição)
 const TIPOS = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
   doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", txt: "text/plain" };
 const MIME_POR_EXT = {
   ...TIPOS,
