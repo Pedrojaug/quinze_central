@@ -215,7 +215,7 @@ export async function processarAvisosPendenciasVencidas({
         origem: "pendencias",
         chaveOrigem: `pendencias_vencidas:${login}:${hoje}`,
         acaoRotulo: "Abrir Pendências",
-        acaoUrl: "/app?m=operacao#pendencias",
+        acaoUrl: "/app?m=minhas_tarefas#pendencias",
       },
       { db, listarUsuarios: async () => usuarios, hojeFn: () => hoje }
     );

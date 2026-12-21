@@ -471,7 +471,7 @@
           <div class="qz-notif-acts">
             <button type="button" class="qz-nbtn danger" data-notif-recusar-rep="${esc(r.tarefaId)}">✕ Recusar</button>
             <button type="button" class="qz-nbtn ok" data-notif-aceitar-rep="${esc(r.tarefaId)}">✓ Aceitar</button>
-            <a class="qz-nbtn" href="/app?m=operacao#tarefas" data-notif-abrir-todo>To-do →</a>
+            <a class="qz-nbtn" href="/app?m=minhas_tarefas#tarefas" data-notif-abrir-todo>To-do →</a>
           </div>
         </div>`;
       }).join("")}

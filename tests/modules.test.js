@@ -53,7 +53,9 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   const abasSocial = abasDe(social);
   const areasSocial = areasDe(social);
   assert.equal(abasSocial.includes("envio"), true);
-  assert.equal(abasSocial.includes("tarefas"), true);
+  assert.equal(abasSocial.includes("kanban"), true);
+  assert.equal(abasSocial.includes("tarefas"), false);
+  assert.equal(abasSocial.includes("agenda"), false);
   assert.equal(abasSocial.includes("cli"), true);
   assert.equal(abasSocial.includes("fila"), true);
   assert.equal(abasSocial.includes("pecasdash"), true);
@@ -70,7 +72,7 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
 
   const tarMod = MODULOS.find(m => m.id === "tarefas");
   assert.equal(tarMod?.nome, "Meu to-do");
-  assert.equal(tarMod?.modulo, "operacao");
+  assert.equal(tarMod?.modulo, "minhas_tarefas");
   assert.equal(tarMod?.card?.titulo, "Meu to-do");
   assert.match(tarMod?.card?.texto || "", /Lista pessoal, não é tarefa de produção/);
 
@@ -78,9 +80,14 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   assert.equal(opArea?.nome, "Produção Online");
   assert.equal(opArea?.entrada, "kanban");
   assert.equal(MODULOS.find(m => m.id === "kanban")?.nome, "Produção");
-  assert.equal(MODULOS.find(m => m.id === "pendencias")?.modulo, "operacao");
-  assert.equal(MODULOS.find(m => m.id === "agenda")?.modulo, "operacao");
-  assert.equal(MODULOS.find(m => m.id === "relatorio20h")?.modulo, "operacao");
+  assert.equal(MODULOS.find(m => m.id === "kanban")?.modulo, "operacao");
+
+  const mtArea = AREAS.find(a => a.id === "minhas_tarefas");
+  assert.equal(mtArea?.nome, "Minhas Tarefas e Agenda");
+  assert.equal(mtArea?.entrada, "tarefas");
+  assert.equal(MODULOS.find(m => m.id === "pendencias")?.modulo, "minhas_tarefas");
+  assert.equal(MODULOS.find(m => m.id === "agenda")?.modulo, "minhas_tarefas");
+  assert.equal(MODULOS.find(m => m.id === "relatorio20h")?.modulo, "minhas_tarefas");
   assert.equal(MODULOS.find(m => m.id === "briefings")?.modulo, "atendimento");
 
   const npsMod = MODULOS.find(m => m.id === "npsmedia");
@@ -92,8 +99,16 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
     const abas = abasDe({ funcao: perfil });
     assert.equal(abas.includes("npsmedia"), true, `${perfil} deve ver npsmedia`);
     assert.equal(abas.includes("reclamacoes"), true, `${perfil} deve ver reclamacoes`);
-    assert.equal(abas.includes("agenda"), true, `${perfil} deve ver agenda`);
+    assert.equal(abas.includes("kanban"), true, `${perfil} deve ver producao (kanban)`);
   }
+  for (const perfil of ["mestre", "gestao", "atendimento", "coordenador"]) {
+    const abas = abasDe({ funcao: perfil });
+    assert.equal(abas.includes("agenda"), true, `${perfil} deve ver agenda`);
+    assert.equal(abas.includes("tarefas"), true, `${perfil} deve ver tarefas`);
+    assert.equal(areasDe({ funcao: perfil }).includes("minhas_tarefas"), true, `${perfil} deve ver Minhas Tarefas e Agenda`);
+  }
+  assert.equal(areasDe({ funcao: "social" }).includes("minhas_tarefas"), false);
+  assert.equal(areasDe({ funcao: "diretor_arte" }).includes("minhas_tarefas"), false);
   const agMod = MODULOS.find(m => m.id === "agenda");
   assert.equal(agMod?.arquivo, "/modulos/agenda.js");
   assert.deepEqual(agMod?.colecoes, []);
@@ -110,8 +125,9 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   assert.equal(abasDe({ funcao: "personalizado", abas: ["avisos", "fila"] }).includes("avisos"), false);
 
   const da = { funcao: "diretor_arte" };
-  assert.equal(abasDe(da).includes("agenda"), true);
-  assert.equal(abasDe(da).includes("tarefas"), true);
+  assert.equal(abasDe(da).includes("kanban"), true);
+  assert.equal(abasDe(da).includes("agenda"), false);
+  assert.equal(abasDe(da).includes("tarefas"), false);
   assert.equal(abasDe(da).includes("envio"), true);
   assert.equal(abasDe(da).includes("npsmedia"), false);
   assert.equal(abasDe(da).includes("reclamacoes"), false);

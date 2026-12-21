@@ -47,15 +47,20 @@ test("filtrarPessoasRepasse inclui todos os cargos com Meu to-do liberado, respe
   assert.equal(ehContaTecnicaTarefa("equipe.inteligentte"), true);
   assert.equal(loginIgual("Rilli@X.com", "rilli@x.com"), true);
 
-  const comBloqueado = [...USUARIOS, { login: "sem.todo", nome: "Sem Todo", funcao: "personalizado", abas: ["agenda"] }];
+  const comBloqueado = [
+    ...USUARIOS,
+    { login: "sem.todo", nome: "Sem Todo", funcao: "personalizado", abas: ["agenda"] },
+    { login: "social.extra", nome: "Social Com Todo", funcao: "social", abas_extras: ["tarefas"] },
+  ];
   const elegiveis = filtrarPessoasRepasse(comBloqueado, usaTarefas);
   const logins = elegiveis.map(p => p.login);
   assert.equal(logins.includes("rilli@quinzecomunicacao.com.br"), true);
   assert.equal(logins.includes("andre@quinzecomunicacao.com.br"), true);
   assert.equal(logins.includes("coord@quinzecomunicacao.com.br"), true);
   assert.equal(logins.includes("gestao@quinzecomunicacao.com.br"), true);
-  assert.equal(logins.includes("ana.social"), true);
-  assert.equal(logins.includes("dudu.da"), true);
+  assert.equal(logins.includes("ana.social"), false);
+  assert.equal(logins.includes("dudu.da"), false);
+  assert.equal(logins.includes("social.extra"), true);
   assert.equal(logins.includes("sem.todo"), false);
   assert.equal(logins.includes("equipe.inteligentte"), false);
 });
@@ -239,13 +244,14 @@ test("rotas de api/_tarefas.js executam fluxo completo: repassar, listar convite
   const rilli = USUARIOS[0];
   const andre = USUARIOS[1];
 
-  // 1. inicio retorna lista de colegas elegíveis (incluindo Social Media e DA, sem conta técnica)
+  // 1. inicio retorna lista de colegas elegíveis (Atendimento, Coordenação, Gestão e Mestre; sem Social/DA padrão nem conta técnica)
   const rIni = criarResMock();
   await rotas.inicio(rilli, { method: "GET", query: {} }, rIni);
   assert.equal(rIni.statusCode, 200);
   assert.equal(rIni.body.pessoas.some(p => p.login === andre.login), true);
-  assert.equal(rIni.body.pessoas.some(p => p.login === "ana.social"), true);
-  assert.equal(rIni.body.pessoas.some(p => p.login === "dudu.da"), true);
+  assert.equal(rIni.body.pessoas.some(p => p.login === "coord@quinzecomunicacao.com.br"), true);
+  assert.equal(rIni.body.pessoas.some(p => p.login === "ana.social"), false);
+  assert.equal(rIni.body.pessoas.some(p => p.login === "dudu.da"), false);
   assert.equal(rIni.body.pessoas.some(p => p.login === "equipe.inteligentte"), false);
 
   // 2. Rilli cria uma tarefa para si

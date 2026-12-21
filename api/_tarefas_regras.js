@@ -259,7 +259,7 @@ export function montarAvisoRespostaRepasse({ tarefa, decisao, respondente, motiv
       origem: "tarefas",
       chaveOrigem,
       acaoRotulo: "Abrir Meu to-do",
-      acaoUrl: "/app?m=operacao#tarefas",
+      acaoUrl: "/app?m=minhas_tarefas#tarefas",
     };
   }
 
@@ -275,6 +275,6 @@ export function montarAvisoRespostaRepasse({ tarefa, decisao, respondente, motiv
     origem: "tarefas",
     chaveOrigem,
     acaoRotulo: "Abrir Meu to-do",
-    acaoUrl: "/app?m=operacao#tarefas",
+    acaoUrl: "/app?m=minhas_tarefas#tarefas",
   };
 }

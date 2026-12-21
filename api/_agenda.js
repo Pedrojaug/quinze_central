@@ -358,7 +358,7 @@ export function criarRotasAgenda({
             exigePopup: true,
             origem: "agenda",
             acaoRotulo: "Abrir Agenda",
-            acaoUrl: "/app?m=operacao#agenda",
+            acaoUrl: "/app?m=minhas_tarefas#agenda",
           },
           { db, listarUsuarios: async () => usuarios, hojeFn: () => dataInicio, autor }
         );
