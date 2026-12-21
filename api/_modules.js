@@ -51,8 +51,8 @@ const ATEND_SEM_DA = ["mestre", "gestao", "atendimento", "coordenador", "social"
 export const AREAS = [
   { id: "atendimento", nome: "Atendimento", ordem: 10, entrada: "dash", funcoes: TODOS,
     descricao: "Carteira, cadastro de clientes e briefings, onboarding, propostas, NPS e reclamações" },
-  { id: "operacao", nome: "Agenda e Tarefas", ordem: 15, entrada: "tarefas", funcoes: TODOS,
-    descricao: "Kanban de produção, Meu to-do, pendências de clientes, agenda e relatório das 20h" },
+  { id: "operacao", nome: "Produção Online", ordem: 15, entrada: "kanban", funcoes: TODOS,
+    descricao: "Produção de peças, Meu to-do, pendências de clientes, agenda e relatório das 20h" },
   { id: "pecas", nome: "Aprovação de Peças", ordem: 20, funcoes: TODOS, restrito: false, entrada: "fila",
     descricao: "Envio de peças, fila de aprovação, números do mês e dados consolidados" },
   { id: "administrativo", nome: "Administrativo", ordem: 30, funcoes: GESTAO, restrito: true,
@@ -73,11 +73,11 @@ export const MODULOS = [
     colecoes: ["propostas/"] },
   { id: "briefings", modulo: "atendimento", nome: "Cadastro de clientes", ordem: 25, funcoes: TODOS, arquivo: "/modulos/clientes.js", colecoes: [] },
 
-  // Agenda e Tarefas (id: operacao): dados continuam em m/atendimento/... e tabelas SQL próprias, só pela /api/m.
-  { id: "tarefas", modulo: "operacao", nome: "Meu to-do", ordem: 10, funcoes: TODOS, arquivo: "/modulos/tarefas.js", colecoes: [],
+  // Produção Online (id: operacao): dados continuam em m/atendimento/... e tabelas SQL próprias, só pela /api/m.
+  { id: "kanban", modulo: "operacao", nome: "Produção", ordem: 10, funcoes: TODOS, arquivo: "/modulos/kanban.js", colecoes: [],
+    card: { titulo: "Produção", texto: "Planejamentos, fluxo de produção e Aprovação de Peças integrados" } },
+  { id: "tarefas", modulo: "operacao", nome: "Meu to-do", ordem: 15, funcoes: TODOS, arquivo: "/modulos/tarefas.js", colecoes: [],
     card: { titulo: "Meu to-do", texto: "Lista pessoal, não é tarefa de produção · relatório das 20h" } },
-  { id: "kanban", modulo: "operacao", nome: "Kanban", ordem: 15, funcoes: TODOS, arquivo: "/modulos/kanban.js", colecoes: [],
-    card: { titulo: "Tarefas · Kanban", texto: "Fluxo de produção em 6 colunas integrado à Aprovação de Peças" } },
   { id: "pendencias", modulo: "operacao", nome: "Pendências de clientes", ordem: 20, funcoes: ["mestre", "gestao", "coordenador", "atendimento"], arquivo: "/modulos/pendencias.js", colecoes: [],
     card: { titulo: "Pendências de clientes", texto: "Envios aguardando retorno do cliente" } },
   { id: "agenda", modulo: "operacao", nome: "Agenda", ordem: 30, funcoes: TODOS, arquivo: "/modulos/agenda.js", colecoes: [] },

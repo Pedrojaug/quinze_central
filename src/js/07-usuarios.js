@@ -58,7 +58,7 @@
     iniciarMenuUsuarioHeader();
     const st = $("#syncTxt"); if (st && ME.nome) st.title = ME.login;
     if (semAcesso) { $("#subtitle").hidden = false; $("#subtitle").textContent = "Sem acesso a este módulo"; showSections(currentTab()); return; }
-    const defTab = hashTabBase || (modAtual === "operacao" && allowed.has("tarefas") ? "tarefas" : "");
+    const defTab = hashTabBase || (modAtual === "operacao" && allowed.has("kanban") ? "kanban" : "");
     const want = defTab && document.querySelector(`nav.tabs button[data-tab="${defTab}"]`);
     const sel = document.querySelector('nav.tabs button[aria-selected="true"]');
     if (want && !want.hidden) want.click();

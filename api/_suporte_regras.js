@@ -17,7 +17,7 @@ export const STATUS_SUPORTE = [
 
 export const AREAS_SUPORTE = [
   { id: "atendimento", rotulo: "Atendimento" },
-  { id: "operacao", rotulo: "Agenda e Tarefas" },
+  { id: "operacao", rotulo: "Produção Online" },
   { id: "pecas", rotulo: "Aprovação de Peças" },
   { id: "administrativo", rotulo: "Administrativo" },
   { id: "cs", rotulo: "NPS e Reclamações (Atendimento)" },
