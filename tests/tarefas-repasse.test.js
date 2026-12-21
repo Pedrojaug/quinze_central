@@ -15,7 +15,7 @@ import {
   serializarRepasseNotificacao,
   montarAvisoRespostaRepasse,
 } from "../api/_tarefas_regras.js";
-import { criarRotasTarefas, usaTarefas } from "../api/_tarefas.js";
+import { criarRotasTarefas, usaTarefas, podeRepasseTarefas, montarRelatorio } from "../api/_tarefas.js";
 import { criarRotasAvisos } from "../api/_avisos.js";
 
 const USUARIOS = [
@@ -50,9 +50,8 @@ test("filtrarPessoasRepasse inclui todos os cargos com Meu to-do liberado, respe
   const comBloqueado = [
     ...USUARIOS,
     { login: "sem.todo", nome: "Sem Todo", funcao: "personalizado", abas: ["agenda"] },
-    { login: "social.extra", nome: "Social Com Todo", funcao: "social", abas_extras: ["tarefas"] },
   ];
-  const elegiveis = filtrarPessoasRepasse(comBloqueado, usaTarefas);
+  const elegiveis = filtrarPessoasRepasse(comBloqueado, podeRepasseTarefas);
   const logins = elegiveis.map(p => p.login);
   assert.equal(logins.includes("rilli@quinzecomunicacao.com.br"), true);
   assert.equal(logins.includes("andre@quinzecomunicacao.com.br"), true);
@@ -60,7 +59,6 @@ test("filtrarPessoasRepasse inclui todos os cargos com Meu to-do liberado, respe
   assert.equal(logins.includes("gestao@quinzecomunicacao.com.br"), true);
   assert.equal(logins.includes("ana.social"), false);
   assert.equal(logins.includes("dudu.da"), false);
-  assert.equal(logins.includes("social.extra"), true);
   assert.equal(logins.includes("sem.todo"), false);
   assert.equal(logins.includes("equipe.inteligentte"), false);
 });
@@ -490,4 +488,100 @@ test("feed unificado (api/_avisos.js) e modulos/notificacoes.js integram repasse
   assert.equal(eventosDisparados.includes("qz:tarefas-atualizadas"), true);
 
   win.QZ_Notif.parar();
+});
+
+test("tarefas privadas no Meu to-do: isoladas até de mestre/coordenação, obrigatórias p/ social/DA e excluídas do Relatório das 20h", async () => {
+  const banco = new Map();
+  let seq = 1;
+  const rotas = criarRotasTarefas({
+    listarFn: async () => [...banco.values()],
+    lerFn: async (_m, _col, id) => banco.get(id) || null,
+    gravarFn: async (_m, _col, id, doc) => {
+      const salvo = { ...doc, id };
+      banco.set(id, salvo);
+      return salvo;
+    },
+    apagarFn: async (_m, _col, id) => { banco.delete(id); },
+    listarPessoasFn: async () => USUARIOS,
+    listarClientesFn: async () => CLIENTES,
+    sincronizarFn: async () => {},
+    hojeFn: () => "2026-12-21",
+    agoraFn: () => "2026-12-21T15:00:00.000Z",
+    novoIdFn: () => `priv${seq++}`,
+  });
+
+  const uAtend = USUARIOS[0]; // rilli (atendimento)
+  const uCoord = USUARIOS[3]; // well (coordenador)
+  const uMestre = USUARIOS[4]; // edu (mestre)
+  const uSocial = USUARIOS[5]; // ana.social (social)
+
+  // 1. Social Media recebe somentePrivada: true e qualquer tarefa criada é forçada como privada
+  const rIniSm = criarResMock();
+  await rotas.inicio(uSocial, { method: "GET", query: {} }, rIniSm);
+  assert.equal(rIniSm.statusCode, 200);
+  assert.equal(rIniSm.body.somentePrivada, true);
+  assert.deepEqual(rIniSm.body.pessoas, []);
+
+  const rSmCriar = criarResMock();
+  await rotas["tarefa.salvar"](uSocial, {
+    method: "POST",
+    body: { titulo: "Lembrete pessoal da Ana", privada: false, prazo: "2026-12-21" },
+  }, rSmCriar);
+  assert.equal(rSmCriar.statusCode, 200);
+  assert.equal(rSmCriar.body.tarefa.privada, true, "Social Media sempre cria tarefa privada");
+  const idSm = rSmCriar.body.tarefa.id;
+
+  // 2. Atendimento cria 1 tarefa normal (relatório) e 1 tarefa privada
+  const rAtPub = criarResMock();
+  await rotas["tarefa.salvar"](uAtend, {
+    method: "POST",
+    body: { titulo: "Ligar para cliente Doces", clienteId: "cli-doces", prazo: "2026-12-21", privada: false },
+  }, rAtPub);
+  assert.equal(rAtPub.body.tarefa.privada, false);
+
+  const rAtPriv = criarResMock();
+  await rotas["tarefa.salvar"](uAtend, {
+    method: "POST",
+    body: { titulo: "Lembrete privado da Rilli", prazo: "2026-12-21", privada: true },
+  }, rAtPriv);
+  assert.equal(rAtPriv.body.tarefa.privada, true);
+  const idAtPriv = rAtPriv.body.tarefa.id;
+
+  // 3. Mestre (Edu) e Coordenador (Well) NÃO veem tarefas privadas de ninguém na listagem nem conseguem editar/excluir
+  const rListMestre = criarResMock();
+  await rotas.tarefas(uMestre, { method: "GET", query: { visao: "todas" } }, rListMestre);
+  assert.deepEqual(rListMestre.body.tarefas.map(t => t.titulo), ["Ligar para cliente Doces"]);
+
+  const rListCoord = criarResMock();
+  await rotas.tarefas(uCoord, { method: "GET", query: { visao: "todas", pessoa: uSocial.login } }, rListCoord);
+  assert.equal(rListCoord.body.tarefas.length, 0);
+
+  const rEditBloq = criarResMock();
+  await rotas["tarefa.salvar"](uMestre, { method: "POST", body: { id: idSm, titulo: "Hack" } }, rEditBloq);
+  assert.equal(rEditBloq.statusCode, 403);
+
+  const rDelBloq = criarResMock();
+  await rotas["tarefa.excluir"](uCoord, { method: "POST", body: { id: idAtPriv } }, rDelBloq);
+  assert.equal(rDelBloq.statusCode, 403);
+
+  // 4. Filtro por tipo (equipe vs privadas) funciona para a dona
+  const rSoPriv = criarResMock();
+  await rotas.tarefas(uAtend, { method: "GET", query: { visao: "todas", tipo: "privadas" } }, rSoPriv);
+  assert.deepEqual(rSoPriv.body.tarefas.map(t => t.id), [idAtPriv]);
+
+  const rSoEq = criarResMock();
+  await rotas.tarefas(uAtend, { method: "GET", query: { visao: "todas", tipo: "equipe" } }, rSoEq);
+  assert.deepEqual(rSoEq.body.tarefas.map(t => t.titulo), ["Ligar para cliente Doces"]);
+
+  // 5. Relatório das 20h exclui todas as tarefas privadas e não lista Social Media sem tarefas públicas
+  const rel = await montarRelatorio("2026-12-21", {
+    listarPessoasFn: async () => USUARIOS.filter(u => u.login !== "equipe.inteligentte"),
+    listarFn: async () => [...banco.values()],
+    sincronizarFn: async () => {},
+  });
+  const textoRel = rel.partes.join("\n");
+  assert.match(textoRel, /Ligar para cliente Doces/);
+  assert.doesNotMatch(textoRel, /Lembrete privado da Rilli/);
+  assert.doesNotMatch(textoRel, /Lembrete pessoal da Ana/);
+  assert.doesNotMatch(textoRel, /Ana Social/);
 });

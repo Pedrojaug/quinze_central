@@ -34,6 +34,13 @@ const agora = () => new Date().toISOString();
 
 export const veTodas = u => ["mestre", "gestao", "coordenador"].includes(perfilDe(u));
 export const usaTarefas = u => temAba(u, "tarefas");
+export const somentePrivadaPara = u => ["social", "diretor_arte"].includes(perfilDe(u));
+export const podeRepasseTarefas = u => usaTarefas(u) && !somentePrivadaPara(u);
+export const podeVerTarefa = (u, t) => {
+  if (!u || !t) return false;
+  if (t.privada) return loginIgual(t.dono?.login, u.login);
+  return veTodas(u) || loginIgual(t.dono?.login, u.login);
+};
 export const podeRelatorio20h = u => veTodas(u) || temAba(u, "relatorio20h");
 
 // Pessoas com lista de tarefas: todos os usuários ativos aptos a ter/receber tarefas
@@ -68,12 +75,15 @@ export function proximaData(t, hoje = hojeLocal()) {
   if (t.repetir === "mensal") return somarMeses(base, 1);
   return "";
 }
-const publica = (t, hoje) => ({ ...t, ...situacao(t, hoje) });
+const publica = (t, hoje) => ({ ...t, privada: Boolean(t?.privada), ...situacao(t, hoje) });
 
 async function lerTarefaPermitida(u, id, res, lerFn = ler) {
   const t = await lerFn(M, "tarefas", String(id || ""));
   if (!t) { res.status(404).json({ code: "nao_encontrado", msg: "Tarefa não encontrada." }); return null; }
-  if (!veTodas(u) && !loginIgual(t.dono?.login, u.login)) { negado(res, "Esta tarefa é de outra pessoa."); return null; }
+  if (!podeVerTarefa(u, t)) {
+    negado(res, t.privada ? "Esta tarefa é privada e pertence a outra pessoa." : "Esta tarefa é de outra pessoa.");
+    return null;
+  }
   return t;
 }
 
@@ -179,8 +189,9 @@ export function criarRotasTarefas({
 } = {}) {
   async function inicio(u, req, res) {
     if (!usaTarefas(u)) return negado(res, "Sem acesso ao Meu to-do.");
-    const pessoas = filtrarPessoasRepasse(await listarPessoasFn(), usaTarefas);
-    return res.json({ login: u.login, nome: u.nome || u.login, veTodas: veTodas(u), pessoas,
+    const soPriv = somentePrivadaPara(u);
+    const pessoas = soPriv ? [] : filtrarPessoasRepasse(await listarPessoasFn(), podeRepasseTarefas);
+    return res.json({ login: u.login, nome: u.nome || u.login, veTodas: veTodas(u), somentePrivada: soPriv, pessoas,
       clientes: await listarClientesFn(), hoje: hojeFn(), prioridades: PRIORIDADES });
   }
 
@@ -188,16 +199,20 @@ export function criarRotasTarefas({
     if (!usaTarefas(u)) return negado(res);
     await sincronizarFn();
     const hoje = hojeFn(), visao = String(req.query.visao || "hoje"), pessoa = String(req.query.pessoa || "");
+    const tipo = String(req.query.tipo || "").trim().toLowerCase(); // "" | "equipe" | "privadas"
     const todas = await listarFn(M, "tarefas");
-    const repassesRecebidos = todas
-      .filter(t => t.status === "pendente" && t.repasse?.status === "pendente" && loginIgual(t.repasse.para?.login, u.login))
-      .map(t => serializarRepasseNotificacao(t))
-      .filter(Boolean)
-      .sort((a, b) => String(b.solicitadoEm || "").localeCompare(String(a.solicitadoEm || "")));
+    const repassesRecebidos = somentePrivadaPara(u)
+      ? []
+      : todas
+        .filter(t => !t.privada && t.status === "pendente" && t.repasse?.status === "pendente" && loginIgual(t.repasse.para?.login, u.login))
+        .map(t => serializarRepasseNotificacao(t))
+        .filter(Boolean)
+        .sort((a, b) => String(b.solicitadoEm || "").localeCompare(String(a.solicitadoEm || "")));
 
-    let lista = todas.slice();
-    if (!veTodas(u)) lista = lista.filter(t => loginIgual(t.dono?.login, u.login));
-    else if (pessoa) lista = lista.filter(t => loginIgual(t.dono?.login, pessoa));
+    let lista = todas.filter(t => podeVerTarefa(u, t));
+    if (veTodas(u) && pessoa) lista = lista.filter(t => loginIgual(t.dono?.login, pessoa));
+    if (tipo === "privadas") lista = lista.filter(t => Boolean(t.privada));
+    else if (tipo === "equipe") lista = lista.filter(t => !t.privada);
     const limite30 = somarDias(hoje, -30);
     if (visao === "hoje") lista = lista.filter(t => naListaDeHoje(t, hoje));
     else if (visao === "concluidas") lista = lista.filter(t => t.status === "concluida" && dataLocal(t.concluidaEm) >= limite30);
@@ -237,17 +252,38 @@ export function criarRotasTarefas({
     }
 
     const em = agoraFn();
-    const pessoas = b.dono ? filtrarPessoasRepasse(await listarPessoasFn(), usaTarefas) : [];
-    const rep = resolverRepasseAoSalvar({
-      tarefaAtual: t,
-      donoSolicitado: b.dono || "",
-      usuario: quem(u),
-      ehGestor: veTodas(u),
-      pessoas,
-      novoIdFn,
-      em,
-    });
-    if (!rep.ok) return res.status(rep.statusHttp || 400).json({ code: rep.code, msg: rep.msg });
+    const soPriv = somentePrivadaPara(u);
+    const privada = soPriv
+      ? true
+      : (b.id
+        ? (Object.prototype.hasOwnProperty.call(b, "privada") ? Boolean(b.privada) : Boolean(t.privada))
+        : Boolean(b.privada));
+
+    if (privada) {
+      if (t && t.origem && t.origem !== "manual") {
+        return res.status(400).json({ code: "privada_origem", msg: "Tarefas automáticas não podem ser marcadas como privadas." });
+      }
+      if (t && !loginIgual(t.dono?.login, u.login)) {
+        return res.status(403).json({ code: "privada_dono", msg: "Apenas o próprio responsável pode marcar a tarefa como privada." });
+      }
+    }
+
+    let rep;
+    if (privada) {
+      rep = { ok: true, dono: quem(u), repasse: null, acaoRepasse: t?.repasse?.status === "pendente" ? "cancelado" : "nenhuma" };
+    } else {
+      const pessoas = b.dono ? filtrarPessoasRepasse(await listarPessoasFn(), podeRepasseTarefas) : [];
+      rep = resolverRepasseAoSalvar({
+        tarefaAtual: t,
+        donoSolicitado: b.dono || "",
+        usuario: quem(u),
+        ehGestor: veTodas(u),
+        pessoas,
+        novoIdFn,
+        em,
+      });
+      if (!rep.ok) return res.status(rep.statusHttp || 400).json({ code: rep.code, msg: rep.msg });
+    }
 
     if (b.id) {
       if (t.origem?.startsWith("pendencia:") && prazo && prazo !== t.prazo) {
@@ -264,6 +300,7 @@ export function criarRotasTarefas({
         prazo,
         prioridade,
         repetir,
+        privada,
         dono: rep.dono,
         repasse: rep.repasse,
         editadaManualmente: true,
@@ -279,6 +316,7 @@ export function criarRotasTarefas({
       prazo,
       prioridade,
       repetir,
+      privada,
       status: "pendente",
       dono: rep.dono,
       repasse: rep.repasse,
@@ -303,7 +341,7 @@ export function criarRotasTarefas({
     if (t.repetir && !t.proximaId) {
       const id = novoIdFn();
       proxima = { titulo: t.titulo, descricao: t.descricao, clienteId: t.clienteId, clienteNome: t.clienteNome, prazo: proximaData(t, hoje),
-        prioridade: t.prioridade, repetir: t.repetir, status: "pendente", dono: t.dono, origem: t.origem || "manual", anteriorId: t.id,
+        prioridade: t.prioridade, repetir: t.repetir, privada: Boolean(t.privada), status: "pendente", dono: t.dono, origem: t.origem || "manual", anteriorId: t.id,
         criadoPor: quem(u), criadoEm: em, atualizadoEm: em };
       await gravarFn(M, "tarefas", id, proxima);
       proxima.id = id; feita.proximaId = id;
@@ -407,14 +445,14 @@ const MAX_ITENS = 15;
 const linhaTarefa = t => `• ${t.titulo}${t.clienteNome ? " — " + t.clienteNome : ""}`;
 
 // Monta o relatório do dia: devolve { texto, partes, totais }. "hoje" pode ser simulado nos testes.
-export async function montarRelatorio(hoje = hojeLocal()) {
-  await sincronizar();
-  const pessoas = await pessoasTarefas();
-  const todas = await listar(M, "tarefas");
+export async function montarRelatorio(hoje = hojeLocal(), { listarPessoasFn = pessoasTarefas, listarFn = listar, sincronizarFn = sincronizar } = {}) {
+  await sincronizarFn();
+  const pessoas = await listarPessoasFn();
+  const todas = await listarFn(M, "tarefas");
   const blocos = [];
   let feitasEquipe = 0, pendEquipe = 0, atrasEquipe = 0;
   for (const p of pessoas) {
-    const minhas = todas.filter(t => t.dono?.login === p.login);
+    const minhas = todas.filter(t => t.dono?.login === p.login && !t.privada);
     const feitas = minhas.filter(t => t.status === "concluida" && dataLocal(t.concluidaEm) === hoje);
     const pend = minhas.filter(t => t.status === "pendente").map(t => ({ ...t, ...situacao(t, hoje) }))
       .sort((a, b) => b.diasAtraso - a.diasAtraso || (a.prazo || "9999").localeCompare(b.prazo || "9999"));
