@@ -401,7 +401,7 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NOV_AREAS = [
     { id: "geral", emoji: "🌟", nome: "Em toda a Central" },
-    { id: "operacao", emoji: "📅", nome: "Agenda e Tarefas" },
+    { id: "operacao", emoji: "📅", nome: "Produção Online" },
     { id: "atendimento", emoji: "🏢", nome: "Atendimento" },
     { id: "pecas", emoji: "🚀", nome: "Aprovação de Peças" },
     { id: "administrativo", emoji: "🔐", nome: "Administrativo (Gestão)" },
@@ -409,19 +409,20 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const NOVIDADES = [
     {
       id: "2026-12-21",
-      revisao: 1,
+      revisao: 2,
       versao: "Edição #12",
       data: "21/12/2026",
       dataCurta: "21 dez 2026",
-      tituloCurto: "Aprovação de Peças no Kanban, Planejamentos mais limpos e melhorias no Chat",
-      titulo: "Aprovação de Peças integrada ao Kanban, Planejamentos repaginados e Chat mais rápido!",
-      resumo: "Preparamos a virada de janeiro com a nova visualização de Aprovação de Peças direto no Kanban, Planejamentos mais enxutos com o mês seguinte já liberado e ajustes pedidos pela equipe no Chat Interno.",
+      tituloCurto: "Produção Online, Aprovação de Peças integrada, Planejamentos e Chat",
+      titulo: "Novo módulo Produção Online com Aprovação de Peças integrada, Planejamentos repaginados e Chat mais rápido!",
+      resumo: "Renomeamos Agenda e Tarefas para Produção Online (abrindo direto em Produção), trouxemos a Aprovação de Peças para dentro do fluxo mensal, deixamos Planejamentos mais limpos e refinamos o Chat Interno.",
       itens: [
-        { emoji: "✅", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Aprovação de Peças", titulo: "Nova visualização Aprovação de Peças ao lado do Kanban", texto: "Agora você acompanha as artes enviadas pelas subtarefas direto no Kanban, separadas por mês (sem misturar dezembro e janeiro). A lista abre mostrando apenas o que está em “Em revisão” com arte anexada, mantém decisões exclusivas para Coordenação e Gestão e traz o botão “Abrir tarefa” em cada card." },
-        { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Planejamentos", titulo: "Planejamentos mais limpos, botão + ao lado do título e próximo mês liberado", texto: "A primeira coluna destaca o cliente com um selo pequeno do mês e os atalhos rápidos + e ✏️ logo ao lado, eliminando a coluna repetida de Cliente. A meta de peças da Carteira agora aparece junto ao Progresso, Data de publicação exibe apenas datas das subtarefas e o mês seguinte já fica disponível no seletor." },
-        { emoji: "📑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Agenda e Tarefas › Kanban › Design (Por Status)", titulo: "Nova ordem dos status de produção do Design", texto: "Os status de produção do design agora seguem a sequência do fluxo da agência: Para fazer → Em andamento → Em revisão → Para alteração — mantendo o envio da arte/link ao passar para Em revisão." },
+        { emoji: "🧭", destaque: true, area: "operacao", abas: ["kanban"], onde: "Tela inicial › Produção Online › Produção", titulo: "“Agenda e Tarefas” agora é “Produção Online” e abre direto em “Produção”", texto: "O módulo ganhou o nome Produção Online na tela inicial, a aba Kanban foi renomeada para Produção (em primeiro lugar no menu) e o módulo já abre direto nela ao entrar." },
+        { emoji: "✅", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Aprovação de Peças", titulo: "Nova visualização Aprovação de Peças ao lado de Produção", texto: "Agora você acompanha as artes enviadas pelas subtarefas direto em Produção, separadas por mês (sem misturar dezembro e janeiro). A lista abre mostrando apenas o que está em “Em revisão” com arte anexada, mantém decisões exclusivas para Coordenação e Gestão e traz o botão “Abrir tarefa” em cada card." },
+        { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Planejamentos", titulo: "Planejamentos mais limpos, botão + ao lado do título e próximo mês liberado", texto: "A primeira coluna destaca o cliente com um selo pequeno do mês e os atalhos rápidos + e ✏️ logo ao lado, eliminando a coluna repetida de Cliente. A meta de peças da Carteira agora aparece junto ao Progresso, Data de publicação exibe apenas datas das subtarefas e o mês seguinte já fica disponível no seletor." },
+        { emoji: "📑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Design (Por Status)", titulo: "Nova ordem dos status de produção do Design", texto: "Os status de produção do design agora seguem a sequência do fluxo da agência: Para fazer → Em andamento → Em revisão → Para alteração — mantendo o envio da arte/link ao passar para Em revisão." },
         { emoji: "👥", destaque: true, area: "geral", abas: [], onde: "Chat Interno › Grupos personalizados", titulo: "Grupos personalizados somente com as pessoas escolhidas", texto: "Os grupos personalizados do Chat agora incluem apenas o criador e os participantes selecionados, sem inclusão automática de cargos de supervisão. Os canais fixos por cargo seguem funcionando normalmente." },
-        { emoji: "🔗", area: "pecas", abas: ["fila"], onde: "Aprovação de Peças › Fila de aprovação", titulo: "Link direto “Abrir tarefa” nos cards vinculados ao Kanban", texto: "Nos materiais da Fila de aprovação que vieram de uma subtarefa, basta clicar em “Abrir tarefa” no topo do card para abrir os detalhes completos daquela demanda no Kanban." },
+        { emoji: "🔗", area: "pecas", abas: ["fila"], onde: "Aprovação de Peças › Fila de aprovação", titulo: "Link direto “Abrir tarefa” nos cards vinculados à Produção", texto: "Nos materiais da Fila de aprovação que vieram de uma subtarefa, basta clicar em “Abrir tarefa” no topo do card para abrir os detalhes completos daquela demanda em Produção." },
         { emoji: "💬", area: "geral", abas: [], onde: "Chat Interno › Conversas", titulo: "Campo de mensagem pronto para digitar ao abrir ou trocar de conversa", texto: "Ao abrir a gaveta do Chat ou clicar em qualquer conversa no computador, o cursor já posiciona direto na caixa de texto para responder sem precisar de clique extra." },
       ],
     },

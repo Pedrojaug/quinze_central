@@ -9,8 +9,8 @@ window.QZ.modulo({
     ctx.el.innerHTML = `
       <div class="kb-head">
         <div>
-          <h2>Tarefas · Kanban</h2>
-          <div class="kb-sub">Planejamentos mensais, produção em 6 etapas e Pauta de Designers integrados à Carteira e Aprovação de Peças.</div>
+          <h2>Produção</h2>
+          <div class="kb-sub">Planejamentos mensais, produção em 6 etapas, Pauta de Designers e Aprovação de Peças integrados à Carteira.</div>
         </div>
         <span style="flex:1"></span>
         <div class="kb-meta-pill" id="kbMetaPill">Carregando meta…</div>

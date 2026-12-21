@@ -75,7 +75,9 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   assert.match(tarMod?.card?.texto || "", /Lista pessoal, não é tarefa de produção/);
 
   const opArea = AREAS.find(a => a.id === "operacao");
-  assert.equal(opArea?.nome, "Agenda e Tarefas");
+  assert.equal(opArea?.nome, "Produção Online");
+  assert.equal(opArea?.entrada, "kanban");
+  assert.equal(MODULOS.find(m => m.id === "kanban")?.nome, "Produção");
   assert.equal(MODULOS.find(m => m.id === "pendencias")?.modulo, "operacao");
   assert.equal(MODULOS.find(m => m.id === "agenda")?.modulo, "operacao");
   assert.equal(MODULOS.find(m => m.id === "relatorio20h")?.modulo, "operacao");

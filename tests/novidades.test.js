@@ -115,12 +115,12 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
 
   const atual = nov.NOVIDADES[0];
   assert.equal(atual.id, "2026-12-21");
-  assert.equal(atual.revisao, 1);
+  assert.equal(atual.revisao, 2);
   assert.equal(atual.versao, "Edição #12");
   assert.equal(atual.data, "21/12/2026");
   assert.equal(atual.dataCurta, "21 dez 2026");
   assert.ok(atual.tituloCurto);
-  assert.match(atual.titulo, /Aprovação de Peças integrada ao Kanban/i);
+  assert.match(atual.titulo, /Produção Online/i);
   assert.ok(Array.isArray(atual.itens) && atual.itens.length >= 6);
 
   // Guardrail permanente: 1 edição por data, em ordem cronológica decrescente e sem rótulos estáticos "Hoje"/"Ontem"
@@ -161,7 +161,7 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   dom.mapa["#homeNovBtn"].click();
   assert.equal(nov.temNovidadeNaoLida(), false);
   assert.equal(dom.mapa["#homeNovDot"].hidden, true);
-  assert.equal(dom.storage.getItem(nov.chaveNovidades()), "2026-12-21#r1");
+  assert.equal(dom.storage.getItem(nov.chaveNovidades()), "2026-12-21#r2");
   assert.equal(dom.mapa["#novDlg"].open, true);
   assert.equal(dom.mapa["#novCount"].textContent, "12 edições");
   assert.match(dom.mapa["#novList"].innerHTML, /Edição #12/);
@@ -204,8 +204,8 @@ test("index.html organiza home em grid limpo, botões SVG e pop-up Master-Detail
   dom.mapa["#novOk"].click();
   assert.equal(dom.mapa["#novDlg"].open, false);
 
-  // Simula usuário que leu uma edição anterior (2026-12-18#r3) -> bolinha reaparece!
-  dom.storage.setItem(nov.chaveNovidades(), "2026-12-18#r3");
+  // Simula usuário que leu uma revisão anterior do mesmo dia (2026-12-21#r1) -> bolinha reaparece!
+  dom.storage.setItem(nov.chaveNovidades(), "2026-12-21#r1");
   nov.atualizarBotaoNovidades();
   assert.equal(nov.temNovidadeNaoLida(), true);
   assert.equal(dom.mapa["#homeNovDot"].hidden, false);
