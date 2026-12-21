@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { TIPOS_PECAS, extensaoPeca } from "./api/_pecas_upload.js";
 import { ANEXOS_CHAT_MIME } from "./api/_chat_regras.js";
+import { ANEXOS_TAREFA_MIME } from "./api/_tarefas_anexos.js";
 import { nomeSeguro } from "./api/_arquivos.js";
 
 const MAX_BODY_JSON_BYTES = 8 * 1024 * 1024;
@@ -90,6 +91,10 @@ export function validarPathnameUploadLocal(pathname, usuario) {
   }
   const preChat = `chat/${nomeSeguro(login).toLowerCase()}/`;
   if (s.startsWith(preChat) && ANEXOS_CHAT_MIME[ext]) {
+    return { ok: true, pathname: s };
+  }
+  const preTarefas = `tarefas/${nomeSeguro(login).toLowerCase()}/`;
+  if (s.startsWith(preTarefas) && ANEXOS_TAREFA_MIME[ext]) {
     return { ok: true, pathname: s };
   }
   const areas = Array.isArray(usuario?.areas) ? usuario.areas : [];

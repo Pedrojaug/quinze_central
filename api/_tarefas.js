@@ -17,6 +17,19 @@ import { listar, ler, gravar, apagar, novoId, idValido, criarSeNovo, clientesCar
 import { hojeLocal, horaLocal, dataLocal, diaSemana, diasEntre, proximoDiaUtil, somarDias, somarMeses, br, brCurta } from "./_datas.js";
 import { enviarTexto, whatsappConfigurado, numeros, mascarar, dividir } from "./_whatsapp.js";
 import { corpo, exigirMetodo as so, quem, negado } from "./_http.js";
+import { guardar, enviar, tokenEnvioDireto, infoArquivo, apagarArquivos } from "./_arquivos.js";
+import {
+  MAX_ANEXOS_TAREFA,
+  MAX_LINKS_TAREFA,
+  MAX_OBSERVACOES_TAREFA,
+  MAX_BYTES_ANEXO_DIRETO,
+  MAX_BYTES_ANEXO_SERVIDOR,
+  montarChaveAnexoTarefa,
+  validarUploadBase64Tarefa,
+  normalizarLinksTarefa,
+  serializarAnexosPublicos,
+  reconciliarAnexosTarefa,
+} from "./_tarefas_anexos.js";
 import {
   loginIgual,
   filtrarPessoasRepasse,
@@ -75,7 +88,14 @@ export function proximaData(t, hoje = hojeLocal()) {
   if (t.repetir === "mensal") return somarMeses(base, 1);
   return "";
 }
-const publica = (t, hoje) => ({ ...t, privada: Boolean(t?.privada), ...situacao(t, hoje) });
+const publica = (t, hoje) => ({
+  ...t,
+  privada: Boolean(t?.privada),
+  observacoes: String(t?.observacoes || ""),
+  links: Array.isArray(t?.links) ? t.links : [],
+  anexos: serializarAnexosPublicos(t?.anexos),
+  ...situacao(t, hoje),
+});
 
 async function lerTarefaPermitida(u, id, res, lerFn = ler) {
   const t = await lerFn(M, "tarefas", String(id || ""));
@@ -186,13 +206,30 @@ export function criarRotasTarefas({
   agoraFn = agora,
   novoIdFn = novoId,
   notificarRespostaFn = notificarRespostaPadrao,
+  guardarFn = guardar,
+  enviarFn = enviar,
+  tokenEnvioDiretoFn = tokenEnvioDireto,
+  infoArquivoFn = infoArquivo,
+  apagarArquivosFn = apagarArquivos,
 } = {}) {
   async function inicio(u, req, res) {
     if (!usaTarefas(u)) return negado(res, "Sem acesso ao Meu to-do.");
     const soPriv = somentePrivadaPara(u);
     const pessoas = soPriv ? [] : filtrarPessoasRepasse(await listarPessoasFn(), podeRepasseTarefas);
-    return res.json({ login: u.login, nome: u.nome || u.login, veTodas: veTodas(u), somentePrivada: soPriv, pessoas,
-      clientes: await listarClientesFn(), hoje: hojeFn(), prioridades: PRIORIDADES });
+    return res.json({
+      login: u.login,
+      nome: u.nome || u.login,
+      veTodas: veTodas(u),
+      somentePrivada: soPriv,
+      pessoas,
+      clientes: await listarClientesFn(),
+      hoje: hojeFn(),
+      prioridades: PRIORIDADES,
+      maxAnexos: MAX_ANEXOS_TAREFA,
+      maxMBAnexo: Math.round(MAX_BYTES_ANEXO_DIRETO / 1048576),
+      maxMBAnexoServidor: Math.round(MAX_BYTES_ANEXO_SERVIDOR / 1048576),
+      maxLinks: MAX_LINKS_TAREFA,
+    });
   }
 
   async function tarefas(u, req, res) {
@@ -285,6 +322,27 @@ export function criarRotasTarefas({
       if (!rep.ok) return res.status(rep.statusHttp || 400).json({ code: rep.code, msg: rep.msg });
     }
 
+    const temObs = Object.prototype.hasOwnProperty.call(b, "observacoes");
+    const temLinks = Object.prototype.hasOwnProperty.call(b, "links");
+    const temAnexos = Object.prototype.hasOwnProperty.call(b, "anexos");
+    const observacoes = temObs ? txt(b.observacoes, MAX_OBSERVACOES_TAREFA) : (t ? String(t.observacoes || "") : "");
+    const links = temLinks ? normalizarLinksTarefa(b.links) : (t && Array.isArray(t.links) ? t.links : []);
+    let anexosFinais = t && Array.isArray(t.anexos) ? t.anexos : [];
+    let chavesRemovidas = [];
+    if (temAnexos) {
+      const rec = await reconciliarAnexosTarefa({
+        anexosEntrada: b.anexos,
+        anexosAtuais: t?.anexos || [],
+        loginUsuario: u.login,
+        infoArquivoFn,
+        novoIdFn,
+        agoraIso: em,
+      });
+      if (!rec.ok) return res.status(rec.statusHttp || 400).json({ code: rec.code, msg: rec.msg });
+      anexosFinais = rec.anexos;
+      chavesRemovidas = rec.chavesRemovidas;
+    }
+
     if (b.id) {
       if (t.origem?.startsWith("pendencia:") && prazo && prazo !== t.prazo) {
         const penId = t.origem.slice("pendencia:".length);
@@ -294,7 +352,10 @@ export function criarRotasTarefas({
       const novo = {
         ...t,
         titulo,
-        descricao: txt(b.descricao, 2000),
+        descricao: Object.prototype.hasOwnProperty.call(b, "descricao") ? txt(b.descricao, 2000) : String(t.descricao || ""),
+        observacoes,
+        links,
+        anexos: anexosFinais,
         clienteId: cliente.id,
         clienteNome: cliente.nome,
         prazo,
@@ -306,11 +367,18 @@ export function criarRotasTarefas({
         editadaManualmente: true,
         atualizadoEm: em,
       };
-      return res.json({ ok: true, acaoRepasse: rep.acaoRepasse, tarefa: publica(await gravarFn(M, "tarefas", t.id, novo), hojeFn()) });
+      const salva = await gravarFn(M, "tarefas", t.id, novo);
+      if (chavesRemovidas.length) {
+        try { await apagarArquivosFn(chavesRemovidas); } catch {}
+      }
+      return res.json({ ok: true, acaoRepasse: rep.acaoRepasse, tarefa: publica(salva, hojeFn()) });
     }
     const nova = {
       titulo,
       descricao: txt(b.descricao, 2000),
+      observacoes,
+      links,
+      anexos: anexosFinais,
       clienteId: cliente.id,
       clienteNome: cliente.nome,
       prazo,
@@ -340,9 +408,26 @@ export function criarRotasTarefas({
     // Recorrente: cria a próxima ocorrência uma única vez (mesmo que a tarefa seja reaberta e concluída de novo).
     if (t.repetir && !t.proximaId) {
       const id = novoIdFn();
-      proxima = { titulo: t.titulo, descricao: t.descricao, clienteId: t.clienteId, clienteNome: t.clienteNome, prazo: proximaData(t, hoje),
-        prioridade: t.prioridade, repetir: t.repetir, privada: Boolean(t.privada), status: "pendente", dono: t.dono, origem: t.origem || "manual", anteriorId: t.id,
-        criadoPor: quem(u), criadoEm: em, atualizadoEm: em };
+      proxima = {
+        titulo: t.titulo,
+        descricao: t.descricao || "",
+        observacoes: t.observacoes || "",
+        links: Array.isArray(t.links) ? t.links : [],
+        anexos: [],
+        clienteId: t.clienteId,
+        clienteNome: t.clienteNome,
+        prazo: proximaData(t, hoje),
+        prioridade: t.prioridade,
+        repetir: t.repetir,
+        privada: Boolean(t.privada),
+        status: "pendente",
+        dono: t.dono,
+        origem: t.origem || "manual",
+        anteriorId: t.id,
+        criadoPor: quem(u),
+        criadoEm: em,
+        atualizadoEm: em,
+      };
       await gravarFn(M, "tarefas", id, proxima);
       proxima.id = id; feita.proximaId = id;
     }
@@ -366,7 +451,70 @@ export function criarRotasTarefas({
     if (!usaTarefas(u)) return negado(res);
     const t = await lerTarefaPermitida(u, corpo(req).id, res, lerFn); if (!t) return;
     await apagarFn(M, "tarefas", t.id);
+    const chaves = (Array.isArray(t.anexos) ? t.anexos : []).map(a => a?.chave).filter(Boolean);
+    if (chaves.length) {
+      try { await apagarArquivosFn(chaves); } catch {}
+    }
     return res.json({ ok: true });
+  }
+
+  async function anexoPreparar(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const b = corpo(req);
+    const montado = montarChaveAnexoTarefa({ login: u.login, nome: b.nome, dia: hojeFn() });
+    if (montado.erro) return res.status(400).json({ code: montado.erro, msg: montado.msg });
+    const tam = Number(b.tamanho) || 0;
+    if (tam <= 0 || tam > montado.maxBytes) {
+      return res.status(400).json({ code: "arquivo_grande", msg: `O arquivo deve ter até ${Math.round(montado.maxBytes / 1048576)} MB.` });
+    }
+    const tok = await tokenEnvioDiretoFn(montado.chave, { tipos: [montado.tipo], maxBytes: montado.maxBytes, minutos: 30 });
+    return res.json({
+      ok: true,
+      chave: montado.chave,
+      nome: montado.nomeLimpo,
+      tipo: montado.tipo,
+      categoria: montado.categoria,
+      url: tok.url,
+      headers: tok.headers,
+      storeId: tok.storeId,
+    });
+  }
+
+  async function anexoUpload(u, req, res) {
+    if (!so(req, res, "POST")) return;
+    if (!usaTarefas(u)) return negado(res);
+    const b = corpo(req);
+    const val = validarUploadBase64Tarefa({ nome: b.nome, b64: b.b64 });
+    if (val.erro) return res.status(400).json({ code: val.erro, msg: val.msg });
+    const montado = montarChaveAnexoTarefa({ login: u.login, nome: val.nomeLimpo, dia: hojeFn() });
+    if (montado.erro) return res.status(400).json({ code: montado.erro, msg: montado.msg });
+    const salvo = await guardarFn(montado.chave, val.buf, montado.nomeLimpo, val.tipo);
+    return res.json({
+      ok: true,
+      chave: salvo.chave,
+      nome: montado.nomeLimpo,
+      tipo: salvo.tipo || val.tipo,
+      categoria: val.categoria,
+      tamanho: salvo.tamanho || val.buf.length,
+    });
+  }
+
+  async function anexoVer(u, req, res) {
+    if (!usaTarefas(u)) return negado(res);
+    const id = String(req.query?.id || "").trim();
+    const aid = String(req.query?.aid || "").trim();
+    if (!id || !aid) return res.status(400).json({ code: "parametros", msg: "Anexo inválido." });
+    const t = await lerFn(M, "tarefas", id);
+    if (!t) return res.status(404).json({ code: "nao_encontrado", msg: "Tarefa não encontrada." });
+    const podeRepassePend = !t.privada && t.repasse?.status === "pendente" && loginIgual(t.repasse.para?.login, u.login);
+    if (!podeVerTarefa(u, t) && !podeRepassePend) {
+      return negado(res, t.privada ? "Esta tarefa é privada e pertence a outra pessoa." : "Esta tarefa é de outra pessoa.");
+    }
+    const anexo = (Array.isArray(t.anexos) ? t.anexos : []).find(a => a && a.id === aid);
+    if (!anexo || !anexo.chave) return res.status(404).json({ code: "nao_encontrado", msg: "Anexo não encontrado." });
+    const inline = req.query?.download !== "1" && (anexo.categoria === "imagem" || anexo.tipo === "application/pdf");
+    return enviarFn(res, anexo.chave, anexo.nome || "anexo", inline, { req, cacheavel: false });
   }
 
   async function repasseResponder(u, req, res) {
@@ -429,6 +577,9 @@ export function criarRotasTarefas({
     "tarefa.concluir": concluir,
     "tarefa.reabrir": reabrir,
     "tarefa.excluir": excluir,
+    "anexo.preparar": anexoPreparar,
+    "anexo.upload": anexoUpload,
+    anexo: anexoVer,
     "tarefa.repasse.responder": repasseResponder,
     "tarefa.repasse.cancelar": repasseCancelar,
     "tarefa.repasse.dispensar": repasseDispensar,
