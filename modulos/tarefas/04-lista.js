@@ -36,10 +36,17 @@ function minhas(ctx) {
 
       <div data-box="repasses"></div>
 
-      <form class="tr-quick" data-x="quick">
+      <form class="tr-quick${soPriv ? " is-priv" : ""}" data-x="quick">
         <span class="tr-quick-ico" aria-hidden="true">+</span>
         <input data-q="titulo" maxlength="200" placeholder="${soPriv ? "Adicionar lembrete privado rápido… (Enter para salvar)" : "Adicionar tarefa rápida para hoje… (Enter para salvar)"}" aria-label="Adicionar tarefa rápida">
         <div class="tr-quick-acts">
+          ${soPriv
+            ? `<span class="tr-tag priv" title="Suas tarefas são sempre privadas">🔒 Tarefa privada</span>`
+            : `<label class="tr-quick-priv" title="Ative para criar uma tarefa privada (só você vê e fora do Relatório das 20h)">
+                <input type="checkbox" data-q="privada" role="switch" aria-label="Tarefa privada">
+                <span class="tr-sw" aria-hidden="true"></span>
+                <span>🔒 Privada</span>
+              </label>`}
           <button class="btn small" type="button" data-acao="expandir-quick" title="Abrir painel completo com imagens, descrição e prazo">Detalhar ↗</button>
           <button class="btn small primary" type="submit">Adicionar</button>
         </div>
@@ -64,12 +71,27 @@ function minhas(ctx) {
 
       <div class="tr-card"><div class="tr-list" data-box="lista"><div class="tr-vazio">Carregando…</div></div></div>`;
 
-    el.querySelector('[data-x="quick"]').addEventListener("submit", async ev => {
+    const quickForm = el.querySelector('[data-x="quick"]');
+    const quickPrivChk = el.querySelector('[data-q="privada"]');
+    const quickTitInp = el.querySelector('[data-q="titulo"]');
+    const atualizarVisualQuickPriv = () => {
+      if (!quickForm || soPriv) return;
+      const on = Boolean(quickPrivChk?.checked);
+      quickForm.classList.toggle("is-priv", on);
+      if (quickTitInp) {
+        quickTitInp.placeholder = on
+          ? "Adicionar tarefa privada rápida… (só você vê · Enter para salvar)"
+          : "Adicionar tarefa rápida para hoje… (Enter para salvar)";
+      }
+    };
+    if (quickPrivChk) quickPrivChk.addEventListener("change", atualizarVisualQuickPriv);
+
+    quickForm.addEventListener("submit", async ev => {
       ev.preventDefault();
-      const inp = el.querySelector('[data-q="titulo"]');
+      const inp = quickTitInp;
       const titulo = (inp?.value || "").trim();
       if (!titulo) { inp?.focus(); return; }
-      const ehPriv = soPriv || tipoFiltro === "privadas";
+      const ehPriv = soPriv || Boolean(quickPrivChk?.checked);
       const payload = { titulo, prazo: base.hoje, prioridade: "normal", repetir: "", privada: ehPriv };
       if (!ehPriv && g && fv("pessoa")) payload.dono = fv("pessoa");
       if (clienteFiltro) payload.clienteId = clienteFiltro;
@@ -79,7 +101,7 @@ function minhas(ctx) {
         await api("tarefa.salvar", payload);
         inp.value = "";
         inp.focus();
-        ctx.toast(ehPriv ? "Lembrete privado adicionado" : "Tarefa adicionada para hoje");
+        ctx.toast(ehPriv ? "Tarefa privada adicionada" : "Tarefa adicionada para hoje");
         carregar();
       } catch (e) {
         ctx.toast(e.message);
@@ -260,8 +282,9 @@ function minhas(ctx) {
     if (acao === "expandir-quick") {
       const inp = el.querySelector('[data-q="titulo"]');
       const tit = (inp?.value || "").trim();
+      const priv = Boolean(el.querySelector('[data-q="privada"]')?.checked);
       if (inp) inp.value = "";
-      abrirPainelTarefa({ ctx, cfg: base, tituloInicial: tit, pessoaPadrao: fv("pessoa"), visao, onSalvo: () => carregar() });
+      abrirPainelTarefa({ ctx, cfg: base, tituloInicial: tit, privadaInicial: priv, pessoaPadrao: fv("pessoa"), visao, onSalvo: () => carregar() });
       return;
     }
 
@@ -274,7 +297,16 @@ function minhas(ctx) {
     }
 
     const btnTipo = ev.target.closest("[data-tipo]");
-    if (btnTipo) { tipoFiltro = btnTipo.dataset.tipo || ""; carregar(); return; }
+    if (btnTipo) {
+      tipoFiltro = btnTipo.dataset.tipo || "";
+      const chkQ = el.querySelector('[data-q="privada"]');
+      if (chkQ && (tipoFiltro === "privadas" || tipoFiltro === "equipe")) {
+        chkQ.checked = tipoFiltro === "privadas";
+        chkQ.dispatchEvent(new Event("change"));
+      }
+      carregar();
+      return;
+    }
     const v = ev.target.closest("[data-v]")?.dataset.v;
     if (v) { visao = v; carregar(); return; }
 

@@ -1,7 +1,7 @@
 // Gaveta lateral (Slide-over Drawer) de criação e edição de tarefas do Meu to-do.
 // Suporta título, descrição com emoji, observações, anexos/prints (drag & drop + Ctrl+V), links, prazo, prioridade, repetição e privacidade.
 
-function abrirPainelTarefa({ ctx, cfg, tarefa = null, tituloInicial = "", pessoaPadrao = "", focoCampo = "titulo", visao = "hoje", onSalvo }) {
+function abrirPainelTarefa({ ctx, cfg, tarefa = null, tituloInicial = "", privadaInicial = false, pessoaPadrao = "", focoCampo = "titulo", visao = "hoje", onSalvo }) {
   document.getElementById("qzTarDrawerBg")?.remove();
 
   const editando = Boolean(tarefa && tarefa.id);
@@ -14,7 +14,7 @@ function abrirPainelTarefa({ ctx, cfg, tarefa = null, tituloInicial = "", pessoa
 
   const souDono = !editando || String(tarefa.dono?.login || "").trim().toLowerCase() === String(cfg.login || "").trim().toLowerCase();
   const podeAlternarPriv = !soPriv && souDono && (!editando || !tarefa.origem || tarefa.origem === "manual");
-  const privInicial = soPriv ? true : Boolean(tarefa?.privada);
+  const privInicial = soPriv ? true : (editando ? Boolean(tarefa?.privada) : Boolean(privadaInicial));
 
   const rep = tarefa?.repasse || null;
   const repPend = rep?.status === "pendente" && rep.para?.nome;
