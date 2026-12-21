@@ -55,8 +55,8 @@ const KB_PRIO_META = {
 const KB_STATUS_DESIGN_META = {
   para_fazer: { id: "para_fazer", rotulo: "PARA FAZER", nomeCurto: "Para fazer", cor: "#64748b", bg: "rgba(100,116,139,.14)", pillBg: "#64748b", icone: "◌", ordem: 1 },
   em_andamento: { id: "em_andamento", rotulo: "EM ANDAMENTO", nomeCurto: "Em andamento", cor: "#2563eb", bg: "rgba(37,99,235,.14)", pillBg: "#2563eb", icone: "◔", ordem: 2 },
-  para_alteracao: { id: "para_alteracao", rotulo: "PARA ALTERAÇÃO", nomeCurto: "Para alteração", cor: "#dc2626", bg: "rgba(220,38,38,.14)", pillBg: "#dc2626", icone: "◉", ordem: 3 },
-  em_revisao: { id: "em_revisao", rotulo: "EM REVISÃO", nomeCurto: "Em revisão", cor: "#7c3aed", bg: "rgba(124,58,237,.14)", pillBg: "#7c3aed", icone: "✓", ordem: 4 },
+  em_revisao: { id: "em_revisao", rotulo: "EM REVISÃO", nomeCurto: "Em revisão", cor: "#7c3aed", bg: "rgba(124,58,237,.14)", pillBg: "#7c3aed", icone: "✓", ordem: 3 },
+  para_alteracao: { id: "para_alteracao", rotulo: "PARA ALTERAÇÃO", nomeCurto: "Para alteração", cor: "#dc2626", bg: "rgba(220,38,38,.14)", pillBg: "#dc2626", icone: "◉", ordem: 4 },
 };
 
 function kbTarefaProduzida(t) {
@@ -99,6 +99,18 @@ const KB_MESES_UPPER = [
   "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
   "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO",
 ];
+
+const KB_MESES_CURTO = [
+  "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+  "Jul", "Ago", "Set", "Out", "Nov", "Dez",
+];
+
+function kbSeloMes(ym) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym || ""))) return "";
+  const m = Number(String(ym).slice(5, 7));
+  const nome = KB_MESES_CURTO[m - 1] || "";
+  return nome ? `${nome}/${String(ym).slice(2, 4)}` : "";
+}
 
 function kbCorCliente(chave) {
   const s = String(chave || "").trim().toUpperCase();

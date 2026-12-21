@@ -16,6 +16,7 @@ import {
   INSTRUCOES_CAMPOS,
   idKanbanValido,
   mesIsoValido,
+  proximoMesIso,
   normalizarFormatos,
   resolverStatusDesignEfetivo,
   validarEntradaTarefa,
@@ -127,12 +128,15 @@ export function criarRotasKanban({
     const tarefas = (rowsMes || []).map(serializarTarefaKanban);
     const entrega = calcularEntregaKanbanMes(tarefas, cartRes.clientes || []);
     const planejamentos = calcularProgressoPlanejamentos(planMes, tarefas, cartRes.clientes || []);
+    const mesHoje = hoje.slice(0, 7);
+    const mesProximo = proximoMesIso(mesHoje);
     const meses = [...new Set([
-      hoje.slice(0, 7),
+      mesProximo,
+      mesHoje,
       mes,
       ...(rMeses || []).map(x => x.mes_producao).filter(mesIsoValido),
       ...(mesesPlan || []),
-    ])].sort().reverse();
+    ].filter(Boolean))].sort().reverse();
 
     return ok(res, {
       mes,
@@ -244,6 +248,14 @@ export function criarRotasKanban({
       : (atual?.planejamento_id || "");
     if (planejamentoId && !idPlanejamentoValido(planejamentoId)) {
       return erro(res, 400, "planejamento_invalido", "Planejamento informado é inválido.");
+    }
+    if (planejamentoId) {
+      try {
+        const rPlan = await db`SELECT * FROM kanban_planejamentos WHERE id = ${planejamentoId} AND NOT excluido LIMIT 1`;
+        if (rPlan?.length && mesIsoValido(rPlan[0].mes_producao)) {
+          d.mesProducao = rPlan[0].mes_producao;
+        }
+      } catch {}
     }
     const colunaDesejada = b.coluna ? String(b.coluna).trim() : (atual ? atual.coluna : "a_fazer");
 

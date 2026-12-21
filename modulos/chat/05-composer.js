@@ -8,6 +8,28 @@ let chatUltimoPingTyping = 0;
 const chatFilaEnvio = [];
 let chatProcessandoFila = false;
 
+function chatFocarInput({ forcar = false } = {}) {
+  if (!CHAT_ST.aberto || CHAT_ST.modal || chatGravador) return false;
+  if (document.getElementById("qzChamarModalOv")) return false;
+  if ((Number(window.innerWidth) || 1440) <= 760) return false;
+  const inp = document.getElementById("qzcInput");
+  if (!inp || typeof inp.focus !== "function") return false;
+  if (!forcar) {
+    const ativoId = document.activeElement?.id || "";
+    if (["qzcSideFiltro", "qzcUsuariosFiltro", "qzcBuscaInp", "qzcEditInp"].includes(ativoId)) return false;
+  }
+  try {
+    inp.focus({ preventScroll: true });
+  } catch {
+    try { inp.focus(); } catch {}
+  }
+  if (typeof inp.setSelectionRange === "function") {
+    const fim = String(inp.value || "").length;
+    try { inp.setSelectionRange(fim, fim); } catch {}
+  }
+  return true;
+}
+
 function chatRenderizarComposer() {
   const wrap = document.getElementById("qzcComp");
   if (!wrap) return;

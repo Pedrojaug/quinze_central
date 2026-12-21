@@ -1,5 +1,5 @@
 // Tarefas > Kanban — 03d-design-status.js: visão "Design (Por Status)" em lista agrupada por status de produção.
-const KB_DES_GRUPOS = ["para_fazer", "em_andamento", "para_alteracao", "em_revisao"];
+const KB_DES_GRUPOS = ["para_fazer", "em_andamento", "em_revisao", "para_alteracao"];
 
 function kbOrdenarDesignGrupo(lista, grupoId) {
   const prioOrd = p => KB_PRIO_META[p]?.ordem || 3;
@@ -51,6 +51,7 @@ function kbDesignRowHtml(t, meta) {
     const selStatus = `<select class="kb-des-sel" data-kb-sd-sel="${esc(t.id)}" data-kb-stop aria-label="Alterar status de produção">
       <option value="para_fazer"${sd === "para_fazer" ? " selected" : ""}>PARA FAZER</option>
       <option value="em_andamento"${sd === "em_andamento" ? " selected" : ""}>EM ANDAMENTO</option>
+      ${perms.podeEnviarAprovacao ? `<option value="em_revisao">EM REVISÃO (Subir arte)</option>` : ""}
       <option value="para_alteracao"${sd === "para_alteracao" ? " selected" : ""}>PARA ALTERAÇÃO</option>
     </select>`;
     statusAcoesHtml = `${btnQuick}${btnSubir}${selStatus}`;

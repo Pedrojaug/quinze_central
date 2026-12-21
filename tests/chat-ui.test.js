@@ -61,6 +61,7 @@ test("QZ_Chat.iniciar() concorrente não duplica listeners e clicar no botão ab
         contains(x) { return cls.has(x); },
       },
       setAttribute() {},
+      focus() { el._focused = (el._focused || 0) + 1; },
       remove() { if (el.id) porId.delete(el.id); },
       addEventListener(ev, fn) { (el.listeners[ev] ||= []).push(fn); },
       appendChild(child) {
@@ -142,12 +143,14 @@ test("QZ_Chat.iniciar() concorrente não duplica listeners e clicar no botão ab
   assert.ok(btn, "#qzChatBtn deve existir");
   assert.equal((btn.listeners.click || []).length, 1, "deve registrar exatamente 1 listener de clique mesmo com iniciar() concorrente");
 
-  // 1º clique abre a gaveta e permanece aberta
+  // 1º clique abre a gaveta, permanece aberta e foca automaticamente o campo de digitação
   btn.listeners.click[0]({ stopPropagation() {} });
-  await new Promise(r => setTimeout(r, 15));
+  await new Promise(r => setTimeout(r, 25));
   const drawer = porId.get("qzChatDrawer");
   assert.ok(drawer, "#qzChatDrawer deve ser montado ao abrir");
   assert.equal(drawer.classList.contains("open"), true, "gaveta deve abrir no primeiro clique");
+  const inpChat = porId.get("qzcInput");
+  assert.ok(inpChat && inpChat._focused >= 1, "#qzcInput deve receber foco automático ao abrir o chat");
 
   // 2º clique fecha a gaveta
   btn.listeners.click[0]({ stopPropagation() {} });

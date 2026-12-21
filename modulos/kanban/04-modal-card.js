@@ -147,8 +147,8 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
         <div class="kb-modal-sd-bar">
           <button type="button" class="kb-sd-btn para_fazer${sdAtual === "para_fazer" ? " ativo" : ""}" data-kb-modal-sd="para_fazer">◌ PARA FAZER</button>
           <button type="button" class="kb-sd-btn em_andamento${sdAtual === "em_andamento" ? " ativo" : ""}" data-kb-modal-sd="em_andamento">◔ EM ANDAMENTO</button>
-          <button type="button" class="kb-sd-btn para_alteracao${sdAtual === "para_alteracao" ? " ativo" : ""}" data-kb-modal-sd="para_alteracao">◉ PARA ALTERAÇÃO</button>
           ${podeSubirArte ? `<button type="button" class="kb-sd-btn" id="kbModalIrEnvio" title="Anexar a arte para mudar para Em revisão">✓ Enviar p/ EM REVISÃO (Subir arte)</button>` : ""}
+          <button type="button" class="kb-sd-btn para_alteracao${sdAtual === "para_alteracao" ? " ativo" : ""}" data-kb-modal-sd="para_alteracao">◉ PARA ALTERAÇÃO</button>
         </div>
         ${tarefa.iniciadoDesignEm ? `<div class="kb-sub">Iniciado pelo design em ${brHora(tarefa.iniciadoDesignEm)}</div>` : ""}
       </div>`;
@@ -358,6 +358,8 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
       if (pObj) {
         const selCli = dlg.querySelector("#kbCliSel");
         if (selCli && !selCli.value) selCli.value = pObj.clienteId;
+        const inpMes = dlg.querySelector("#kbMesInp");
+        if (inpMes && pObj.mesProducao) inpMes.value = pObj.mesProducao;
         if (novo && pObj.responsavelLogin) {
           const selResp = dlg.querySelector("#kbRespSel");
           if (selResp && [...selResp.options].some(o => o.value === pObj.responsavelLogin)) {

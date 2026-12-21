@@ -8,6 +8,7 @@ process.env.DATABASE_URL = process.env.DATABASE_URL || "postgres://test:test@loc
 const {
   PRIORIDADES_KANBAN,
   STATUS_DESIGN_KANBAN,
+  proximoMesIso,
   normalizarPrioridade,
   resolverStatusDesignEfetivo,
   progressoSubtarefa,
@@ -198,7 +199,9 @@ test("migration 021_kanban_status_design.sql cria colunas status_design, produzi
 });
 
 test("regras de status_design e progresso a partir de EM REVISÃO (1 de 10 = 10%, volta p/ 0% se recusada)", () => {
-  assert.deepEqual(STATUS_DESIGN_KANBAN.map(s => s.id), ["para_fazer", "em_andamento", "para_alteracao", "em_revisao"]);
+  assert.deepEqual(STATUS_DESIGN_KANBAN.map(s => s.id), ["para_fazer", "em_andamento", "em_revisao", "para_alteracao"]);
+  assert.equal(proximoMesIso("2026-12"), "2027-01");
+  assert.equal(proximoMesIso("2026-03"), "2026-04");
   assert.equal(progressoSubtarefa({ coluna: "direcao_arte", status_design: "em_andamento" }), 0);
   assert.equal(progressoSubtarefa({ coluna: "aprovacao_interna" }), 100);
   assert.equal(progressoSubtarefa({ coluna: "aprovacao_cliente" }), 100);
@@ -375,16 +378,31 @@ test("fluxo de rotas: criar/gerar planejamentos, adicionar subtarefas, reatribui
   assert.equal(rSub.body.tarefa.prioridade, "alta");
   assert.equal(rSub.body.tarefa.prazoHora, "18:00");
 
-  // 4) Inicio retorna planejamentos com contagem de subtarefas e tarefas contendo SOMENTE subtarefas (nunca planejamentos)
+  // 4) Inicio retorna planejamentos com contagem de subtarefas, tarefas e sempre inclui o próximo mês no seletor
   const rIni = criarResMock();
   await rotas.inicio(uCoord, { method: "GET", query: { mes: "2026-12" } }, rIni);
   assert.equal(rIni.statusCode, 200);
+  assert.ok(rIni.body.meses.includes("2027-01"), "seletor de mês deve sempre disponibilizar o próximo mês");
+  assert.ok(rIni.body.meses.includes("2026-12"));
   assert.equal(rIni.body.planejamentos.length, 2);
   assert.equal(rIni.body.tarefas.length, 1);
   assert.equal(rIni.body.tarefas[0].id, subId);
   const pUni = rIni.body.planejamentos.find(p => p.id === planUniId);
   assert.equal(pUni.totalSubtarefas, 1);
   assert.equal(pUni.progresso, 0);
+
+  // 4b) Subtarefa vinculada a planejamento de janeiro herda automaticamente o mês do planejamento-mãe
+  const rPlanJan = criarResMock();
+  await rotas["plan.salvar"](uCoord, { method: "POST", body: { clienteId: "cli-uni", mesProducao: "2027-01" } }, rPlanJan);
+  assert.equal(rPlanJan.statusCode, 200);
+  const planJanId = rPlanJan.body.planejamento.id;
+  const rSubJan = criarResMock();
+  await rotas.salvar(uSocial, {
+    method: "POST",
+    body: { clienteId: "cli-uni", planejamentoId: planJanId, tipoMidia: "online", mesProducao: "2026-12" },
+  }, rSubJan);
+  assert.equal(rSubJan.statusCode, 200);
+  assert.equal(rSubJan.body.tarefa.mesProducao, "2027-01");
 
   // 5) Reatribuir designer (drag-and-drop na Pauta Designers)
   const rDa = criarResMock();

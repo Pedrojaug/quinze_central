@@ -53,7 +53,7 @@ function kbRotuloStatusSubtarefa(t) {
   return kbRotuloColuna(t.coluna);
 }
 
-function kbSubtarefaRowHtml(t) {
+function kbSubtarefaRowHtml(t, { mostrarCliente = false } = {}) {
   const produzida = kbTarefaProduzida(t);
   const prog = produzida ? 100 : 0;
   const sd = kbStatusDesignEfetivo(t);
@@ -84,6 +84,7 @@ function kbSubtarefaRowHtml(t) {
     <div class="kb-sub-main">
       <span class="kb-sub-dot ${dotCls}" title="${esc(statusLabel)}"></span>
       <span class="kb-sub-tit" title="${esc(t.tituloCard)}">${esc(t.tituloCard || "Rascunho sem título")}</span>
+      ${mostrarCliente ? kbPillClienteHtml(t.clienteNome) : ""}
       ${t.pecaId ? `<span title="Possui arte enviada em Aprovação de Peças">📎</span>` : ""}
       ${altHtml}
       ${daTag}
@@ -92,10 +93,9 @@ function kbSubtarefaRowHtml(t) {
       ${prioHtml}
     </div>
     <div>${kbBarraProgressoHtml(prog, `Status: ${statusLabel}${produzida ? " · Produzida pelo design" : ""}`)}</div>
-    <div>${kbPillClienteHtml(t.clienteNome)}</div>
     <div>${pubHtml}</div>
     <div class="kb-plan-acts">
-      <span class="kb-sub" style="font-size:11px">${esc(statusLabel)}</span>
+      <span class="kb-sub" style="font-size:11.5px;font-weight:600">${esc(statusLabel)}</span>
     </div>
   </div>`;
 }
@@ -105,32 +105,50 @@ function kbPlanejamentoBlocoHtml(p, subtarefas) {
   const ordenadas = kbOrdenarSubtarefas(subtarefas);
   const produzidas = ordenadas.filter(kbTarefaProduzida).length;
   const aprovadas = ordenadas.filter(t => t.coluna === "aprovado_cliente").length;
+  const emAlt = ordenadas.filter(t => kbStatusDesignEfetivo(t) === "para_alteracao").length;
   const pct = ordenadas.length > 0 ? Math.round((produzidas / ordenadas.length) * 100) : 0;
-  const tooltipProg = `${produzidas} de ${ordenadas.length} produzida(s) pelo design (${pct}%)${aprovadas ? ` · ${aprovadas} aprovada(s) pelo cliente` : ""}${p.metaConteudos ? ` · Meta carteira: ${p.metaConteudos}` : ""}`;
+  const tooltipProg = `${produzidas} de ${ordenadas.length} produzida(s) pelo design (${pct}%)${aprovadas ? ` · ${aprovadas} aprovada(s) pelo cliente` : ""}${p.metaConteudos ? ` · Meta mensal da Carteira: ${p.metaConteudos} peças` : ""}`;
+  const seloMes = kbSeloMes(p.mesProducao);
+  const titAuto = kbMontarTituloPlanPreview(p.mesProducao, p.clienteNome);
+  const titCustom = p.titulo && p.titulo.trim().toUpperCase() !== titAuto.trim().toUpperCase() ? p.titulo : "";
+  const progMetaTxt = p.metaConteudos
+    ? `${produzidas}/${ordenadas.length} · Meta: ${p.metaConteudos} peças`
+    : (ordenadas.length ? `${produzidas}/${ordenadas.length} produzida(s)` : "");
+  const statusPlanHtml = !ordenadas.length
+    ? `<span class="kb-sub">Sem subtarefas</span>`
+    : pct === 100
+      ? `<span class="kb-status-pill ok">✓ Concluído</span>`
+      : emAlt > 0
+        ? `<span class="kb-status-pill alteracao">${emAlt} p/ alteração</span>`
+        : `<span class="kb-sub">${ordenadas.length - produzidas} pendente(s)</span>`;
 
   return `
     <div class="kb-plan-row" data-kb-plan-row="${esc(p.id)}">
       <div class="kb-plan-main" data-kb-plan-toggle="${esc(p.id)}">
         <button type="button" class="kb-plan-toggle" aria-expanded="${aberto ? "true" : "false"}" title="${aberto ? "Recolher subtarefas" : "Expandir subtarefas"}">${aberto ? "▾" : "▸"}</button>
-        <span title="Planejamento mensal">📄</span>
-        <span class="kb-plan-tit" title="${esc(p.titulo)}">${esc(p.titulo)}</span>
+        ${kbPillClienteHtml(p.clienteNome || p.titulo)}
+        ${seloMes ? `<span class="kb-mes-badge" title="Mês do planejamento: ${esc(kbFormatarMes(p.mesProducao))}">${esc(seloMes)}</span>` : ""}
+        ${titCustom ? `<span class="kb-plan-custom" title="${esc(titCustom)}">${esc(titCustom)}</span>` : ""}
         <span class="kb-plan-subcnt" title="${ordenadas.length} subtarefa(s)">↳ ${ordenadas.length}</span>
         ${p.descricao ? `<span class="kb-sub" title="${esc(p.descricao)}">≡</span>` : ""}
+        <span class="kb-plan-quick">
+          <button type="button" class="kb-plan-ico-btn" data-kb-plan-add-sub="${esc(p.id)}" title="Adicionar subtarefa" aria-label="Adicionar subtarefa">+</button>
+          <button type="button" class="kb-plan-ico-btn" data-kb-plan-edit="${esc(p.id)}" title="Editar planejamento" aria-label="Editar planejamento">✏️</button>
+        </span>
       </div>
-      <div>${kbBarraProgressoHtml(pct, tooltipProg)}</div>
-      <div>${kbPillClienteHtml(p.clienteNome)}</div>
-      <div><span class="kb-sub">${p.metaConteudos ? `Meta ${p.metaConteudos}` : "—"}</span></div>
-      <div class="kb-plan-acts">
-        <button type="button" class="btn small" data-kb-plan-add-sub="${esc(p.id)}" title="Adicionar subtarefa neste planejamento">+ Subtarefa</button>
-        <button type="button" class="btn small" data-kb-plan-edit="${esc(p.id)}" title="Editar planejamento">✏️</button>
+      <div class="kb-prog-col">
+        ${kbBarraProgressoHtml(pct, tooltipProg)}
+        ${progMetaTxt ? `<span class="kb-prog-meta" title="${esc(tooltipProg)}">${esc(progMetaTxt)}</span>` : ""}
       </div>
+      <div><span class="kb-sub">—</span></div>
+      <div class="kb-plan-acts">${statusPlanHtml}</div>
     </div>
     ${aberto ? `
       ${ordenadas.length
-        ? ordenadas.map(kbSubtarefaRowHtml).join("")
+        ? ordenadas.map(t => kbSubtarefaRowHtml(t)).join("")
         : `<div class="kb-plan-add-row"><span class="kb-sub">Nenhuma subtarefa neste planejamento ainda.</span></div>`}
       <div class="kb-plan-add-row">
-        <button type="button" class="kb-plan-add-btn" data-kb-plan-add-sub="${esc(p.id)}">+ Adicionar subtarefa em ${esc(p.titulo)}</button>
+        <button type="button" class="kb-plan-add-btn" data-kb-plan-add-sub="${esc(p.id)}">+ Adicionar subtarefa em ${esc(p.clienteNome || p.titulo)}</button>
       </div>
     ` : ""}`;
 }
@@ -159,7 +177,7 @@ function kbRenderPlanejamentos() {
   const toolbar = `
     <div class="kb-plan-bar">
       <button type="button" class="btn primary small" data-kb-novo-plan>+ Novo planejamento</button>
-      <button type="button" class="btn small" data-kb-gerar-plan title="Cria 1 planejamento por cliente ativo da Carteira que ainda não tem planejamento no mês">⚡ Gerar mês da Carteira</button>
+      <button type="button" class="btn small" data-kb-gerar-plan title="Cria 1 planejamento por cliente ativo da Carteira que ainda não tem planejamento em ${esc(kbFormatarMes(d.mes))}">⚡ Gerar ${esc(kbFormatarMes(d.mes))} da Carteira</button>
       <span style="flex:1"></span>
       <button type="button" class="kb-da-pill${kbState.planAgrupar === "responsavel" ? " ativo" : ""}" data-kb-plan-agrupar="responsavel">Agrupar por Social Media</button>
       <button type="button" class="kb-da-pill${kbState.planAgrupar === "lista" ? " ativo" : ""}" data-kb-plan-agrupar="lista">Lista simples</button>
@@ -169,11 +187,10 @@ function kbRenderPlanejamentos() {
 
   const cabecalhoCols = `
     <div class="kb-plan-cols-h">
-      <span>Planejamento / Subtarefa</span>
+      <span>Cliente / Subtarefa</span>
       <span>Progresso</span>
-      <span>Cliente</span>
       <span>Data de publicação</span>
-      <span style="text-align:right">Ações</span>
+      <span style="text-align:right">Status</span>
     </div>`;
 
   let corpoHtml = "";
@@ -228,7 +245,7 @@ function kbRenderPlanejamentos() {
         <span style="flex:1"></span>
         <span class="kb-sub" style="font-weight:500">Abra uma tarefa para vinculá-la a um planejamento</span>
       </header>
-      ${abertoAv ? `${cabecalhoCols}${kbOrdenarSubtarefas(avulsas).map(kbSubtarefaRowHtml).join("")}` : ""}
+      ${abertoAv ? `${cabecalhoCols}${kbOrdenarSubtarefas(avulsas).map(t => kbSubtarefaRowHtml(t, { mostrarCliente: true })).join("")}` : ""}
     </section>`;
   }
 
@@ -366,10 +383,11 @@ function kbAbrirModalPlanejamento(planId) {
           titulo: dlg.querySelector("#kbPlanTit").value.trim(),
           descricao: dlg.querySelector("#kbPlanDesc").value.trim(),
         });
+        const mesSalvo = res?.planejamento?.mesProducao || kbState.mes;
         if (res?.planejamento?.id) kbState.planExpandidos.add(res.planejamento.id);
-        kbState.ctx.toast(novo ? "Planejamento criado" : "Planejamento atualizado");
+        kbState.ctx.toast(novo ? `Planejamento criado (${kbFormatarMes(mesSalvo)})` : "Planejamento atualizado");
         dlg.close();
-        await kbCarregar();
+        await kbCarregar(mesSalvo);
       } catch (e) {
         msg.textContent = e.message;
         btn.disabled = false;

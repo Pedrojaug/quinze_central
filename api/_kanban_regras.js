@@ -15,8 +15,8 @@ export const IDS_COLUNAS = COLUNAS_KANBAN.map(c => c.id);
 export const STATUS_DESIGN_KANBAN = [
   { id: "para_fazer", nome: "Para fazer", ordem: 1 },
   { id: "em_andamento", nome: "Em andamento", ordem: 2 },
-  { id: "para_alteracao", nome: "Para alteração", ordem: 3 },
-  { id: "em_revisao", nome: "Em revisão", ordem: 4 },
+  { id: "em_revisao", nome: "Em revisão", ordem: 3 },
+  { id: "para_alteracao", nome: "Para alteração", ordem: 4 },
 ];
 export const IDS_STATUS_DESIGN = STATUS_DESIGN_KANBAN.map(s => s.id);
 
@@ -50,6 +50,13 @@ const limparTexto = (v, max = 4000) => String(v ?? "").trim().slice(0, max);
 
 export const idKanbanValido = id => /^kb-[A-Za-z0-9_-]{4,40}$/.test(String(id || ""));
 export const mesIsoValido = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ""));
+export function proximoMesIso(ym) {
+  if (!mesIsoValido(ym)) return "";
+  const [ano, mes] = String(ym).split("-").map(Number);
+  const proxMes = mes === 12 ? 1 : mes + 1;
+  const proxAno = mes === 12 ? ano + 1 : ano;
+  return `${proxAno}-${String(proxMes).padStart(2, "0")}`;
+}
 export const dataIsoValida = d => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(d || ""));
 export const horaValida = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h || ""));
 
