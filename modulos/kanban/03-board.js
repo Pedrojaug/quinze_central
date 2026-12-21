@@ -62,7 +62,7 @@ function kbCardHtml(t) {
       : "";
     acoes = `${btnIniciar}${btnSubir}`;
   } else if (t.coluna === "aprovacao_interna") {
-    acoes = `<a class="btn small" href="/app?m=pecas#fila" style="text-decoration:none" data-kb-stop>Ver na Fila ↗</a>`;
+    acoes = `<button type="button" class="btn small" data-kb-ir-aprovacao="${esc(t.id)}" data-kb-stop>Ver em Aprovação ↗</button>`;
   } else if (t.coluna === "aprovacao_cliente" && perms.podeDecidirCliente) {
     acoes = `<button type="button" class="btn small primary" data-kb-cli-ok="${esc(t.id)}">✅ Cliente aprovou</button>
              <button type="button" class="btn small" data-kb-cli-rec="${esc(t.id)}">↩️ Ajuste</button>`;
@@ -140,6 +140,7 @@ function kbAtualizarCabecalhoEAbas() {
   const tarCnt = (d.tarefas || []).length;
   const desCnt = (d.tarefas || []).filter(kbTarefaNoDesign).length;
   const daAtivasCnt = (d.tarefas || []).filter(t => t.coluna !== "aprovado_cliente").length;
+  const aprovCnt = (d.tarefas || []).filter(t => t.coluna === "aprovacao_interna" && t.pecaId).length;
 
   el.querySelectorAll("[data-kb-visao]").forEach(btn => {
     const v = btn.dataset.kbVisao;
@@ -152,7 +153,9 @@ function kbAtualizarCabecalhoEAbas() {
           ? String(desCnt)
           : v === "designers"
             ? String(daAtivasCnt)
-            : String(tarCnt);
+            : v === "aprovacao"
+              ? String(aprovCnt)
+              : String(tarCnt);
     }
   });
 }
@@ -165,6 +168,8 @@ function kbRenderAtual() {
     kbRenderDesignStatus();
   } else if (kbState.visao === "designers") {
     kbRenderPautaDesigners();
+  } else if (kbState.visao === "aprovacao") {
+    kbRenderAprovacao();
   } else {
     kbRenderEtapas();
   }
@@ -219,8 +224,10 @@ async function kbCarregar(mesAlvo) {
       (kbState.dados.planejamentos || []).slice(0, 3).forEach(p => kbState.planExpandidos.add(p.id));
       kbState.planInitAuto = true;
     }
+    kbState.aprovacoes.mes = "";
     kbPreencherFiltros();
     kbRenderAtual();
+    if (kbState.visao === "aprovacao") kbCarregarAprovacoes({ forcar: true });
   } catch (e) {
     const stage = el.querySelector("#kbStage");
     if (stage) stage.innerHTML = kbUi.erroBox(e);

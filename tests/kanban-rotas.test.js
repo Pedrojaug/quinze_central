@@ -4,7 +4,12 @@ import assert from "node:assert/strict";
 process.env.DATABASE_URL = process.env.DATABASE_URL || "postgres://test:test@localhost:5432/test";
 
 const { criarRotasKanban } = await import("../api/_kanban.js");
-const { sincronizarKanbanAposDecisaoInterna, aplicarDecisaoCliente } = await import("../api/_kanban_pecas.js");
+const {
+  sincronizarKanbanAposDecisaoInterna,
+  aplicarDecisaoCliente,
+  pecaTemArteEnviada,
+  montarFilaAprovacaoKanban,
+} = await import("../api/_kanban_pecas.js");
 
 function criarResMock() {
   return {
@@ -24,6 +29,9 @@ function criarDbKanbanMock() {
   const db = async (strings, ...values) => {
     const q = strings.join("?").replace(/\s+/g, " ").trim();
 
+    if (/SELECT \* FROM kanban_tarefas WHERE mes_producao = \? AND NOT excluido AND peca_id <> ''/i.test(q)) {
+      return [...tarefas.values()].filter(t => t.mes_producao === values[0] && !t.excluido && Boolean(t.peca_id));
+    }
     if (/SELECT \* FROM kanban_tarefas WHERE mes_producao = \? AND NOT excluido/i.test(q)) {
       return [...tarefas.values()].filter(t => t.mes_producao === values[0] && !t.excluido);
     }
@@ -349,4 +357,103 @@ test("fluxo completo do Kanban: criação, travas, envio para Aprovação de Pe�
   assert.equal(rRetirar.body.afetadas, 1);
   // A tarefa já aprovada pelo cliente continua intacta (não excluída)!
   assert.equal(mock.tarefas.get(tid).excluido, false);
+});
+
+test("kan/aprovacoes filtra por mês, exige arte enviada, protege chaves internas e restringe podeDecidir", async () => {
+  assert.equal(pecaTemArteEnviada(null), false);
+  assert.equal(pecaTemArteEnviada({ versoes: [{ n: 1, arquivos: [], links: [] }] }), false);
+  assert.equal(pecaTemArteEnviada({ versoes: [{ n: 1, arquivos: [{ nome: "arte.png", chave: "pecas/a/1.png" }], links: [] }] }), true);
+  assert.equal(pecaTemArteEnviada({ versoes: [{ n: 1, arquivos: [], links: ["https://drive.google.com/file/d/abc123456789012345/view"] }] }), true);
+
+  const mock = criarDbKanbanMock();
+  const usuarios = [
+    { login: "social1", nome: "Maria Social", funcao: "social" },
+    { login: "artur.da", nome: "Artur DA", funcao: "diretor_arte" },
+    { login: "well.coord", nome: "Well Coord", funcao: "coordenador" },
+  ];
+  const pecas = [
+    {
+      id: "pec-jan-rev",
+      kanbanTarefaId: "kb-jan-1",
+      titulo: "10/01 - POST - CAMPANHA",
+      clienteId: "cli-alfa",
+      clienteNome: "ALFA",
+      status: "pendente",
+      versao: 1,
+      remetente: { login: "artur.da", nome: "Artur DA" },
+      versoes: [{ n: 1, enviadaEm: "2027-01-05T12:00:00.000Z", arquivos: [{ chave: "pecas/artur/segredo.png", thumbChave: "pecas/artur/th.jpg", nome: "arte.png", tipo: "image/png", tamanho: 1024 }], links: [] }],
+      historico: [],
+      atualizadoEm: "2027-01-05T12:00:00.000Z",
+    },
+    {
+      id: "pec-jan-sem-arte",
+      kanbanTarefaId: "kb-jan-2",
+      titulo: "12/01 - POST - SEM ARTE",
+      status: "pendente",
+      versao: 1,
+      versoes: [{ n: 1, arquivos: [], links: [] }],
+      historico: [],
+    },
+    {
+      id: "pec-dez-avulsa",
+      kanbanTarefaId: "",
+      titulo: "Avulsa Dezembro",
+      status: "pendente",
+      versao: 1,
+      versoes: [{ n: 1, arquivos: [{ chave: "pecas/x/y.png", nome: "y.png", tipo: "image/png", tamanho: 512 }], links: [] }],
+      historico: [],
+    },
+  ];
+
+  // Insere 2 subtarefas de janeiro (uma com arte, outra sem arte) e 1 de dezembro
+  mock.tarefas.set("kb-jan-1", {
+    id: "kb-jan-1", mes_producao: "2027-01", cliente_id: "cli-alfa", cliente_nome: "ALFA",
+    planejamento_id: "kp-jan", peca_id: "pec-jan-rev", coluna: "aprovacao_interna", status_design: "em_revisao",
+    tipo_midia: "online", titulo_card: "10/01 - POST - CAMPANHA", conteudo: {}, excluido: false,
+  });
+  mock.tarefas.set("kb-jan-2", {
+    id: "kb-jan-2", mes_producao: "2027-01", cliente_id: "cli-alfa", cliente_nome: "ALFA",
+    planejamento_id: "kp-jan", peca_id: "pec-jan-sem-arte", coluna: "aprovacao_interna", status_design: "em_revisao",
+    tipo_midia: "online", titulo_card: "12/01 - POST - SEM ARTE", conteudo: {}, excluido: false,
+  });
+  mock.tarefas.set("kb-dez-1", {
+    id: "kb-dez-1", mes_producao: "2026-12", cliente_id: "cli-alfa", cliente_nome: "ALFA",
+    planejamento_id: "", peca_id: "pec-jan-rev", coluna: "aprovacao_interna", status_design: "em_revisao",
+    tipo_midia: "online", titulo_card: "20/12 - POST - DEZ", conteudo: {}, excluido: false,
+  });
+
+  // Helper puro
+  const filaPura = montarFilaAprovacaoKanban({
+    tarefas: [mock.tarefas.get("kb-jan-1"), mock.tarefas.get("kb-jan-2")],
+    pecas,
+    planejamentos: [{ id: "kp-jan", titulo: "JANEIRO - ALFA" }],
+    loginAtual: "artur.da",
+  });
+  assert.equal(filaPura.itens.length, 1);
+  assert.equal(filaPura.itens[0].categoriaFila, "em_revisao");
+  assert.equal(filaPura.itens[0].planejamentoTitulo, "JANEIRO - ALFA");
+  assert.equal(filaPura.itens[0].peca.versoes[0].arquivos[0].chave, undefined, "não deve vazar chave interna de armazenamento");
+  assert.equal(filaPura.itens[0].peca.versoes[0].arquivos[0].temThumb, true);
+
+  // Rota GET kan/aprovacoes?mes=2027-01
+  const rotas = criarRotasKanban({
+    db: mock.db,
+    listarClientesComMes: async () => ({ mes: "2027-01", clientes: [] }),
+    listarUsuarios: async () => usuarios,
+    listarPecas: async () => pecas,
+    hojeFn: () => "2026-12-21",
+  });
+
+  const rSocial = criarResMock();
+  await rotas.aprovacoes(usuarios[0], { method: "GET", query: { mes: "2027-01" } }, rSocial);
+  assert.equal(rSocial.statusCode, 200);
+  assert.equal(rSocial.body.itens.length, 1);
+  assert.equal(rSocial.body.itens[0].tarefa.id, "kb-jan-1");
+  assert.equal(rSocial.body.contadores.em_revisao, 1);
+  assert.equal(rSocial.body.permissoes.podeDecidir, false, "Social Media acompanha mas não aprova/reprova");
+
+  const rCoord = criarResMock();
+  await rotas.aprovacoes(usuarios[2], { method: "GET", query: { mes: "2027-01" } }, rCoord);
+  assert.equal(rCoord.statusCode, 200);
+  assert.equal(rCoord.body.permissoes.podeDecidir, true, "Coordenação pode aprovar/pedir alteração");
 });

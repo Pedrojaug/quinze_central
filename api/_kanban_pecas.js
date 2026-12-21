@@ -7,7 +7,8 @@ import { ehChaveBanco, infoBlobNoBanco } from "./_pecas_blobs_db.js";
 import { inspecionarLinksDrive } from "./_pecas_drive.js";
 import { quem } from "./_http.js";
 import { hojeSP } from "./_datas.js";
-import { montarObsParaPeca, calcularEntregaKanbanMes } from "./_kanban_regras.js";
+import { montarObsParaPeca, calcularEntregaKanbanMes, serializarTarefaKanban } from "./_kanban_regras.js";
+import { normalizarReacoes } from "./_pecas_reacoes.js";
 import { publicarAvisoSistema } from "./_avisos.js";
 import { montarNotificacoesKanbanDecisaoCliente } from "./_notificacoes_eventos.js";
 
@@ -399,4 +400,127 @@ export async function buscarEntregaKanbanMes(mes, carteira = [], { db = sql } = 
 
 export async function listarPecasParaSincronizar() {
   return listar(M_PECAS, "pecas");
+}
+
+export function pecaTemArteEnviada(peca) {
+  if (!peca || !Array.isArray(peca.versoes) || !peca.versoes.length) return false;
+  const atual = peca.versoes[peca.versoes.length - 1];
+  if (!atual) return false;
+  const temArq = Array.isArray(atual.arquivos) && atual.arquivos.length > 0;
+  const temLink = Array.isArray(atual.links) && atual.links.length > 0;
+  return temArq || temLink;
+}
+
+export function serializarPecaPublicaKanban(p, loginAtual = "") {
+  if (!p) return null;
+  const versoes = (Array.isArray(p.versoes) ? p.versoes : []).map(v => ({
+    n: Number(v.n) || 1,
+    enviadaEm: v.enviadaEm || null,
+    obs: v.obs || "",
+    links: Array.isArray(v.links) ? v.links : [],
+    linksMeta: v.linksMeta || {},
+    arquivos: (Array.isArray(v.arquivos) ? v.arquivos : []).map((a, i) => ({
+      i,
+      nome: a.nome || "arquivo",
+      tipo: a.tipo || "application/octet-stream",
+      tamanho: Number(a.tamanho) || 0,
+      expirado: Boolean(a.expirado),
+      temThumb: Boolean(a.thumbChave),
+    })),
+  }));
+  return {
+    id: p.id,
+    titulo: p.titulo || "",
+    clienteId: p.clienteId || "",
+    clienteNome: p.clienteNome || "",
+    tipoMidia: p.tipoMidia || "online",
+    mesProducao: p.mesProducao || "",
+    kanbanTarefaId: p.kanbanTarefaId || "",
+    remetente: p.remetente || null,
+    enviadoPor: p.enviadoPor || null,
+    aprovadores: Array.isArray(p.aprovadores) ? p.aprovadores : [],
+    status: p.status || "pendente",
+    statusCliente: p.statusCliente || "",
+    aprovadoClienteEm: p.aprovadoClienteEm || null,
+    motivoRecusaCliente: p.motivoRecusaCliente || "",
+    versao: Number(p.versao) || versoes.length || 1,
+    criadoEm: p.criadoEm || null,
+    atualizadoEm: p.atualizadoEm || null,
+    minha: Boolean(loginAtual && (p.remetente?.login === loginAtual || p.enviadoPor?.login === loginAtual)),
+    reacoes: normalizarReacoes(p.reacoes),
+    versoes,
+    historico: (Array.isArray(p.historico) ? p.historico : []).map(h =>
+      h && h.reacoes ? { ...h, reacoes: normalizarReacoes(h.reacoes) } : h
+    ),
+  };
+}
+
+export function montarFilaAprovacaoKanban({
+  tarefas = [],
+  pecas = [],
+  planejamentos = [],
+  loginAtual = "",
+} = {}) {
+  const pecaPorId = new Map();
+  const pecaPorTarefa = new Map();
+  for (const p of Array.isArray(pecas) ? pecas : []) {
+    if (!p || !p.id || p.arquivada) continue;
+    pecaPorId.set(p.id, p);
+    if (p.kanbanTarefaId) pecaPorTarefa.set(p.kanbanTarefaId, p);
+  }
+
+  const planPorId = new Map();
+  for (const pl of Array.isArray(planejamentos) ? planejamentos : []) {
+    if (pl?.id) planPorId.set(pl.id, pl);
+  }
+
+  const contadores = {
+    em_revisao: 0,
+    aguardando_cliente: 0,
+    aprovada_cliente: 0,
+    para_alteracao: 0,
+    todas: 0,
+  };
+  const itens = [];
+
+  for (const raw of Array.isArray(tarefas) ? tarefas : []) {
+    if (!raw || raw.excluido) continue;
+    const t = raw.tituloCard !== undefined ? raw : serializarTarefaKanban(raw);
+    const peca = (t.pecaId && pecaPorId.get(t.pecaId)) || pecaPorTarefa.get(t.id) || null;
+    if (!peca || !pecaTemArteEnviada(peca)) continue;
+
+    let categoriaFila = "em_revisao";
+    if (t.coluna === "aprovacao_interna" || peca.status === "pendente") {
+      categoriaFila = "em_revisao";
+    } else if (t.coluna === "aprovacao_cliente") {
+      categoriaFila = "aguardando_cliente";
+    } else if (t.coluna === "aprovado_cliente") {
+      categoriaFila = "aprovada_cliente";
+    } else {
+      categoriaFila = "para_alteracao";
+    }
+
+    contadores[categoriaFila]++;
+    contadores.todas++;
+
+    const pl = t.planejamentoId ? planPorId.get(t.planejamentoId) : null;
+    itens.push({
+      categoriaFila,
+      planejamentoTitulo: pl?.titulo || "",
+      tarefa: t,
+      peca: serializarPecaPublicaKanban(peca, loginAtual),
+    });
+  }
+
+  const ordCat = { em_revisao: 1, para_alteracao: 2, aguardando_cliente: 3, aprovada_cliente: 4 };
+  itens.sort((a, b) => {
+    const oa = ordCat[a.categoriaFila] || 9;
+    const ob = ordCat[b.categoriaFila] || 9;
+    if (oa !== ob) return oa - ob;
+    const ta = String(a.peca?.atualizadoEm || a.tarefa?.enviadoAprovacaoEm || a.tarefa?.atualizadoEm || "");
+    const tb = String(b.peca?.atualizadoEm || b.tarefa?.enviadoAprovacaoEm || b.tarefa?.atualizadoEm || "");
+    return tb.localeCompare(ta);
+  });
+
+  return { itens, contadores };
 }
