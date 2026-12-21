@@ -359,11 +359,25 @@ test("rotas de api/_chat.js cobrem grupos, DMs, mensagens, reações, menções 
   await rotas.canais(uEdu, { method: "GET" }, rCanaisEdu);
   assert.ok(rCanaisEdu.body.canais.some(c => c.id === "eq:diretor_arte"));
 
-  // 2. Criar grupo personalizado com Ana + Artur
+  // 2. Criar grupo personalizado com Ana + Artur (mestre Edu NÃO entra automaticamente)
   const rGrupo = criarResMock();
   await rotas["grupo.criar"](uAna, { method: "POST", body: { nome: "Campanha Natal", membros: ["artur"] } }, rGrupo);
   assert.equal(rGrupo.statusCode, 200);
   const grupoId = rGrupo.body.canal.id;
+
+  // Membros listados devem conter apenas os escolhidos (ana e artur), sem edu (mestre)
+  const rMembros = criarResMock();
+  await rotas["grupo.membros"](uAna, { method: "GET", query: { canalId: grupoId } }, rMembros);
+  assert.equal(rMembros.statusCode, 200);
+  assert.deepEqual(rMembros.body.membros.map(m => m.login).sort(), ["ana", "artur"]);
+
+  // Edu (mestre) não vê o grupo na listagem de canais nem acessa seus membros
+  const rCanaisEduDepois = criarResMock();
+  await rotas.canais(uEdu, { method: "GET" }, rCanaisEduDepois);
+  assert.ok(!rCanaisEduDepois.body.canais.some(c => c.id === grupoId));
+  const rMembrosEdu = criarResMock();
+  await rotas["grupo.membros"](uEdu, { method: "GET", query: { canalId: grupoId } }, rMembrosEdu);
+  assert.equal(rMembrosEdu.statusCode, 403);
 
   // 3. Enviar mensagem com @Artur e anexo de áudio
   const rAnexo = criarResMock();
@@ -422,12 +436,15 @@ test("rotas de api/_chat.js cobrem grupos, DMs, mensagens, reações, menções 
   await rotas.dm(uArtur, { method: "POST", body: { login: "ana" } }, rDm2);
   assert.equal(rDm1.body.canal.id, rDm2.body.canal.id);
 
-  // 7. Membro não-admin (Artur) não pode excluir grupo da Ana; Edu (mestre) pode
+  // 7. Membro não-admin (Artur) e mestre fora do grupo (Edu) não podem excluir grupo da Ana; criadora (Ana) pode
   const rExcNeg = criarResMock();
   await rotas["grupo.excluir"](uArtur, { method: "POST", body: { canalId: grupoId } }, rExcNeg);
   assert.equal(rExcNeg.statusCode, 403);
+  const rExcEduNeg = criarResMock();
+  await rotas["grupo.excluir"](uEdu, { method: "POST", body: { canalId: grupoId } }, rExcEduNeg);
+  assert.equal(rExcEduNeg.statusCode, 403);
   const rExcOk = criarResMock();
-  await rotas["grupo.excluir"](uEdu, { method: "POST", body: { canalId: grupoId } }, rExcOk);
+  await rotas["grupo.excluir"](uAna, { method: "POST", body: { canalId: grupoId } }, rExcOk);
   assert.equal(rExcOk.statusCode, 200);
   assert.ok(eventos.length > 0);
 });
