@@ -24,6 +24,39 @@ function cortar(txt, max = 220) {
 }
 
 // ---------- Kanban ----------
+export function montarNotificacoesKanbanComentario({
+  tarefa,
+  texto = "",
+  autorLogin = "",
+  autorNome = "Alguém",
+  hoje = "",
+} = {}) {
+  if (!tarefa || !tarefa.id) return [];
+  const alvos = limparAlvos([
+    tarefa.responsavel_login ?? tarefa.responsavelLogin,
+    tarefa.diretor_arte_login ?? tarefa.diretorArteLogin,
+    tarefa.criado_por_login ?? tarefa.criadoPorLogin,
+  ], autorLogin);
+  if (!alvos.length) return [];
+  const cliente = String(tarefa.cliente_nome || tarefa.clienteNome || "Cliente").trim();
+  const tituloCard = String(tarefa.titulo_card || tarefa.tituloCard || "Tarefa").trim();
+  const mes = String(tarefa.mes_producao || tarefa.mesProducao || "");
+  const url = `/app?m=operacao#kanban?tarefa=${encodeURIComponent(tarefa.id)}${mes ? `&mes=${encodeURIComponent(mes)}` : ""}`;
+  return [{
+    titulo: `Kanban · Novo comentário (${cliente})`,
+    texto: `${autorNome} comentou em "${tituloCard}": ${cortar(texto, 160)}`,
+    publicoTipo: "pessoa",
+    publicoAlvo: alvos,
+    dataInicio: hoje,
+    dataFim: hoje ? somarDias(hoje, 7) : null,
+    exigePopup: false,
+    origem: "kanban",
+    chaveOrigem: `kanban:comentario:${tarefa.id}:${Date.now().toString(36)}`,
+    acaoRotulo: "Abrir tarefa",
+    acaoUrl: url,
+  }];
+}
+
 export function montarNotificacoesKanbanSalvar({
   antes = null,
   depois,
