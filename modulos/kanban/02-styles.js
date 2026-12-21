@@ -215,6 +215,17 @@ function kbInjetarEstilos() {
     .kb-aprov-lb-box{background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:94vw;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
     .kb-aprov-lb-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
     .kb-aprov-lb-box img{max-width:90vw;max-height:80vh;object-fit:contain;display:block;background:#0b1120}
+    .kb-com-lista{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto}
+    .kb-com{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+    .kb-com-h{display:flex;align-items:center;gap:8px}
+    .kb-com-h .btn{margin-left:auto}
+    .kb-com-tx{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+    .kb-com-tx a{color:var(--blue)}
+    .kb-com-drive{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--blue);border-radius:8px;text-decoration:none;color:var(--ink);background:var(--surface)}
+    .kb-com-drive-ic{font-size:20px}
+    .kb-com-drive-tx{display:flex;flex-direction:column;min-width:0}
+    .kb-com-drive-tx small{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #kbComTexto{width:100%;min-height:62px;resize:vertical}
     @media (max-width:900px){
       .kb-aprov-body{grid-template-columns:1fr}
     }

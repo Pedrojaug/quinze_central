@@ -207,6 +207,7 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
         <div class="kb-sub">${novo ? "Só clientes ativos da Carteira podem receber tarefas." : `Etapa atual: ${esc(kbRotuloColuna(tarefa.coluna))}`}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
+        ${novo ? "" : `<button type="button" class="btn small" id="kbDlgCopiarLink" title="Copiar link único desta tarefa">🔗 Copiar link</button>`}
         <button type="button" class="btn small" id="kbDlgBriefBtn">📋 Ver briefing</button>
         <button type="button" class="btn small" id="kbDlgClose" aria-label="Fechar">✕</button>
       </div>
@@ -305,6 +306,7 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
 
       ${boxEnvioArte}
       ${boxDecisaoCli}
+      ${novo ? "" : kbComentariosSecaoHtml()}
       ${histHtml}
     </div>
     <div class="kb-dlg-f">
@@ -382,6 +384,7 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
 
   dlg.onclick = async ev => {
     if (ev.target.closest("#kbDlgClose") || ev.target.closest("#kbDlgCancel")) { dlg.close(); return; }
+    if (tarefa.id && await kbTratarCliqueComentarios(ev, dlg, tarefa)) return;
     const sdBtn = ev.target.closest("[data-kb-modal-sd]");
     if (sdBtn && tarefa.id) {
       const novoSd = sdBtn.dataset.kbModalSd;
@@ -526,6 +529,7 @@ async function kbAbrirModalCard(tarefaId, { focarEnvio = false, focarRecusaClien
   };
 
   dlg.showModal();
+  if (tarefa.id) kbCarregarComentarios(dlg, tarefa.id);
   if (focarEnvio) dlg.querySelector("#kbSecEnvio")?.scrollIntoView({ behavior: "smooth", block: "center" });
   if (focarRecusaCliente) {
     dlg.querySelector("#kbSecCli")?.scrollIntoView({ behavior: "smooth", block: "center" });

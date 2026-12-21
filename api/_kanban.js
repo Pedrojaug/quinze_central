@@ -41,10 +41,11 @@ import {
   listarPecasParaSincronizar,
   montarFilaAprovacaoKanban,
 } from "./_kanban_pecas.js";
+import { validarComentario, idComentarioValido, serializarComentarioKanban, podeExcluirComentario } from "./_kanban_comentarios.js";
 import { obterBriefingCliente } from "./_briefings.js";
 import { SECOES_BRIEFING } from "./_briefings_regras.js";
 import { publicarAvisoSistema } from "./_avisos.js";
-import { montarNotificacoesKanbanSalvar, montarNotificacoesKanbanMover } from "./_notificacoes_eventos.js";
+import { montarNotificacoesKanbanSalvar, montarNotificacoesKanbanMover, montarNotificacoesKanbanComentario } from "./_notificacoes_eventos.js";
 
 const podeKanban = u => temAba(u, "kanban");
 const podeDecidirAprovacao = u => ["mestre", "gestao", "coordenador"].includes(perfilDe(u));
@@ -662,6 +663,58 @@ export function criarRotasKanban({
     return ok(res, { id });
   }
 
+  async function comentarios(u, req, res) {
+    const id = String(req.query?.id || "").trim();
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+    const t = await db`SELECT id FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!t.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const rows = await db`
+      SELECT * FROM kanban_comentarios
+      WHERE tarefa_id = ${id} AND NOT excluido
+      ORDER BY criado_em ASC
+      LIMIT 300
+    `;
+    const funcao = perfilDe(u);
+    return ok(res, {
+      comentarios: (rows || []).map(r => ({ ...serializarComentarioKanban(r), podeExcluir: podeExcluirComentario(u, r, funcao) })),
+    });
+  }
+
+  async function comentar(u, req, res) {
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    if (!idKanbanValido(id)) return erro(res, 400, "id_invalido", "Tarefa inválida.");
+    const v = validarComentario(b.texto);
+    if (v.erro) return erro(res, 400, v.erro, v.msg);
+    const tarefas = await db`SELECT * FROM kanban_tarefas WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!tarefas.length) return erro(res, 404, "nao_encontrado", "Tarefa não encontrada.");
+    const autor = quem(u);
+    const cid = `kc-${novoId()}`;
+    const rows = await db`
+      INSERT INTO kanban_comentarios (id, tarefa_id, texto, autor_login, autor_nome)
+      VALUES (${cid}, ${id}, ${v.texto}, ${autor.login}, ${autor.nome})
+      RETURNING *
+    `;
+    await dispararNotificacoes(
+      montarNotificacoesKanbanComentario({ tarefa: tarefas[0], texto: v.texto, autorLogin: autor.login, autorNome: autor.nome, hoje: hojeFn() }),
+      u,
+    );
+    return ok(res, { comentario: { ...serializarComentarioKanban(rows[0]), podeExcluir: true } });
+  }
+
+  async function excluirComentario(u, req, res) {
+    const b = corpo(req);
+    const id = String(b.id || "").trim();
+    if (!idComentarioValido(id)) return erro(res, 400, "id_invalido", "Comentário inválido.");
+    const rows = await db`SELECT * FROM kanban_comentarios WHERE id = ${id} AND NOT excluido LIMIT 1`;
+    if (!rows.length) return erro(res, 404, "nao_encontrado", "Comentário não encontrado.");
+    if (!podeExcluirComentario(u, rows[0], perfilDe(u))) {
+      return negado(res, "Só o autor, a Coordenação ou a Gestão pode excluir o comentário.");
+    }
+    await db`UPDATE kanban_comentarios SET excluido = true WHERE id = ${id}`;
+    return ok(res, { id });
+  }
+
   async function formatosSalvar(u, req, res) {
     if (!ehGestao(u)) return negado(res, "Apenas Gestão e Mestre podem acrescentar formatos de card.");
     const b = corpo(req);
@@ -807,6 +860,9 @@ export function criarRotasKanban({
     "enviar-aprovacao": comAcesso("POST", enviarAprovacao),
     "decisao-cliente": comAcesso("POST", decisaoCliente),
     excluir: comAcesso("POST", excluir),
+    comentarios: comAcesso("GET", comentarios),
+    comentar: comAcesso("POST", comentar),
+    "comentario.excluir": comAcesso("POST", excluirComentario),
     "plan.salvar": comAcesso("POST", plan.salvar),
     "plan.gerar-mes": comAcesso("POST", plan.gerarMes),
     "plan.excluir": comAcesso("POST", plan.excluir),
