@@ -410,16 +410,16 @@ dialog.nov-dlg::backdrop{background:rgba(11,17,32,.56);backdrop-filter:blur(3px)
   const NOVIDADES = [
     {
       id: "2026-12-21",
-      revisao: 3,
+      revisao: 4,
       versao: "Edição #12",
       data: "21/12/2026",
       dataCurta: "21 dez 2026",
-      tituloCurto: "Produção Online, Minhas Tarefas e Agenda, Aprovação integrada e Chat",
-      titulo: "Novos módulos Produção Online e Minhas Tarefas e Agenda, Aprovação integrada e Chat mais rápido!",
-      resumo: "Separamos a produção criativa (Produção Online) da rotina de atendimento (Minhas Tarefas e Agenda), trouxemos a Aprovação de Peças para dentro do fluxo mensal, deixamos Planejamentos mais limpos e refinamos o Chat Interno.",
+      tituloCurto: "Produção Online, Minhas Tarefas privadas, Aprovação integrada e Chat",
+      titulo: "Novos módulos Produção Online e Minhas Tarefas e Agenda (com tarefas privadas), Aprovação integrada e Chat mais rápido!",
+      resumo: "Separamos a produção criativa (Produção Online) de Minhas Tarefas e Agenda, adicionamos tarefas privadas fora do Relatório das 20h, trouxemos a Aprovação de Peças para dentro do fluxo mensal e refinamos o Chat Interno.",
       itens: [
         { emoji: "🧭", destaque: true, area: "operacao", abas: ["kanban"], onde: "Tela inicial › Produção Online › Produção", titulo: "“Produção Online” exclusivo para a produção e abrindo direto em “Produção”", texto: "O módulo agora se chama Produção Online na tela inicial, a aba Kanban foi renomeada para Produção e o módulo já abre direto nela ao entrar." },
-        { emoji: "📅", destaque: true, area: "minhas_tarefas", abas: ["tarefas", "pendencias", "agenda", "relatorio20h"], onde: "Tela inicial › Minhas Tarefas e Agenda", titulo: "Novo módulo separado “Minhas Tarefas e Agenda”", texto: "Reunimos Meu to-do, Pendências de clientes, Agenda e Relatório das 20h em um módulo próprio na tela inicial, liberado para Atendimento, Coordenação e Gestão (mantendo os relatórios das 20h para a gestão)." },
+        { emoji: "🔒", destaque: true, area: "minhas_tarefas", abas: ["tarefas", "pendencias", "agenda", "relatorio20h"], onde: "Tela inicial › Minhas Tarefas e Agenda › Meu to-do", titulo: "Novo módulo “Minhas Tarefas e Agenda” + tarefas privadas no Meu to-do", texto: "Reunimos Meu to-do, Pendências de clientes, Agenda e Relatório das 20h em um módulo próprio. Agora o Meu to-do aceita tarefas privadas (visíveis só para você, com destaque visual, filtro dedicado e fora do Relatório das 20h) e está disponível como lista pessoal privada para toda a equipe." },
         { emoji: "✅", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Aprovação de Peças", titulo: "Nova visualização Aprovação de Peças ao lado de Produção", texto: "Agora você acompanha as artes enviadas pelas subtarefas direto em Produção, separadas por mês (sem misturar dezembro e janeiro). A lista abre mostrando apenas o que está em “Em revisão” com arte anexada, mantém decisões exclusivas para Coordenação e Gestão e traz o botão “Abrir tarefa” em cada card." },
         { emoji: "📋", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Planejamentos", titulo: "Planejamentos mais limpos, botão + ao lado do título e próximo mês liberado", texto: "A primeira coluna destaca o cliente com um selo pequeno do mês e os atalhos rápidos + e ✏️ logo ao lado, eliminando a coluna repetida de Cliente. A meta de peças da Carteira agora aparece junto ao Progresso, Data de publicação exibe apenas datas das subtarefas e o mês seguinte já fica disponível no seletor." },
         { emoji: "📑", destaque: true, area: "operacao", abas: ["kanban"], onde: "Produção Online › Produção › Design (Por Status)", titulo: "Nova ordem dos status de produção do Design", texto: "Os status de produção do design agora seguem a sequência do fluxo da agência: Para fazer → Em andamento → Em revisão → Para alteração — mantendo o envio da arte/link ao passar para Em revisão." },

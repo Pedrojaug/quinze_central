@@ -62,7 +62,7 @@ test("exceções individuais (abas_extras e abas_bloqueadas) preservam o cargo d
   assert.equal(abas.includes("cli"), false);
   assert.equal(abas.includes("receber"), false); // módulo restrito nunca vaza
   assert.equal(abas.includes("kanban"), true);
-  assert.equal(abas.includes("tarefas"), false);
+  assert.equal(abas.includes("tarefas"), true);
 
   const diff = calcularExcecoesUsuario("social", [...FUNCOES.social.filter(x => x !== "cli"), "pendencias"]);
   assert.deepEqual(diff.abasExtras, ["pendencias"]);

@@ -54,8 +54,10 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   const areasSocial = areasDe(social);
   assert.equal(abasSocial.includes("envio"), true);
   assert.equal(abasSocial.includes("kanban"), true);
-  assert.equal(abasSocial.includes("tarefas"), false);
+  assert.equal(abasSocial.includes("tarefas"), true);
   assert.equal(abasSocial.includes("agenda"), false);
+  assert.equal(abasSocial.includes("pendencias"), false);
+  assert.equal(abasSocial.includes("relatorio20h"), false);
   assert.equal(abasSocial.includes("cli"), true);
   assert.equal(abasSocial.includes("fila"), true);
   assert.equal(abasSocial.includes("pecasdash"), true);
@@ -107,8 +109,8 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
     assert.equal(abas.includes("tarefas"), true, `${perfil} deve ver tarefas`);
     assert.equal(areasDe({ funcao: perfil }).includes("minhas_tarefas"), true, `${perfil} deve ver Minhas Tarefas e Agenda`);
   }
-  assert.equal(areasDe({ funcao: "social" }).includes("minhas_tarefas"), false);
-  assert.equal(areasDe({ funcao: "diretor_arte" }).includes("minhas_tarefas"), false);
+  assert.equal(areasDe({ funcao: "social" }).includes("minhas_tarefas"), true);
+  assert.equal(areasDe({ funcao: "diretor_arte" }).includes("minhas_tarefas"), true);
   const agMod = MODULOS.find(m => m.id === "agenda");
   assert.equal(agMod?.arquivo, "/modulos/agenda.js");
   assert.deepEqual(agMod?.colecoes, []);
@@ -127,14 +129,14 @@ test("abasDe e areasDe para mestre, social e personalizado", () => {
   const da = { funcao: "diretor_arte" };
   assert.equal(abasDe(da).includes("kanban"), true);
   assert.equal(abasDe(da).includes("agenda"), false);
-  assert.equal(abasDe(da).includes("tarefas"), false);
+  assert.equal(abasDe(da).includes("tarefas"), true);
   assert.equal(abasDe(da).includes("envio"), true);
   assert.equal(abasDe(da).includes("npsmedia"), false);
   assert.equal(abasDe(da).includes("reclamacoes"), false);
+  assert.deepEqual(areasDe(da), ["atendimento", "operacao", "minhas_tarefas", "pecas"]);
   assert.equal(abasDe(da).includes("cli"), false);
   assert.equal(abasDe(da).includes("dash"), false);
   assert.equal(abasDe(da).includes("briefings"), true);
-  assert.deepEqual(areasDe(da), ["atendimento", "operacao", "pecas"]);
 
   const pers = {
     funcao: "personalizado",
